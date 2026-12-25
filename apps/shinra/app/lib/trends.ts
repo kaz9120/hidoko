@@ -1,5 +1,12 @@
 import trends from "~/data/exam-trends.json";
-import { GENRES, type GenreId, TOPIC_IDS, type TopicId } from "./genres";
+import {
+	EXAM_GENRES,
+	type ExamGenreId,
+	type GenreId,
+	isExamGenreId,
+	TOPIC_IDS,
+	type TopicId,
+} from "./genres";
 
 /** 出題の割合を示す棒の右端。画面の中で縮尺をそろえ、最大の 55% が収まる値にする */
 export const SHARE_AXIS_MAX = 0.6;
@@ -7,7 +14,7 @@ export const SHARE_AXIS_MAX = 0.6;
 export const TREND_YEARS = trends.years;
 
 type Counts = Record<string, number[]>;
-const COUNTS = trends.genres as Record<GenreId, Counts>;
+const COUNTS = trends.genres as Record<ExamGenreId, Counts>;
 
 export interface TopicTrend {
 	topic: TopicId;
@@ -17,7 +24,7 @@ export interface TopicTrend {
 	share: number;
 }
 
-export function topicTrends(genre: GenreId): TopicTrend[] {
+export function topicTrends(genre: ExamGenreId): TopicTrend[] {
 	const counts = COUNTS[genre];
 	const rows = TOPIC_IDS.map((topic, i) => ({
 		topic,
@@ -30,10 +37,15 @@ export function topicTrends(genre: GenreId): TopicTrend[] {
 	}));
 }
 
-/** 本番の全 10 ジャンルに占める、分野の割合。ジャンルの出題数はどれも等しい */
+/**
+ * 本番の全 10 ジャンルに占める、分野の割合。ジャンルの出題数はどれも等しい。
+ * 本番のジャンルにない時事は 0 とし、「先に取り組む分野」には出さない
+ */
 export const examShare = (genre: GenreId, topic: TopicId) =>
-	(topicTrends(genre).find((t) => t.topic === topic)?.share ?? 0) /
-	GENRES.length;
+	isExamGenreId(genre)
+		? (topicTrends(genre).find((t) => t.topic === topic)?.share ?? 0) /
+			EXAM_GENRES.length
+		: 0;
 
 export const FORM_LABELS = {
 	direct: "短い文で答えを直接問う",

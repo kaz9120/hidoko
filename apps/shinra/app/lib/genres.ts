@@ -7,12 +7,14 @@ import {
 	LandmarkIcon,
 	type LucideIcon,
 	MapIcon,
+	NewspaperIcon,
 	PaletteIcon,
 	TrophyIcon,
 	UsersIcon,
 } from "lucide-react";
 
-export const GENRE_IDS = [
+/** 本番の 10 ジャンル。並びは本番の出題順で、10 問ごとに一巡する */
+export const EXAM_GENRE_IDS = [
 	"kotoba",
 	"geo-history",
 	"politics-economy",
@@ -24,6 +26,10 @@ export const GENRE_IDS = [
 	"art",
 	"culture",
 ] as const;
+export type ExamGenreId = (typeof EXAM_GENRE_IDS)[number];
+
+/** 本番のジャンルに、独立して学ぶ時事を足したもの */
+export const GENRE_IDS = [...EXAM_GENRE_IDS, "news-2026"] as const;
 export type GenreId = (typeof GENRE_IDS)[number];
 
 export const TOPIC_IDS = ["a", "b", "c", "d", "e"] as const;
@@ -44,7 +50,6 @@ const topics = (
 	e: string,
 ): Genre["topics"] => ({ a, b, c, d, e });
 
-/** 並びは本番の出題順。10 問ごとに、この順でジャンルが一巡する */
 export const GENRES: Genre[] = [
 	{
 		id: "kotoba",
@@ -154,10 +159,27 @@ export const GENRES: Genre[] = [
 			"観光・読書・流行",
 		),
 	},
+	{
+		id: "news-2026",
+		name: "時事2026",
+		icon: NewspaperIcon,
+		topics: topics(
+			"国内の政治・経済",
+			"国際情勢",
+			"社会・災害・暮らし",
+			"科学・文化・芸能",
+			"スポーツ",
+		),
+	},
 ];
 
 export const genreById = (id: GenreId) =>
 	GENRES.find((g) => g.id === id) as Genre;
+
+export const isExamGenreId = (id: GenreId): id is ExamGenreId =>
+	EXAM_GENRE_IDS.includes(id as ExamGenreId);
+
+export const EXAM_GENRES = GENRES.filter((g) => isExamGenreId(g.id));
 
 export const isGenreId = (value: string | null): value is GenreId =>
 	GENRE_IDS.includes(value as GenreId);

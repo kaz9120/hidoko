@@ -3,6 +3,7 @@ import culture from "~/data/questions/culture.json";
 import geoHistory from "~/data/questions/geo-history.json";
 import kotoba from "~/data/questions/kotoba.json";
 import life from "~/data/questions/life.json";
+import news2026 from "~/data/questions/news-2026.json";
 import politicsEconomy from "~/data/questions/politics-economy.json";
 import science from "~/data/questions/science.json";
 import society from "~/data/questions/society.json";
@@ -43,6 +44,7 @@ const DATA: Record<GenreId, QuestionData[]> = {
 	sports,
 	art,
 	culture,
+	"news-2026": news2026,
 };
 
 export const QUESTIONS: Question[] = GENRE_IDS.flatMap((genre) =>

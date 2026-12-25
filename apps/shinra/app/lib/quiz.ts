@@ -1,4 +1,9 @@
-import { GENRE_IDS, type GenreId, type TopicId } from "./genres";
+import {
+	EXAM_GENRE_IDS,
+	type GenreId,
+	isExamGenreId,
+	type TopicId,
+} from "./genres";
 import {
 	isDue,
 	type Progress,
@@ -59,7 +64,7 @@ function rotateGenres(
 	progress: Progress,
 	random: Random,
 ) {
-	const byGenre = GENRE_IDS.map((genre) =>
+	const byGenre = EXAM_GENRE_IDS.map((genre) =>
 		leastSeen(
 			pool.filter((q) => q.genre === genre),
 			progress,
@@ -123,7 +128,13 @@ export function selectQuestions(
 				random,
 			).slice(0, request.count);
 		case "weak":
-			return pickWeak(pool, request.count, progress, random);
+			return pickWeak(
+				// 時事は独立したジャンルなので、選んだときだけ出す
+				request.genre ? pool : pool.filter((q) => isExamGenreId(q.genre)),
+				request.count,
+				progress,
+				random,
+			);
 		case "train":
 			return leastSeen(pool, progress, random).slice(0, request.count);
 		case "quick":

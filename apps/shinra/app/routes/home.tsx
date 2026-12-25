@@ -1,6 +1,7 @@
 import {
 	ClipboardListIcon,
 	FlameIcon,
+	NewspaperIcon,
 	RotateCcwIcon,
 	TargetIcon,
 } from "lucide-react";
@@ -23,6 +24,8 @@ import { pageMeta } from "~/lib/site";
 import { progressStore, sessionStore, useNow } from "~/lib/store";
 
 export const meta = () => pageMeta();
+
+const MOCK_COUNTS = [50, 100, 500];
 
 export default function Home() {
 	const navigate = useNavigate();
@@ -74,16 +77,12 @@ export default function Home() {
 
 			<section aria-label="ほかの解き方" className="grid gap-3 sm:grid-cols-2">
 				<ModeCard
-					description="50問を通しで解き、最後に採点します"
-					icon={<ClipboardListIcon className="size-5" />}
-					onClick={() => start({ mode: "mock", count: 50 })}
-					title="模試 50問"
-				/>
-				<ModeCard
-					description="100問を通しで解き、最後に採点します"
-					icon={<ClipboardListIcon className="size-5" />}
-					onClick={() => start({ mode: "mock", count: 100 })}
-					title="模試 100問"
+					description="今年の出来事だけを出します"
+					icon={<NewspaperIcon className="size-5" />}
+					onClick={() =>
+						start({ mode: "train", genre: "news-2026", count: 10 })
+					}
+					title="時事2026 10問"
 				/>
 				<ModeCard
 					description="正答率の低い分野を多めに出します"
@@ -101,6 +100,33 @@ export default function Home() {
 					onClick={() => navigate("/review")}
 					title="復習"
 				/>
+			</section>
+
+			<section className="flex flex-col gap-3">
+				<div className="space-y-1">
+					<h2 className="font-semibold text-fg-strong text-lg">模試</h2>
+					<p className="text-fg-muted text-sm">
+						通しで解き、最後に採点します。途中で閉じても続きから解けます。
+					</p>
+				</div>
+				<div className="grid grid-cols-3 gap-3">
+					{MOCK_COUNTS.map((count) => (
+						<InteractiveCard
+							className="items-center gap-1 p-4 text-center"
+							key={count}
+							onClick={() => start({ mode: "mock", count })}
+						>
+							<ClipboardListIcon
+								aria-hidden="true"
+								className="size-5 text-fg-muted"
+							/>
+							<InteractiveCardTitle>{count}問</InteractiveCardTitle>
+							<InteractiveCardDescription>
+								{count === 500 ? "本番と同じ数" : "10ジャンル"}
+							</InteractiveCardDescription>
+						</InteractiveCard>
+					))}
+				</div>
 			</section>
 
 			<section className="flex flex-col gap-3">

@@ -2,8 +2,13 @@ import { useState } from "react";
 import { Button, Link, Skeleton } from "takibi-design-system";
 import { useWikiSummary, wikiUrl } from "~/lib/wikipedia";
 
-/** 記事名から「 (曖昧さ回避の補足)」を外した見出し */
-const shortTitle = (title: string) => title.replace(/ \(.+\)$/, "");
+/** 記事名から「 (曖昧さ回避の補足)」を外す。外すと同じ名前が並ぶときは、そのまま出す */
+function shortTitles(titles: string[]) {
+	const short = titles.map((t) => t.replace(/ \(.+\)$/, ""));
+	return short.map((s, i) =>
+		short.indexOf(s) === short.lastIndexOf(s) ? s : titles[i],
+	);
+}
 
 /** 出典の記事と周辺の記事を切り替えながら、Wikipedia の要約を読む面 */
 export function WikiPanel({
@@ -15,6 +20,7 @@ export function WikiPanel({
 }) {
 	const [current, setCurrent] = useState(article);
 	const titles = [article, ...related.filter((t) => t !== article)];
+	const labels = shortTitles(titles);
 
 	return (
 		<section
@@ -23,7 +29,7 @@ export function WikiPanel({
 		>
 			<h3 className="font-semibold text-fg-strong text-sm">周辺知識を読む</h3>
 			<div className="flex flex-wrap gap-2">
-				{titles.map((title) => (
+				{titles.map((title, i) => (
 					<button
 						aria-pressed={title === current}
 						className="min-h-9 rounded-full border border-line px-3 text-fg-muted text-sm transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand"
@@ -31,7 +37,7 @@ export function WikiPanel({
 						onClick={() => setCurrent(title)}
 						type="button"
 					>
-						{shortTitle(title)}
+						{labels[i]}
 					</button>
 				))}
 			</div>
