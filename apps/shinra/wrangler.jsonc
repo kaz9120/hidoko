@@ -2,6 +2,7 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "hidoko-shinra",
 	"compatibility_date": "2026-05-06",
+	"routes": [{ "pattern": "shinra.y-kaz.com", "custom_domain": true }],
 	"assets": {
 		"directory": "./build/client",
 		"not_found_handling": "404-page"
