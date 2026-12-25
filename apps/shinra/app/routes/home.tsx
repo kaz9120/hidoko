@@ -20,7 +20,7 @@ import { QUESTIONS } from "~/lib/questions";
 import type { QuizRequest } from "~/lib/quiz";
 import { MODE_LABELS, startQuiz } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
-import { progressStore, sessionStore } from "~/lib/store";
+import { progressStore, sessionStore, useNow } from "~/lib/store";
 
 export const meta = () => pageMeta();
 
@@ -28,7 +28,7 @@ export default function Home() {
 	const navigate = useNavigate();
 	const progress = progressStore.use();
 	const session = sessionStore.use();
-	const now = Date.now();
+	const now = useNow();
 	const dueCount = QUESTIONS.filter((q) =>
 		isDue(progress.records[q.id], now),
 	).length;

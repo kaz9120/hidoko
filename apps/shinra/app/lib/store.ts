@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { EMPTY_PROGRESS, type Progress } from "./progress";
 import type { QuizSession } from "./quiz";
 
@@ -105,3 +105,20 @@ export const useHydrated = () =>
 		() => true,
 		() => false,
 	);
+
+/** 今の時刻。1 分ごとと、画面に戻ったときに更新する。開いたまま復習の時期が来ても件数が変わるようにする */
+export function useNow() {
+	const [now, setNow] = useState(() => Date.now());
+	useEffect(() => {
+		const update = () => {
+			if (!document.hidden) setNow(Date.now());
+		};
+		const timer = setInterval(update, 60_000);
+		document.addEventListener("visibilitychange", update);
+		return () => {
+			clearInterval(timer);
+			document.removeEventListener("visibilitychange", update);
+		};
+	}, []);
+	return now;
+}

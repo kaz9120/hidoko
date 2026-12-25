@@ -14,7 +14,7 @@ import { dueAt, isDue } from "~/lib/progress";
 import { QUESTIONS, questionById } from "~/lib/questions";
 import { startQuiz, startWith } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
-import { progressStore } from "~/lib/store";
+import { progressStore, useNow } from "~/lib/store";
 
 export const meta = () =>
 	pageMeta("復習", "間違えた問題と、あとで見る問題を復習します。");
@@ -31,7 +31,7 @@ export default function Review() {
 	const navigate = useNavigate();
 	const progress = progressStore.use();
 	const [view, setView] = useState("missed");
-	const now = Date.now();
+	const now = useNow();
 
 	const missed = QUESTIONS.flatMap((question) => {
 		const due = dueAt(progress.records[question.id]);

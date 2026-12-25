@@ -101,7 +101,10 @@ const ids = new Set<string>();
 for (const q of questions) {
 	if (ids.has(q.id)) problems.push(`${q.id}: id が重複している`);
 	ids.add(q.id);
-	if (new Set([q.answer, ...q.distractors]).size !== 4)
+	if (
+		q.distractors.length !== 3 ||
+		new Set([q.answer, ...q.distractors]).size !== 4
+	)
 		problems.push(`${q.id}: 選択肢が 4 つそろっていない`);
 }
 
