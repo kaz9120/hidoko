@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import trends from "~/data/exam-trends.json";
-import { GENRE_IDS, TOPIC_IDS } from "./genres";
+import { EXAM_GENRE_IDS, GENRE_IDS, TOPIC_IDS } from "./genres";
 import {
 	applyAnswer,
 	dueAt,
@@ -47,8 +47,19 @@ describe("出題", () => {
 		expect(picked).toHaveLength(50);
 		expect(new Set(picked.map((q) => q.id)).size).toBe(50);
 		picked.forEach((q, i) => {
-			expect(q.genre).toBe(GENRE_IDS[i % 10]);
+			expect(q.genre).toBe(EXAM_GENRE_IDS[i % 10]);
 		});
+	});
+
+	test("本番と同じ 500 問の模試を、重複なしで作れる", () => {
+		const picked = selectQuestions(
+			{ mode: "mock", count: 500 },
+			QUESTIONS,
+			EMPTY_PROGRESS,
+			NOW,
+		);
+		expect(new Set(picked.map((q) => q.id)).size).toBe(500);
+		expect(picked.some((q) => q.genre === "news-2026")).toBe(false);
 	});
 
 	test("ジャンル別は、まだ解いていない問題を先に出す", () => {
@@ -112,7 +123,7 @@ describe("出題", () => {
 
 describe("分析", () => {
 	test("出題傾向は各年ジャンルごとに 50 問", () => {
-		for (const genre of GENRE_IDS) {
+		for (const genre of EXAM_GENRE_IDS) {
 			for (const counts of Object.values(trends.genres[genre])) {
 				expect(counts.reduce((a, b) => a + b, 0)).toBe(50);
 			}

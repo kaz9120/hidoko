@@ -15,7 +15,7 @@ import {
 	ToggleGroupItem,
 } from "takibi-design-system";
 import { percent, ShareBar } from "~/components/share-bar";
-import { GENRES, genreById } from "~/lib/genres";
+import { EXAM_GENRES, type ExamGenreId, GENRES, genreById } from "~/lib/genres";
 import {
 	accuracy,
 	EMPTY_PROGRESS,
@@ -216,7 +216,7 @@ function ExamTrends() {
 			<p className="text-fg-muted text-sm">
 				{years}
 				の設問、計1,500問をAIで分野に分けて数えました。公式の分類ではありません。どの年も500問で、10ジャンルから50問ずつ、
-				{GENRES[0].name}、{GENRES[1].name}、{GENRES[2].name}
+				{EXAM_GENRES[0].name}、{EXAM_GENRES[1].name}、{EXAM_GENRES[2].name}
 				…の順に繰り返し出ています。
 			</p>
 
@@ -232,9 +232,9 @@ function ExamTrends() {
 				))}
 			</Section>
 
-			{GENRES.map((genre) => (
+			{EXAM_GENRES.map((genre) => (
 				<Section key={genre.id} title={genre.name}>
-					{[...topicTrends(genre.id)]
+					{[...topicTrends(genre.id as ExamGenreId)]
 						.sort((a, b) => b.share - a.share)
 						.map((t) => (
 							<ShareBar

@@ -5,6 +5,7 @@ import { percent, ShareBar } from "~/components/share-bar";
 import {
 	GENRES,
 	genreById,
+	isExamGenreId,
 	isGenreId,
 	isTopicId,
 	TOPIC_IDS,
@@ -19,13 +20,13 @@ import { SHARE_AXIS_MAX, topicTrends } from "~/lib/trends";
 export const meta = () =>
 	pageMeta(
 		"ジャンル別の練習",
-		"知識検定の10ジャンルと分野を選んで練習します。",
+		"知識検定の10ジャンルと2026年の時事を、分野ごとに練習します。",
 	);
 
 const CHOICE =
 	"min-h-11 rounded-lg border border-line bg-surface-raised px-3 py-2 text-sm text-fg transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:font-semibold aria-pressed:text-brand";
 
-const COUNTS = [10, 20, 40];
+const COUNTS = [10, 20, 50];
 
 export default function Train() {
 	const navigate = useNavigate();
@@ -40,7 +41,7 @@ export default function Train() {
 	const [count, setCount] = useState(COUNTS[0]);
 
 	const genre = genreById(genreId);
-	const trends = topicTrends(genreId);
+	const trends = isExamGenreId(genreId) ? topicTrends(genreId) : undefined;
 	const pool = QUESTIONS.filter(
 		(q) => q.genre === genreId && (!topic || q.topic === topic),
 	);
@@ -131,36 +132,40 @@ export default function Train() {
 				{Math.min(count, pool.length)}問解く
 			</Button>
 
-			<section className="flex flex-col gap-4">
-				<div className="space-y-1">
-					<h2 className="font-semibold text-base text-fg-strong">
-						{genre.name}の出題の割合
-					</h2>
-					<p className="text-fg-muted text-sm">
-						過去3回の設問を分野に分けた割合です。
-					</p>
-				</div>
-				{trends.map((t) => {
-					const own = tally(
-						QUESTIONS.filter((q) => q.genre === genreId && q.topic === t.topic),
-						progress,
-					);
-					return (
-						<ShareBar
-							key={t.topic}
-							label={genre.topics[t.topic]}
-							max={SHARE_AXIS_MAX}
-							note={
-								own.seen === 0
-									? "未学習"
-									: `自分の正答率 ${percent(accuracy(own))}`
-							}
-							value={t.share}
-							valueText={percent(t.share)}
-						/>
-					);
-				})}
-			</section>
+			{trends && (
+				<section className="flex flex-col gap-4">
+					<div className="space-y-1">
+						<h2 className="font-semibold text-base text-fg-strong">
+							{genre.name}の出題の割合
+						</h2>
+						<p className="text-fg-muted text-sm">
+							過去3回の設問を分野に分けた割合です。
+						</p>
+					</div>
+					{trends.map((t) => {
+						const own = tally(
+							QUESTIONS.filter(
+								(q) => q.genre === genreId && q.topic === t.topic,
+							),
+							progress,
+						);
+						return (
+							<ShareBar
+								key={t.topic}
+								label={genre.topics[t.topic]}
+								max={SHARE_AXIS_MAX}
+								note={
+									own.seen === 0
+										? "未学習"
+										: `自分の正答率 ${percent(accuracy(own))}`
+								}
+								value={t.share}
+								valueText={percent(t.share)}
+							/>
+						);
+					})}
+				</section>
+			)}
 		</div>
 	);
 }

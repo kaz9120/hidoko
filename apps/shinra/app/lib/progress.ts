@@ -156,6 +156,6 @@ export function topicPriorities(
 				score: share * (1 - smoothedAccuracy(t)),
 			};
 		})
-		.filter((p) => p.tally.seen > p.tally.correct)
+		.filter((p) => p.share > 0 && p.tally.seen > p.tally.correct)
 		.sort((a, b) => b.score - a.score);
 }
