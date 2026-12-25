@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/kaz9120/hidoko/compare/shinra-v1.1.0...shinra-v1.2.0) (2026-12-25)
+
+
+### Features
+
+* **shinra:** 問題を4,000問に増やし、目標と予想得点、画像の問題に対応する ([#386](https://github.com/kaz9120/hidoko/issues/386)) ([59cee85](https://github.com/kaz9120/hidoko/commit/59cee85a1067a2feb9dfb4b1b257e9878030e60c))
+
 ## [1.1.0](https://github.com/kaz9120/hidoko/compare/shinra-v1.0.0...shinra-v1.1.0) (2026-12-25)
 
 
