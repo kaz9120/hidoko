@@ -71,7 +71,7 @@ export function applyAnswer(
 				correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
 				streak: isCorrect ? (prev?.streak ?? 0) + 1 : 0,
 				missed: (prev?.missed ?? false) || !isCorrect,
-				first: prev ? prev.first : isCorrect,
+				first: prev ? firstTryCorrect(prev) : isCorrect,
 				lastAt: now,
 			},
 		},

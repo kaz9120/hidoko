@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "takibi-design-system";
 import { selectPlan } from "./coach";
@@ -32,29 +32,51 @@ const select = (request: QuizRequest, now: number) =>
 
 /**
  * 出題を作って始める。ids を渡すと、その問題だけで始める（間違えた問題の解き直しなど）。
- * 条件に合う問題がなければ false
+ * 読み込みの間に画面を離れたら、再開した問題を上書きしないように、何も変えずに終える。
  */
-async function startQuiz(request: QuizRequest, ids?: string[]) {
+async function startQuiz(
+	request: QuizRequest,
+	ids: string[] | undefined,
+	isActive: () => boolean,
+): Promise<"started" | "empty" | "cancelled"> {
 	const now = Date.now();
 	const questions = await loadQuestions(
 		ids ?? select(request, now).map((q) => q.id),
 	);
-	if (questions.length === 0) return false;
+	if (!isActive()) return "cancelled";
+	if (questions.length === 0) return "empty";
 	sessionStore.set(createSession(request, questions, Date.now()));
-	return true;
+	return "started";
 }
 
 /** 出題を始めて、問題の画面へ移る。問題を読み込む間は pending が true になる */
 export function useStartQuiz() {
 	const navigate = useNavigate();
 	const [pending, setPending] = useState(false);
+	const mounted = useRef(false);
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 	const start = async (request: QuizRequest, ids?: string[]) => {
 		if (pending) return;
 		setPending(true);
 		try {
-			if (await startQuiz(request, ids)) navigate("/quiz");
-			else toast.add({ title: "条件に合う問題がありません" });
+			const result = await startQuiz(request, ids, () => mounted.current);
+			if (result === "started") navigate("/quiz");
+			if (result === "empty") {
+				if (request.mode === "review") navigate("/review");
+				toast.add({
+					title:
+						request.mode === "review"
+							? "いま復習する時期の問題はありません"
+							: "条件に合う問題がありません",
+				});
+			}
 		} catch {
+			if (!mounted.current) return;
 			toast.add({
 				title: "問題を読み込めませんでした",
 				description: "通信を確かめて、もう一度押してください",

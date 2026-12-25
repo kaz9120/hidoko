@@ -10,11 +10,12 @@
  * 使えるのは、パブリックドメインと CC0、CC BY、CC BY-SA の画像だけ。
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import sharp from "sharp";
 import { isGenreId, topicIdsOf } from "../app/lib/genres";
 import {
+	archiveDraft,
 	DRAFT_DIR,
 	IMAGE_DIR,
 	readAll,
@@ -34,7 +35,8 @@ const CACHE = join(DRAFT_DIR, "originals");
 const PREVIEW = join(DRAFT_DIR, "preview");
 
 type ImageDraft = Omit<StoredQuestion, "id" | "image"> & {
-	image: { file: string; alt: string };
+	/** author は、Commons の作者の欄が空のときだけ書く */
+	image: { file: string; alt: string; author?: string };
 };
 
 interface ImageInfo {
@@ -107,7 +109,10 @@ function credit(info: ImageInfo) {
 	const license = plain(meta.LicenseShortName?.value ?? "");
 	const url = meta.LicenseUrl?.value;
 	return {
-		author: plain(meta.Artist?.value ?? "").slice(0, 80) || "作者不明",
+		author: plain(meta.Artist?.value ?? "").replace(
+			/^No machine-readable author provided\. (.+?) assumed .*$/,
+			"$1",
+		),
 		license,
 		...(url && { licenseUrl: url.replace(/^http:/, "https:") }),
 		usable: ALLOWED.test(license),
@@ -166,7 +171,10 @@ async function inspect(name: string | undefined) {
 		const report = (text: string) =>
 			problems.push(`${i + 1}問目（${d.answer}）: ${text}`);
 		if (!topics.includes(d.topic)) report("分野の記号が違う");
-		if (new Set([d.answer, ...d.distractors]).size !== 4)
+		if (
+			d.distractors.length !== 3 ||
+			new Set([d.answer, ...d.distractors]).size !== 4
+		)
 			report("選択肢が 4 つそろっていない");
 		if (!d.image.alt) report("alt がない");
 		if (d.image.alt?.includes(d.answer)) report("alt に答えが出ている");
@@ -180,6 +188,11 @@ async function inspect(name: string | undefined) {
 		}
 		const { usable, ...source } = credit(info);
 		if (!usable) report(`使えないライセンス「${source.license}」`);
+		const author = d.image.author ?? source.author;
+		if (!author)
+			report("作者の欄が空。Commons のページで確かめ、image の author に書く");
+		if (author.length > 80)
+			report(`作者の欄が長い。名前だけを image の author に書く「${author}」`);
 		const resized = await resize(file, info).catch((e: Error) => {
 			report(`画像を取れない（${e.message}）`);
 			return undefined;
@@ -193,6 +206,7 @@ async function inspect(name: string | undefined) {
 					height: resized.height,
 					alt: d.image.alt,
 					...source,
+					author,
 				},
 			},
 		);
@@ -296,12 +310,8 @@ if (command === "info") {
 		await Bun.write(join(IMAGE_DIR, `${id}.webp`), Bun.file(image.from));
 		questions.push({ id, ...draft, image: image.image });
 	}
+	archiveDraft(path);
 	writeGenre(genre, questions);
-	mkdirSync(join(DRAFT_DIR, "imported"), { recursive: true });
-	renameSync(
-		path,
-		join(DRAFT_DIR, "imported", `${Date.now()}-${basename(path)}`),
-	);
 	console.log(`${genre}: 画像の問題を ${drafts.length} 問足した`);
 } else {
 	console.error("使い方は、このファイルの先頭にあります。");

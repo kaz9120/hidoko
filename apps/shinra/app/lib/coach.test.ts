@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
 	DEFAULT_GOAL,
 	examVerdict,
@@ -8,10 +10,9 @@ import {
 	selectPlan,
 } from "./coach";
 import { daysUntil, EXAM } from "./exam";
-import { EXAM_GENRE_IDS, isExamGenreId } from "./genres";
-import { applyAnswer, EMPTY_PROGRESS } from "./progress";
+import { EXAM_GENRE_IDS, GENRE_IDS, isExamGenreId } from "./genres";
+import { applyAnswer, EMPTY_PROGRESS, firstTryCorrect } from "./progress";
 import { QUESTION_INDEX } from "./question-index";
-import { loadQuestions } from "./questions";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date(2026, 11, 25, 9).getTime();
@@ -125,9 +126,51 @@ test("成績の書き方が違うときは読まない", () => {
 	expect(parseBaseline("a,1,1,1,1,1,1,1,1,1")).toBeUndefined();
 });
 
-test("索引が、問題データの順番と分野に合っている", async () => {
-	const questions = await loadQuestions(QUESTION_INDEX.map((q) => q.id));
-	expect(questions.map((q) => `${q.id}/${q.topic}`)).toEqual(
-		QUESTION_INDEX.map((q) => `${q.id}/${q.topic}`),
-	);
+test("初めての正誤がない古い記録も、次に間違えたことで変わらない", () => {
+	const old = {
+		...EMPTY_PROGRESS,
+		records: {
+			"kotoba-001": {
+				seen: 1,
+				correct: 1,
+				streak: 1,
+				missed: false,
+				lastAt: 0,
+			},
+		},
+	};
+	const next = applyAnswer(old, "kotoba-001", false, NOW);
+	expect(firstTryCorrect(next.records["kotoba-001"])).toBe(true);
 });
+
+test("空欄を 0 点として読まない", () => {
+	expect(parseBaseline("36,,27,30,30,30,30,30,30,30")).toBeUndefined();
+	expect(parseBaseline("0,1,1,1,1,1,1,1,1,1")?.kotoba).toBe(0);
+});
+
+test("前回が満点でも、問題データの先頭に偏らない", () => {
+	const baseline = parseBaseline(EXAM_GENRE_IDS.map(() => 50).join(","));
+	const picked = selectPlan(
+		20,
+		QUESTION_INDEX,
+		EMPTY_PROGRESS,
+		{ ...DEFAULT_GOAL, baseline },
+		NOW,
+	);
+	const head = new Set(QUESTION_INDEX.slice(0, 20).map((q) => q.id));
+	expect(picked.filter((q) => head.has(q.id)).length).toBeLessThan(5);
+});
+
+for (const genre of GENRE_IDS) {
+	test(`索引が、${genre} の問題データの順番と分野に合っている`, () => {
+		const path = join(import.meta.dir, `../data/questions/${genre}.json`);
+		const stored: { id: string; topic: string }[] = JSON.parse(
+			readFileSync(path, "utf8"),
+		);
+		expect(
+			QUESTION_INDEX.filter((q) => q.genre === genre).map(
+				(q) => `${q.id}/${q.topic}`,
+			),
+		).toEqual(stored.map((q) => `${q.id}/${q.topic}`));
+	});
+}

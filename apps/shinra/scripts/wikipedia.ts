@@ -62,6 +62,11 @@ const savePage = db.query(
 	"INSERT OR REPLACE INTO pages (title, usable, text, fetched_at) VALUES (?, ?, ?, ?)",
 );
 
+// あるかどうかだけの結果で、ほかのプロセスが取った本文を消さない
+const saveExistence = db.query(
+	"INSERT OR IGNORE INTO pages (title, usable, text, fetched_at) VALUES (?, ?, NULL, ?)",
+);
+
 export const readPage = (title: string) => selectPage.get(title);
 
 export const findTitles = (word: string, limit = 30) =>
@@ -190,7 +195,7 @@ export async function fetchExistence(titles: string[]) {
 				.map((p) => p.title),
 		);
 		for (const title of batch) {
-			savePage.run(title, ok.has(resolve(title)) ? 1 : 0, null, Date.now());
+			saveExistence.run(title, ok.has(resolve(title)) ? 1 : 0, Date.now());
 		}
 		console.error(`記事名: ${i + batch.length}/${unknown.length}`);
 	}
@@ -210,9 +215,9 @@ export async function checkSources<T extends Sourced>(items: T[]) {
 		const problems = [q.article, ...q.related]
 			.filter((t) => readPage(t)?.usable !== 1)
 			.map((t) => `記事がない「${t}」`);
-		const text = readPage(q.article)?.text;
+		const page = readPage(q.article);
 		// 本文が空のときも、語句がないものとして報告する
-		if (typeof text === "string" && !includesWord(text, q.evidence))
+		if (page?.usable === 1 && !includesWord(page.text ?? "", q.evidence))
 			problems.push(`「${q.article}」に「${q.evidence}」がない`);
 		return { item: q, problems };
 	});

@@ -1,5 +1,12 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	renameSync,
+	writeFileSync,
+} from "node:fs";
+import { basename, join } from "node:path";
 
 export interface StoredImage {
 	/** 元のファイルの名前（Wikimedia Commons） */
@@ -61,6 +68,13 @@ export function writeIndex() {
 export function writeGenre(genre: string, questions: StoredQuestion[]) {
 	writeFileSync(pathOf(genre), `${JSON.stringify(questions, null, "\t")}\n`);
 	writeIndex();
+}
+
+/** 下書きを imported/ へ移す。二重に足さないように、問題データに書く前に呼ぶ */
+export function archiveDraft(path: string) {
+	const dir = join(DRAFT_DIR, "imported");
+	mkdirSync(dir, { recursive: true });
+	renameSync(path, join(dir, `${Date.now()}-${basename(path)}`));
 }
 
 export const readAll = () => storedGenres().flatMap(readGenre);

@@ -8,17 +8,12 @@
  * check が調べること: 列の数、分野と難しさの値、選択肢の重複、字数、答えが設問に出ていないか、
  * ほかの問題や下書きとの重複、過去問との近さ、出典の記事と根拠の語句。
  */
-import {
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	readFileSync,
-	renameSync,
-} from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { GENRES, isGenreId, topicIdsOf } from "../app/lib/genres";
 import {
+	archiveDraft,
 	DRAFT_DIR,
 	type Draft,
 	parseDraft,
@@ -197,12 +192,8 @@ function importDraft(name: string | undefined) {
 			...q,
 		});
 	}
+	archiveDraft(path);
 	writeGenre(genre, questions);
-	mkdirSync(join(DRAFT_DIR, "imported"), { recursive: true });
-	renameSync(
-		path,
-		join(DRAFT_DIR, "imported", `${Date.now()}-${basename(path)}`),
-	);
 	console.log(
 		`${genre}: ${drafts.length} 問を足し、${questions.length} 問になった`,
 	);

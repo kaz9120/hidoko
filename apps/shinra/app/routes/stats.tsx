@@ -137,7 +137,7 @@ function MyStats() {
 			</Section>
 
 			<History progress={progress} />
-			{total.seen > 0 && <ResetButton />}
+			<ResetButton />
 		</div>
 	);
 }

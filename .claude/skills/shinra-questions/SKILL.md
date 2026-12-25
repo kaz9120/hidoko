@@ -67,7 +67,7 @@ Wikipedia は 1 分に 10 回ほどの制限がある。道具が全プロセス
 本番では 1 回に 20〜30 問ほど出る。国旗、地図、道路標識、名画、楽器、動植物、食べ物、服、建物、世界遺産、星座、競技、模様などが多い。
 
 - 画像は Wikimedia Commons の、パブリックドメインか CC0、CC BY、CC BY-SA のものだけを使う。`bun scripts/add-images.ts search 語句` で探す
-- 下書きは `.drafts/<ジャンル>.<名前>.images.json`。`id` を除いた問題の配列で、`image` には `file`（Commons のファイル名）と `alt` だけを書く。作者とライセンスは `check` が取る
+- 下書きは `.drafts/<ジャンル>.<名前>.images.json`。`id` を除いた問題の配列で、`image` には `file`（Commons のファイル名）と `alt` だけを書く。作者とライセンスは `check` が取る。作者の欄が空か長すぎると指摘が出るので、Commons のページで確かめて `image` の `author` に名前だけを書く
 
       [{ "topic": "d", "level": 2, "question": "この楽器は何か。", "answer": "チェロ", "distractors": ["ヴィオラ", "コントラバス", "ヴァイオリン"], "explanation": "…", "article": "チェロ", "evidence": "弦楽器", "related": ["ヴィオラ"], "image": { "file": "Cello front side.png", "alt": "弦を張った木製の楽器" } }]
 

@@ -144,16 +144,19 @@ function Questions({ items }: { items: { id: string; note?: string }[] }) {
 	const [limit, setLimit] = useState(PAGE);
 	const shown = items.slice(0, limit);
 	const { state, retry } = useQuestions(shown.map((i) => i.id));
-	if (state !== "ready") return <LoadState onRetry={retry} state={state} />;
+	// 続きを読み込む間も、並べ終えた問題と開いた解説を残す
+	const [visible, setVisible] = useState(0);
+	if (state === "ready" && visible !== limit) setVisible(limit);
 	return (
 		<>
 			<QuestionList
-				items={shown.flatMap(({ id, note }) => {
+				items={items.slice(0, visible).flatMap(({ id, note }) => {
 					const question = loadedQuestion(id);
 					return question ? [{ question, note }] : [];
 				})}
 			/>
-			{items.length > limit && (
+			{state !== "ready" && <LoadState onRetry={retry} state={state} />}
+			{state === "ready" && items.length > limit && (
 				<Button
 					className="self-center"
 					onClick={() => setLimit((n) => n + PAGE)}

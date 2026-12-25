@@ -17,7 +17,7 @@ import { daysUntil, EXAM } from "~/lib/exam";
 import { EXAM_GENRE_IDS, EXAM_GENRES, genreById } from "~/lib/genres";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { pageMeta } from "~/lib/site";
-import { goalStore, progressStore, useNow } from "~/lib/store";
+import { goalStore, progressStore, useHydrated, useNow } from "~/lib/store";
 
 export const meta = () =>
 	pageMeta("目標", "目標の点と予想得点から、試験までの学習計画を立てます。");
@@ -31,6 +31,9 @@ export default function GoalPage() {
 	const goal = goalStore.use();
 	const progress = progressStore.use();
 	const now = useNow();
+	// 作った日の日数が HTML に残っているので、画面の準備ができるまで日数を出さない
+	const hydrated = useHydrated();
+	const dated = (text: string) => (hydrated ? text : "—");
 	useBaselineFromLink();
 
 	const days = daysUntil(goal.examDate, now);
@@ -57,7 +60,7 @@ export default function GoalPage() {
 					<Tile
 						label={`${EXAM.name}まで`}
 						note="2027年2月7日（日）"
-						value={days >= 0 ? `${days}日` : "終了"}
+						value={dated(days >= 0 ? `${days}日` : "終了")}
 					/>
 				</dl>
 				<p className="text-fg-muted text-sm">
@@ -67,7 +70,7 @@ export default function GoalPage() {
 					合格には、全体で{EXAM.passTotal}点以上と、どの領域も
 					{EXAM.passPerGenre}点以上が必要です。
 				</p>
-				{entryDays >= 0 && (
+				{(!hydrated || entryDays >= 0) && (
 					<p className="text-fg text-sm">
 						申し込みの締め切りは2027年1月14日（木）です。
 						<Link external href={EXAM.url}>
@@ -93,15 +96,15 @@ export default function GoalPage() {
 					unit="問"
 					value={goal.daily}
 				/>
-				{days > 0 && (
+				{(!hydrated || days > 0) && (
 					<ol className="flex flex-col gap-3 rounded-lg border border-line-subtle bg-surface-raised p-4 text-fg text-sm">
 						<li>
 							<strong className="text-fg-strong">
-								試験の{FINAL_DAYS}日前まで（あと{studyDays}日）
+								試験の{FINAL_DAYS}日前まで（あと{dated(String(studyDays))}日）
 							</strong>
 							<br />
 							毎日「今日の学習」を{goal.daily}問解きます。合わせて約
-							{(goal.daily * studyDays).toLocaleString()}
+							{dated((goal.daily * studyDays).toLocaleString())}
 							問です。まだ解いていない問題は{fresh.toLocaleString()}問あります。
 						</li>
 						<li>
@@ -155,6 +158,7 @@ export default function GoalPage() {
 /**
  * 「/goal#baseline=36,33,…」のリンクから、前回の成績を取り込む。
  * # より後ろはサーバーに送られないので、成績が端末の外に出ない。
+ * すでに成績があるときは、開いただけで書き換わらないように、取り込まない。
  */
 function useBaselineFromLink() {
 	const { hash } = useLocation();
@@ -163,12 +167,17 @@ function useBaselineFromLink() {
 		const text = new URLSearchParams(hash.slice(1)).get("baseline");
 		if (text === null) return;
 		const baseline = parseBaseline(text);
-		if (baseline) goalStore.update((g) => ({ ...g, baseline }));
-		toast.add({
-			title: baseline
-				? "前回の成績を取り込みました"
-				: "成績を取り込めませんでした",
-		});
+		if (!baseline) {
+			toast.add({ title: "成績を取り込めませんでした" });
+		} else if (goalStore.get().baseline) {
+			toast.add({
+				title: "前回の成績がすでに入っています",
+				description: "変えるときは「前回の成績を直す」を開いてください",
+			});
+		} else {
+			goalStore.update((g) => ({ ...g, baseline }));
+			toast.add({ title: "前回の成績を取り込みました" });
+		}
 		navigate("/goal", { replace: true });
 	}, [hash, navigate]);
 }

@@ -140,7 +140,11 @@ export function selectPlan(
 		weight: (q: QuestionMeta) => number,
 	) =>
 		pool
-			.map((q) => ({ q, order: random() ** (1 / Math.max(weight(q), 1e-6)) }))
+			// random() ** (1 / w) と同じ順になる。重みが小さいと 0 に潰れるので、対数で比べる
+			.map((q) => ({
+				q,
+				order: Math.log(random()) / Math.max(weight(q), 1e-6),
+			}))
 			.sort((a, b) => b.order - a.order)
 			.slice(0, Math.max(0, n))
 			.map(({ q }) => q);
@@ -207,7 +211,10 @@ export function examVerdict(results: { genre: GenreId; correct: boolean }[]) {
 
 /** 「36,33,27,…」の形（本番の領域の順に 10 個）を読む。形が違えば undefined */
 export function parseBaseline(text: string): Goal["baseline"] {
-	const values = text.split(",").map(Number);
+	// Number("") は 0 になるので、空欄は数として読まない
+	const values = text
+		.split(",")
+		.map((v) => (v.trim() === "" ? Number.NaN : Number(v)));
 	if (
 		values.length !== EXAM_GENRE_IDS.length ||
 		values.some((v) => !Number.isInteger(v) || v < 0 || v > EXAM.perGenre)

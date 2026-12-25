@@ -10,7 +10,7 @@ export interface QuestionMeta {
 
 /**
  * ジャンルごとに、分野の記号を問題の順に並べた文字列。id は 001 からの連番なので、位置で決まる。
- * 問題データを書き換えるスクリプトが作る。ずれていないことは questions.test.ts で確かめる。
+ * 問題データを書き換えるスクリプトが作る。ずれていないことは coach.test.ts で確かめる。
  */
 const TOPICS = index as Record<GenreId, string>;
 

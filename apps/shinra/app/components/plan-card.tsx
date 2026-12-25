@@ -4,7 +4,7 @@ import { forecast } from "~/lib/coach";
 import { dayKey, daysUntil } from "~/lib/exam";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import type { QuizRequest } from "~/lib/quiz";
-import { goalStore, progressStore, useNow } from "~/lib/store";
+import { goalStore, progressStore, useHydrated, useNow } from "~/lib/store";
 
 const SESSION = 20;
 
@@ -19,6 +19,8 @@ export function PlanCard({
 	const goal = goalStore.use();
 	const progress = progressStore.use();
 	const now = useNow();
+	// 作った日の日数が HTML に残っているので、画面の準備ができるまで日数を出さない
+	const hydrated = useHydrated();
 	const days = daysUntil(goal.examDate, now);
 	const { total } = forecast(QUESTION_INDEX, progress, goal);
 	const today = progress.days?.[dayKey(now)]?.seen ?? 0;
@@ -31,10 +33,14 @@ export function PlanCard({
 			<div className="flex items-end justify-between gap-4">
 				<div>
 					<p className="text-fg-muted text-sm">
-						{days > 0 ? "試験まで" : days === 0 ? "試験当日" : "試験は終了"}
+						{!hydrated || days > 0
+							? "試験まで"
+							: days === 0
+								? "試験当日"
+								: "試験は終了"}
 					</p>
 					<p className="font-semibold text-2xl text-fg-strong">
-						{days > 0 ? `${days}日` : "おつかれさまです"}
+						{!hydrated ? "—" : days > 0 ? `${days}日` : "おつかれさまです"}
 					</p>
 				</div>
 				<div className="text-right">
