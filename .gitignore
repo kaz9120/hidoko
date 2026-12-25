@@ -70,3 +70,6 @@ coverage/
 
 # playwright-cli skill のローカルキャッシュ・スクリーンショット
 .playwright-cli/
+
+# 問題の下書き
+apps/shinra/.drafts/

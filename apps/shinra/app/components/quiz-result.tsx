@@ -4,14 +4,18 @@ import { Button } from "takibi-design-system";
 import { GenreBreakdown } from "~/components/genre-breakdown";
 import { QuestionList } from "~/components/question-list";
 import { percent } from "~/components/share-bar";
-import { questionById } from "~/lib/questions";
+import { examVerdict } from "~/lib/coach";
+import { EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
+import { genreById } from "~/lib/genres";
+import { loadedQuestion } from "~/lib/questions";
 import type { QuizSession } from "~/lib/quiz";
-import { MODE_LABELS, startQuiz, startWith } from "~/lib/quiz-actions";
+import { MODE_LABELS, useStartQuiz } from "~/lib/quiz-actions";
 
 export function QuizResult({ session }: { session: QuizSession }) {
 	const navigate = useNavigate();
+	const { start, pending } = useStartQuiz();
 	const results = session.items.flatMap((item) => {
-		const question = questionById(item.questionId);
+		const question = loadedQuestion(item.questionId);
 		return question
 			? [
 					{
@@ -25,6 +29,10 @@ export function QuizResult({ session }: { session: QuizSession }) {
 	});
 	const correct = results.filter((r) => r.correct).length;
 	const missed = results.filter((r) => !r.correct);
+	const verdict = session.mode === "mock" ? examVerdict(results) : undefined;
+	const minutes = Math.round(
+		((session.finishedAt ?? session.startedAt) - session.startedAt) / 60_000,
+	);
 
 	useEffect(() => {
 		window.scrollTo({ top: 0 });
@@ -43,16 +51,34 @@ export function QuizResult({ session }: { session: QuizSession }) {
 				<p className="text-fg-muted text-sm">
 					正答率{" "}
 					{percent(results.length ? correct / results.length : undefined)}
+					{session.mode === "mock" &&
+						` ・ ${minutes}分（本番の速さでは${Math.round((results.length * SECONDS_PER_QUESTION) / 60)}分）`}
 				</p>
+				{verdict && (
+					<p
+						className={`mt-2 font-semibold text-lg ${verdict.passed ? "text-success" : "text-danger"}`}
+					>
+						{verdict.passed
+							? "合格の基準を満たしました"
+							: "合格の基準に届きませんでした"}
+						{verdict.short.length > 0 && (
+							<span className="block font-normal text-fg text-sm">
+								{EXAM.passPerGenre}点に届かなかった領域：
+								{verdict.short.map((g) => genreById(g).name).join("、")}
+							</span>
+						)}
+					</p>
+				)}
 			</div>
 
 			<div className="flex flex-col gap-2.5 sm:flex-row">
 				{missed.length > 0 && (
 					<Button
+						disabled={pending}
 						onClick={() =>
-							startWith(
+							start(
 								{ mode: "review", count: missed.length },
-								missed.map((m) => m.question),
+								missed.map((m) => m.question.id),
 							)
 						}
 						size="lg"
@@ -61,9 +87,8 @@ export function QuizResult({ session }: { session: QuizSession }) {
 					</Button>
 				)}
 				<Button
-					onClick={() => {
-						if (!startQuiz(session.request)) navigate("/review");
-					}}
+					disabled={pending}
+					onClick={() => start(session.request)}
 					size="lg"
 					variant={missed.length > 0 ? "secondary" : "primary"}
 				>

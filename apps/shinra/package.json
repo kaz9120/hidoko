@@ -13,7 +13,9 @@
 		"test": "bun test",
 		"typegen": "react-router typegen",
 		"typecheck": "bun run typegen && tsc -b",
-		"verify:questions": "bun scripts/verify-questions.ts"
+		"verify:questions": "bun scripts/verify-questions.ts",
+		"draft": "bun scripts/draft.ts",
+		"article": "bun scripts/article.ts"
 	},
 	"dependencies": {
 		"app-kit": "workspace:*",
@@ -31,6 +33,7 @@
 		"@types/bun": "^1.3.14",
 		"@types/react": "^19.2.17",
 		"@types/react-dom": "^19.2.3",
+		"sharp": "^0.34.5",
 		"tailwindcss": "^4.3.0",
 		"vite": "^7.3.5",
 		"vite-tsconfig-paths": "^5.1.4",

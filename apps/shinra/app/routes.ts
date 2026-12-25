@@ -8,6 +8,7 @@ import {
 export default [
 	layout("routes/shell.tsx", [
 		index("routes/home.tsx"),
+		route("goal", "routes/goal.tsx"),
 		route("train", "routes/train.tsx"),
 		route("review", "routes/review.tsx"),
 		route("stats", "routes/stats.tsx"),

@@ -32,14 +32,15 @@ export type ExamGenreId = (typeof EXAM_GENRE_IDS)[number];
 export const GENRE_IDS = [...EXAM_GENRE_IDS, "news-2026"] as const;
 export type GenreId = (typeof GENRE_IDS)[number];
 
-export const TOPIC_IDS = ["a", "b", "c", "d", "e"] as const;
+export const TOPIC_IDS = ["a", "b", "c", "d", "e", "f"] as const;
 export type TopicId = (typeof TOPIC_IDS)[number];
 
 export interface Genre {
 	id: GenreId;
 	name: string;
 	icon: LucideIcon;
-	topics: Record<TopicId, string>;
+	/** 分野の名前。f はジャンルによってはない */
+	topics: Partial<Record<TopicId, string>>;
 }
 
 const topics = (
@@ -48,7 +49,8 @@ const topics = (
 	c: string,
 	d: string,
 	e: string,
-): Genre["topics"] => ({ a, b, c, d, e });
+	f?: string,
+): Genre["topics"] => ({ a, b, c, d, e, ...(f && { f }) });
 
 export const GENRES: Genre[] = [
 	{
@@ -167,14 +169,18 @@ export const GENRES: Genre[] = [
 			"国内の政治・経済",
 			"国際情勢",
 			"社会・災害・暮らし",
-			"科学・文化・芸能",
+			"科学・文化",
 			"スポーツ",
+			"エンタメ・ネット",
 		),
 	},
 ];
 
 export const genreById = (id: GenreId) =>
 	GENRES.find((g) => g.id === id) as Genre;
+
+export const topicIdsOf = (id: GenreId): TopicId[] =>
+	TOPIC_IDS.filter((t) => genreById(id).topics[t] !== undefined);
 
 export const isExamGenreId = (id: GenreId): id is ExamGenreId =>
 	EXAM_GENRE_IDS.includes(id as ExamGenreId);

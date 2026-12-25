@@ -1,5 +1,6 @@
 import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
+import { QuestionFigure } from "~/components/question-figure";
 import { WikiPanel } from "~/components/wiki-panel";
 import { genreById } from "~/lib/genres";
 import type { Question } from "~/lib/questions";
@@ -49,6 +50,13 @@ function Row({ item: { question, note } }: { item: QuestionListItem }) {
 			</button>
 			{open && (
 				<div className="space-y-4 px-4 pb-4">
+					{question.image && (
+						<QuestionFigure
+							image={question.image}
+							questionId={question.id}
+							showCredit
+						/>
+					)}
 					<p className="text-fg text-sm">{question.explanation}</p>
 					<WikiPanel article={question.article} related={question.related} />
 				</div>

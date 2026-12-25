@@ -11,6 +11,7 @@ import {
 	smoothedAccuracy,
 	tally,
 } from "./progress";
+import type { QuestionMeta } from "./question-index";
 import type { Question } from "./questions";
 
 export interface QuizItem {
@@ -51,7 +52,7 @@ export function shuffle<T>(items: readonly T[], random: Random): T[] {
 }
 
 /** 解いた回数の少ない問題から選ぶ。同じ回数の中では順不同 */
-const leastSeen = (pool: Question[], progress: Progress, random: Random) =>
+const leastSeen = (pool: QuestionMeta[], progress: Progress, random: Random) =>
 	shuffle(pool, random).sort(
 		(a, b) =>
 			(progress.records[a.id]?.seen ?? 0) - (progress.records[b.id]?.seen ?? 0),
@@ -59,7 +60,7 @@ const leastSeen = (pool: Question[], progress: Progress, random: Random) =>
 
 /** 本番と同じく、10 ジャンルを順に一巡させながら選ぶ */
 function rotateGenres(
-	pool: Question[],
+	pool: QuestionMeta[],
 	count: number,
 	progress: Progress,
 	random: Random,
@@ -71,7 +72,7 @@ function rotateGenres(
 			random,
 		),
 	);
-	const picked: Question[] = [];
+	const picked: QuestionMeta[] = [];
 	for (let round = 0; picked.length < count; round++) {
 		const row = byGenre.flatMap((qs) => (qs[round] ? [qs[round]] : []));
 		if (row.length === 0) break;
@@ -82,13 +83,13 @@ function rotateGenres(
 
 /** 正答率の低い分野と、間違えた問題が出やすいように重みを付けて選ぶ */
 function pickWeak(
-	pool: Question[],
+	pool: QuestionMeta[],
 	count: number,
 	progress: Progress,
 	random: Random,
 ) {
 	const topicMiss = new Map<string, number>();
-	const key = (q: Question) => `${q.genre}/${q.topic}`;
+	const key = (q: QuestionMeta) => `${q.genre}/${q.topic}`;
 	for (const k of new Set(pool.map(key))) {
 		const t = tally(
 			pool.filter((q) => key(q) === k),
@@ -111,11 +112,11 @@ function pickWeak(
 
 export function selectQuestions(
 	request: QuizRequest,
-	questions: Question[],
+	questions: QuestionMeta[],
 	progress: Progress,
 	now: number,
 	random: Random = Math.random,
-): Question[] {
+): QuestionMeta[] {
 	const pool = questions.filter(
 		(q) =>
 			(!request.genre || q.genre === request.genre) &&
@@ -137,6 +138,8 @@ export function selectQuestions(
 			);
 		case "train":
 			return leastSeen(pool, progress, random).slice(0, request.count);
+		// 今日の学習は、目標が要るので coach.ts の selectPlan で選ぶ
+		case "plan":
 		case "quick":
 		case "mock":
 			return rotateGenres(pool, request.count, progress, random);

@@ -2,6 +2,7 @@ import { BookmarkIcon, CheckIcon, XIcon } from "lucide-react";
 import { Badge, Button } from "takibi-design-system";
 import { genreById } from "~/lib/genres";
 import type { Question } from "~/lib/questions";
+import { QuestionFigure } from "./question-figure";
 
 const NUMERALS = ["①", "②", "③", "④"];
 
@@ -47,6 +48,13 @@ export function QuestionCard({
 			<h2 className="text-balance font-semibold text-fg-strong text-lg">
 				{question.question}
 			</h2>
+			{question.image && (
+				<QuestionFigure
+					image={question.image}
+					questionId={question.id}
+					showCredit={revealed}
+				/>
+			)}
 			<ul className="flex flex-col gap-2.5">
 				{options.map((option, i) => {
 					const isAnswer = option === question.answer;

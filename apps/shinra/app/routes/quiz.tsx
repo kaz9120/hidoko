@@ -8,11 +8,13 @@ import {
 	EmptyStateTitle,
 	Progress,
 } from "takibi-design-system";
+import { LoadState } from "~/components/load-state";
 import { QuestionCard } from "~/components/question-card";
 import { QuizResult } from "~/components/quiz-result";
 import { WikiPanel } from "~/components/wiki-panel";
+import { SECONDS_PER_QUESTION } from "~/lib/exam";
 import { toggleBookmark } from "~/lib/progress";
-import { questionById } from "~/lib/questions";
+import { loadedQuestion, useQuestions } from "~/lib/questions";
 import { type QuizSession, revealsAtEnd } from "~/lib/quiz";
 import {
 	answerCurrent,
@@ -46,10 +48,23 @@ export default function Quiz() {
 			</main>
 		);
 	}
+	return <Loaded key={session.startedAt} session={session} />;
+}
+
+/** 途中で閉じて開き直したときは、先に問題を読み込む */
+function Loaded({ session }: { session: QuizSession }) {
+	const { state, retry } = useQuestions(session.items.map((i) => i.questionId));
+	if (state !== "ready") {
+		return (
+			<main className="flex min-h-dvh items-center justify-center bg-surface text-fg">
+				<LoadState onRetry={retry} state={state} />
+			</main>
+		);
+	}
 	return session.finishedAt ? (
 		<QuizResult session={session} />
 	) : (
-		<Playing key={session.startedAt} session={session} />
+		<Playing session={session} />
 	);
 }
 
@@ -58,7 +73,7 @@ function Playing({ session }: { session: QuizSession }) {
 	const progress = progressStore.use();
 	const { index, items } = session;
 	const item = items[index];
-	const question = questionById(item.questionId);
+	const question = loadedQuestion(item.questionId);
 	const atEnd = revealsAtEnd(session);
 	const answered = item.chosen !== undefined;
 	const revealed = answered && !atEnd;
@@ -125,7 +140,12 @@ function Playing({ session }: { session: QuizSession }) {
 					<span className="shrink-0 text-fg-muted text-sm tabular-nums">
 						{index + 1}/{items.length}
 					</span>
-					{atEnd && <Elapsed since={session.startedAt} />}
+					{atEnd && (
+						<Remaining
+							limit={items.length * SECONDS_PER_QUESTION}
+							since={session.startedAt}
+						/>
+					)}
 				</div>
 			</header>
 
@@ -213,15 +233,20 @@ function Playing({ session }: { session: QuizSession }) {
 	);
 }
 
-function Elapsed({ since }: { since: number }) {
+/** 模試の残り時間。過ぎても続けられるように、止めずに超えた時間を出す */
+function Remaining({ since, limit }: { since: number; limit: number }) {
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {
 		const timer = setInterval(() => setNow(Date.now()), 1000);
 		return () => clearInterval(timer);
 	}, []);
-	const seconds = Math.max(0, Math.floor((now - since) / 1000));
+	const left = Math.round(limit - (now - since) / 1000);
+	const seconds = Math.abs(left);
 	return (
-		<span className="shrink-0 text-fg-muted text-sm tabular-nums">
+		<span
+			className={`shrink-0 text-sm tabular-nums ${left < 0 ? "text-danger" : "text-fg-muted"}`}
+		>
+			{left < 0 ? "超過" : "残り"}
 			{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
 		</span>
 	);
