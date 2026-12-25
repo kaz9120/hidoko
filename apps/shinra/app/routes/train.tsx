@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { Button, ToggleGroup, ToggleGroupItem } from "takibi-design-system";
 import { percent, ShareBar } from "~/components/share-bar";
 import {
@@ -8,11 +8,11 @@ import {
 	isExamGenreId,
 	isGenreId,
 	isTopicId,
-	TOPIC_IDS,
+	topicIdsOf,
 } from "~/lib/genres";
 import { accuracy, tally } from "~/lib/progress";
-import { QUESTIONS } from "~/lib/questions";
-import { startQuiz } from "~/lib/quiz-actions";
+import { QUESTION_INDEX } from "~/lib/question-index";
+import { useStartQuiz } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { progressStore, useHydrated } from "~/lib/store";
 import { SHARE_AXIS_MAX, topicTrends } from "~/lib/trends";
@@ -29,7 +29,7 @@ const CHOICE =
 const COUNTS = [10, 20, 50];
 
 export default function Train() {
-	const navigate = useNavigate();
+	const { start, pending } = useStartQuiz();
 	const progress = progressStore.use();
 	const [params, setParams] = useSearchParams();
 	// prerender の HTML には検索部がないので、hydration のあとに読む
@@ -42,7 +42,7 @@ export default function Train() {
 
 	const genre = genreById(genreId);
 	const trends = isExamGenreId(genreId) ? topicTrends(genreId) : undefined;
-	const pool = QUESTIONS.filter(
+	const pool = QUESTION_INDEX.filter(
 		(q) => q.genre === genreId && (!topic || q.topic === topic),
 	);
 
@@ -83,7 +83,7 @@ export default function Train() {
 					>
 						すべて
 					</button>
-					{TOPIC_IDS.map((id) => (
+					{topicIdsOf(genreId).map((id) => (
 						<button
 							aria-pressed={id === topic}
 							className={CHOICE}
@@ -122,10 +122,8 @@ export default function Train() {
 			</section>
 
 			<Button
-				onClick={() => {
-					if (startQuiz({ mode: "train", genre: genreId, topic, count }))
-						navigate("/quiz");
-				}}
+				disabled={pending}
+				onClick={() => start({ mode: "train", genre: genreId, topic, count })}
 				size="lg"
 			>
 				{topic ? genre.topics[topic] : genre.name}を
@@ -144,7 +142,7 @@ export default function Train() {
 					</div>
 					{trends.map((t) => {
 						const own = tally(
-							QUESTIONS.filter(
+							QUESTION_INDEX.filter(
 								(q) => q.genre === genreId && q.topic === t.topic,
 							),
 							progress,

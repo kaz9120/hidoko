@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import {
 	Button,
 	EmptyState,
@@ -9,10 +8,12 @@ import {
 	ToggleGroup,
 	ToggleGroupItem,
 } from "takibi-design-system";
+import { LoadState } from "~/components/load-state";
 import { QuestionList } from "~/components/question-list";
-import { dueAt, isDue } from "~/lib/progress";
-import { QUESTIONS, questionById } from "~/lib/questions";
-import { startQuiz, startWith } from "~/lib/quiz-actions";
+import { dueAt } from "~/lib/progress";
+import { metaById, QUESTION_INDEX } from "~/lib/question-index";
+import { loadedQuestion, useQuestions } from "~/lib/questions";
+import { useStartQuiz } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { progressStore, useNow } from "~/lib/store";
 
@@ -20,6 +21,8 @@ export const meta = () =>
 	pageMeta("復習", "間違えた問題と、あとで見る問題を復習します。");
 
 const REVIEW_COUNT = 20;
+/** 一覧に一度に並べる数 */
+const PAGE = 50;
 
 function dueLabel(due: number, now: number) {
 	if (due <= now) return "復習の時期です";
@@ -28,22 +31,17 @@ function dueLabel(due: number, now: number) {
 }
 
 export default function Review() {
-	const navigate = useNavigate();
+	const { start, pending } = useStartQuiz();
 	const progress = progressStore.use();
 	const [view, setView] = useState("missed");
 	const now = useNow();
 
-	const missed = QUESTIONS.flatMap((question) => {
-		const due = dueAt(progress.records[question.id]);
-		return due === undefined ? [] : [{ question, due }];
+	const missed = QUESTION_INDEX.flatMap(({ id }) => {
+		const due = dueAt(progress.records[id]);
+		return due === undefined ? [] : [{ id, due }];
 	}).sort((a, b) => a.due - b.due);
-	const dueCount = missed.filter((m) =>
-		isDue(progress.records[m.question.id], now),
-	).length;
-	const bookmarked = progress.bookmarks.flatMap((id) => {
-		const question = questionById(id);
-		return question ? [{ question }] : [];
-	});
+	const dueCount = missed.filter((m) => m.due <= now).length;
+	const bookmarks = progress.bookmarks.filter(metaById);
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -67,7 +65,7 @@ export default function Review() {
 					間違えた問題 {missed.length}
 				</ToggleGroupItem>
 				<ToggleGroupItem value="bookmarks">
-					あとで見る {bookmarked.length}
+					あとで見る {bookmarks.length}
 				</ToggleGroupItem>
 			</ToggleGroup>
 
@@ -80,10 +78,8 @@ export default function Review() {
 						</EmptyStateDescription>
 						<EmptyStateActions>
 							<Button
-								onClick={() => {
-									if (startQuiz({ mode: "quick", count: 10 }))
-										navigate("/quiz");
-								}}
+								disabled={pending}
+								onClick={() => start({ mode: "quick", count: 10 })}
 							>
 								10問を解く
 							</Button>
@@ -93,10 +89,8 @@ export default function Review() {
 					<>
 						{dueCount > 0 ? (
 							<Button
-								onClick={() => {
-									if (startQuiz({ mode: "review", count: REVIEW_COUNT }))
-										navigate("/quiz");
-								}}
+								disabled={pending}
+								onClick={() => start({ mode: "review", count: REVIEW_COUNT })}
 								size="lg"
 							>
 								{Math.min(dueCount, REVIEW_COUNT)}問を復習する
@@ -106,17 +100,18 @@ export default function Review() {
 								いま復習する時期の問題はありません。
 							</p>
 						)}
-						<QuestionList
+						<Questions
 							items={missed.map((m) => ({
-								question: m.question,
+								id: m.id,
 								note: dueLabel(m.due, now),
 							}))}
+							key="missed"
 						/>
 					</>
 				))}
 
 			{view === "bookmarks" &&
-				(bookmarked.length === 0 ? (
+				(bookmarks.length === 0 ? (
 					<EmptyState>
 						<EmptyStateTitle>あとで見る問題はまだありません</EmptyStateTitle>
 						<EmptyStateDescription>
@@ -126,22 +121,50 @@ export default function Review() {
 				) : (
 					<>
 						<Button
-							onClick={() => {
-								if (
-									startWith(
-										{ mode: "review", count: bookmarked.length },
-										bookmarked.map((b) => b.question),
-									)
-								)
-									navigate("/quiz");
-							}}
+							disabled={pending}
+							onClick={() =>
+								start({ mode: "review", count: bookmarks.length }, bookmarks)
+							}
 							size="lg"
 						>
-							{bookmarked.length}問を解く
+							{bookmarks.length}問を解く
 						</Button>
-						<QuestionList items={bookmarked} />
+						<Questions
+							items={bookmarks.map((id) => ({ id }))}
+							key="bookmarks"
+						/>
 					</>
 				))}
 		</div>
+	);
+}
+
+/** 間違えた問題が増えても重くならないように、少しずつ並べる */
+function Questions({ items }: { items: { id: string; note?: string }[] }) {
+	const [limit, setLimit] = useState(PAGE);
+	const shown = items.slice(0, limit);
+	const { state, retry } = useQuestions(shown.map((i) => i.id));
+	// 続きを読み込む間も、並べ終えた問題と開いた解説を残す
+	const [visible, setVisible] = useState(0);
+	if (state === "ready" && visible !== limit) setVisible(limit);
+	return (
+		<>
+			<QuestionList
+				items={items.slice(0, visible).flatMap(({ id, note }) => {
+					const question = loadedQuestion(id);
+					return question ? [{ question, note }] : [];
+				})}
+			/>
+			{state !== "ready" && <LoadState onRetry={retry} state={state} />}
+			{state === "ready" && items.length > limit && (
+				<Button
+					className="self-center"
+					onClick={() => setLimit((n) => n + PAGE)}
+					variant="secondary"
+				>
+					続きを表示する（残り{items.length - limit}問）
+				</Button>
+			)}
+		</>
 	);
 }

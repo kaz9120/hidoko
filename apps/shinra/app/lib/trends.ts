@@ -4,8 +4,8 @@ import {
 	type ExamGenreId,
 	type GenreId,
 	isExamGenreId,
-	TOPIC_IDS,
 	type TopicId,
+	topicIdsOf,
 } from "./genres";
 
 /** 出題の割合を示す棒の右端。画面の中で縮尺をそろえ、最大の 55% が収まる値にする */
@@ -26,7 +26,7 @@ export interface TopicTrend {
 
 export function topicTrends(genre: ExamGenreId): TopicTrend[] {
 	const counts = COUNTS[genre];
-	const rows = TOPIC_IDS.map((topic, i) => ({
+	const rows = topicIdsOf(genre).map((topic, i) => ({
 		topic,
 		byYear: TREND_YEARS.map((y) => counts[String(y)][i]),
 	}));

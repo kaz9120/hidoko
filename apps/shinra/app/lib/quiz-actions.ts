@@ -1,10 +1,15 @@
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import { toast } from "takibi-design-system";
+import { selectPlan } from "./coach";
 import {
 	addSession,
 	applyAnswer,
 	type Progress,
 	type QuizMode,
 } from "./progress";
-import { QUESTIONS, type Question, questionById } from "./questions";
+import { QUESTION_INDEX } from "./question-index";
+import { loadedQuestion, loadQuestions } from "./questions";
 import {
 	chooseOption,
 	createSession,
@@ -12,25 +17,75 @@ import {
 	revealsAtEnd,
 	selectQuestions,
 } from "./quiz";
-import { progressStore, sessionStore } from "./store";
+import { goalStore, progressStore, sessionStore } from "./store";
 
-/** 出題を作って始める。条件に合う問題がなければ false */
-export function startQuiz(request: QuizRequest): boolean {
+const select = (request: QuizRequest, now: number) =>
+	request.mode === "plan"
+		? selectPlan(
+				request.count,
+				QUESTION_INDEX,
+				progressStore.get(),
+				goalStore.get(),
+				now,
+			)
+		: selectQuestions(request, QUESTION_INDEX, progressStore.get(), now);
+
+/**
+ * 出題を作って始める。ids を渡すと、その問題だけで始める（間違えた問題の解き直しなど）。
+ * 読み込みの間に画面を離れたら、再開した問題を上書きしないように、何も変えずに終える。
+ */
+async function startQuiz(
+	request: QuizRequest,
+	ids: string[] | undefined,
+	isActive: () => boolean,
+): Promise<"started" | "empty" | "cancelled"> {
 	const now = Date.now();
-	const selected = selectQuestions(
-		request,
-		QUESTIONS,
-		progressStore.get(),
-		now,
+	const questions = await loadQuestions(
+		ids ?? select(request, now).map((q) => q.id),
 	);
-	return startWith(request, selected);
+	if (!isActive()) return "cancelled";
+	if (questions.length === 0) return "empty";
+	sessionStore.set(createSession(request, questions, Date.now()));
+	return "started";
 }
 
-/** 決まった問題だけで始める（間違えた問題の解き直しなど） */
-export function startWith(request: QuizRequest, selected: Question[]): boolean {
-	if (selected.length === 0) return false;
-	sessionStore.set(createSession(request, selected, Date.now()));
-	return true;
+/** 出題を始めて、問題の画面へ移る。問題を読み込む間は pending が true になる */
+export function useStartQuiz() {
+	const navigate = useNavigate();
+	const [pending, setPending] = useState(false);
+	const mounted = useRef(false);
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
+	const start = async (request: QuizRequest, ids?: string[]) => {
+		if (pending) return;
+		setPending(true);
+		try {
+			const result = await startQuiz(request, ids, () => mounted.current);
+			if (result === "started") navigate("/quiz");
+			if (result === "empty") {
+				if (request.mode === "review") navigate("/review");
+				toast.add({
+					title:
+						request.mode === "review"
+							? "いま復習する時期の問題はありません"
+							: "条件に合う問題がありません",
+				});
+			}
+		} catch {
+			if (!mounted.current) return;
+			toast.add({
+				title: "問題を読み込めませんでした",
+				description: "通信を確かめて、もう一度押してください",
+			});
+		} finally {
+			setPending(false);
+		}
+	};
+	return { start, pending };
 }
 
 export function answerCurrent(chosen: string | null) {
@@ -39,7 +94,7 @@ export function answerCurrent(chosen: string | null) {
 	const item = session.items[session.index];
 	if (!revealsAtEnd(session)) {
 		if (item.chosen !== undefined) return;
-		const question = questionById(item.questionId);
+		const question = loadedQuestion(item.questionId);
 		if (question) {
 			progressStore.update((p) =>
 				applyAnswer(p, question.id, chosen === question.answer, Date.now()),
@@ -60,7 +115,7 @@ export function finishQuiz() {
 	if (!session || session.finishedAt) return;
 	const now = Date.now();
 	const graded = session.items.flatMap((item) => {
-		const question = questionById(item.questionId);
+		const question = loadedQuestion(item.questionId);
 		return question
 			? [{ question, correct: item.chosen === question.answer }]
 			: [];
@@ -83,6 +138,7 @@ export function finishQuiz() {
 }
 
 export const MODE_LABELS: Record<QuizMode, string> = {
+	plan: "今日の学習",
 	quick: "おまかせ",
 	train: "ジャンル別",
 	weak: "苦手克服",

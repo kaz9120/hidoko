@@ -1,8 +1,8 @@
 import {
 	ClipboardListIcon,
-	FlameIcon,
 	NewspaperIcon,
 	RotateCcwIcon,
+	ShuffleIcon,
 	TargetIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -14,68 +14,56 @@ import {
 	InteractiveCardDescription,
 	InteractiveCardTitle,
 } from "takibi-design-system";
+import { PlanCard } from "~/components/plan-card";
 import { percent } from "~/components/share-bar";
+import { EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
 import { GENRES } from "~/lib/genres";
 import { accuracy, isDue, tally } from "~/lib/progress";
-import { QUESTIONS } from "~/lib/questions";
-import type { QuizRequest } from "~/lib/quiz";
-import { MODE_LABELS, startQuiz } from "~/lib/quiz-actions";
-import { pageMeta } from "~/lib/site";
+import { QUESTION_INDEX } from "~/lib/question-index";
+import { MODE_LABELS, useStartQuiz } from "~/lib/quiz-actions";
+import { pageMeta, SITE_NAME } from "~/lib/site";
 import { progressStore, sessionStore, useNow } from "~/lib/store";
 
 export const meta = () => pageMeta();
 
-const MOCK_COUNTS = [50, 100, 500];
+const MOCK_COUNTS = [50, 100, EXAM.questions];
 
 export default function Home() {
 	const navigate = useNavigate();
+	const { start, pending } = useStartQuiz();
 	const progress = progressStore.use();
 	const session = sessionStore.use();
 	const now = useNow();
-	const dueCount = QUESTIONS.filter((q) =>
+	const dueCount = QUESTION_INDEX.filter((q) =>
 		isDue(progress.records[q.id], now),
 	).length;
-	const total = tally(QUESTIONS, progress);
+	const total = tally(QUESTION_INDEX, progress);
 	const resumable = session && !session.finishedAt ? session : undefined;
-
-	const start = (request: QuizRequest) => {
-		if (startQuiz(request)) navigate("/quiz");
-	};
 
 	return (
 		<div className="flex flex-col gap-8">
-			<section className="flex flex-col gap-4">
-				<div className="space-y-1">
-					<h1 className="text-balance font-semibold text-2xl text-fg-strong">
-						4択で学ぶ、10ジャンルの知識
-					</h1>
-					<p className="text-fg-muted text-sm">
-						知識検定と同じ順にジャンルが巡ります。答えのあとに解説とWikipediaの記事を読めます。
-					</p>
-				</div>
-				{resumable ? (
-					<div className="flex flex-col gap-2.5">
-						<Button onClick={() => navigate("/quiz")} size="lg">
-							{MODE_LABELS[resumable.mode]}の続きを解く（
-							{resumable.index + 1}/{resumable.items.length}）
-						</Button>
-						<Button
-							onClick={() => start({ mode: "quick", count: 10 })}
-							size="lg"
-							variant="secondary"
-						>
-							新しく10問を解く
-						</Button>
-					</div>
-				) : (
-					<Button onClick={() => start({ mode: "quick", count: 10 })} size="lg">
-						<FlameIcon />
-						10問を解く
+			<div className="flex flex-col gap-4">
+				<h1 className="sr-only">{SITE_NAME}</h1>
+				{resumable && (
+					<Button
+						onClick={() => navigate("/quiz")}
+						size="lg"
+						variant="secondary"
+					>
+						{MODE_LABELS[resumable.mode]}の続きを解く（{resumable.index + 1}/
+						{resumable.items.length}）
 					</Button>
 				)}
-			</section>
+				<PlanCard onStart={start} pending={pending} />
+			</div>
 
 			<section aria-label="ほかの解き方" className="grid gap-3 sm:grid-cols-2">
+				<ModeCard
+					description="10ジャンルから1問ずつ出します"
+					icon={<ShuffleIcon className="size-5" />}
+					onClick={() => start({ mode: "quick", count: 10 })}
+					title="おまかせ 10問"
+				/>
 				<ModeCard
 					description="今年の出来事だけを出します"
 					icon={<NewspaperIcon className="size-5" />}
@@ -106,7 +94,8 @@ export default function Home() {
 				<div className="space-y-1">
 					<h2 className="font-semibold text-fg-strong text-lg">模試</h2>
 					<p className="text-fg-muted text-sm">
-						通しで解き、最後に採点します。途中で閉じても続きから解けます。
+						本番と同じ1問{Math.round(SECONDS_PER_QUESTION)}
+						秒の速さで時間を計り、最後に採点します。
 					</p>
 				</div>
 				<div className="grid grid-cols-3 gap-3">
@@ -122,7 +111,7 @@ export default function Home() {
 							/>
 							<InteractiveCardTitle>{count}問</InteractiveCardTitle>
 							<InteractiveCardDescription>
-								{count === 500 ? "本番と同じ数" : "10ジャンル"}
+								{Math.round((count * SECONDS_PER_QUESTION) / 60)}分
 							</InteractiveCardDescription>
 						</InteractiveCard>
 					))}
@@ -139,7 +128,7 @@ export default function Home() {
 				<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
 					{GENRES.map((genre) => {
 						const t = tally(
-							QUESTIONS.filter((q) => q.genre === genre.id),
+							QUESTION_INDEX.filter((q) => q.genre === genre.id),
 							progress,
 						);
 						const Icon = genre.icon;

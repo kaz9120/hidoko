@@ -8,29 +8,31 @@
 
 ```sh
 bun --filter shinra dev                # ローカル開発サーバ
-bun --filter shinra test               # 出題と復習のロジックのテスト
+bun --filter shinra test               # 出題、復習、予想得点のテスト
 bun --filter shinra verify:questions   # 問題データを Wikipedia と照合する
 bun --filter shinra deploy             # Cloudflare Workers にデプロイ
 ```
 
 ## 問題を追加・修正する
 
-本番の10ジャンルに190問ずつ、独立したジャンルの「時事2026」に100問、計2,000問がある。問題は [app/data/questions](app/data/questions) に、ジャンルごとの JSON で置く。
+作り方のルールと手順は [shinra-questions スキル](../../.claude/skills/shinra-questions/SKILL.md) にある。Claude Code には「カルチャーの時事を100問足して」のように頼めばよい。
+
+問題は [app/data/questions](app/data/questions) に、ジャンルごとの JSON で置く。
 
 | 項目 | 内容 |
 |---|---|
-| `id` | 重複しない番号。成績の保存に使うので、公開後は変えない |
-| `topic` | 分野（`a`〜`e`）。名前は [app/lib/genres.ts](app/lib/genres.ts) にある |
+| `id` | ジャンルごとの連番。成績の保存に使うので、公開後は変えず、途中を抜かない |
+| `topic` | 分野（`a`〜`f`）。名前は [app/lib/genres.ts](app/lib/genres.ts) にある |
 | `level` | 難しさ（1〜3）。今は出題に使っていない |
 | `answer` / `distractors` | 正解と、誤答 3 つ。並び順は出題のたびに変わる |
 | `article` | 出典にする Wikipedia 日本語版の記事名 |
 | `evidence` | 出典の記事に含まれる語句。答えの根拠になるものを選ぶ |
 | `related` | 周辺知識として読む記事名 |
+| `image` | 画像の問題だけにある。Wikimedia Commons のファイル名、作者、ライセンス。画像は `public/images/<id>.webp` |
 
-1. JSON を編集する。過去問の文章や画像は、著作権があるので使わない。
-2. `bun --filter shinra verify:questions` で照合する。
+[app/data/question-index.json](app/data/question-index.json) は、分野の記号だけを並べた索引。画面は索引で集計し、問題の本文はジャンルごとに必要なときだけ読む。スクリプトを使わずに問題を足したときは、索引もずれるのでテストが落ちる。
 
-照合で分かるのは、記事があることと、`evidence` の語句が記事に含まれることだけ。設問と解説が正しいかは人が確かめる。取得した記事は `.cache/shinra-wikipedia.sqlite` に30日間残し、次からは新しい記事だけを取りに行く。Wikipedia の回数制限（1分に10回ほど）があるので、残っていない状態からだと20分以上かかる。
+照合で分かるのは、記事があることと、`evidence` の語句が記事に含まれることだけ。設問と解説が正しいかは別に確かめる。Wikipedia の回数制限（1 分に 10 回ほど）があるので、取得した記事は `.cache/shinra-wikipedia.sqlite` に 30 日間残す。
 
 ## 出題と復習
 
@@ -38,6 +40,14 @@ bun --filter shinra deploy             # Cloudflare Workers にデプロイ
 - 苦手克服は正答率の低い分野と、直前に間違えた問題が出やすい。時事は出さない。
 - 復習に出るのは、一度でも間違えた問題。続けて正解した回数に応じて、1、3、7、14、30 日の間を空ける。
 - 「先に取り組む分野」は出題の割合と間違える割合を掛けた値の大きい順に並べる。
+
+## 予想得点と今日の学習
+
+- 予想得点は初めて解いたときの正答率を領域ごとに出し、50 点満点に直して足したもの。解いた数が少ないうちは、入力した前回の成績に寄せる。時事は本番で問われる領域に数える。
+- 目標に足りない点はまだ取れていない点の多い領域ほど多く割り振る。
+- 今日の学習は時期の来た復習（4 割まで）、時事（2 割まで）、点を伸ばせる余地の大きい分野の新しい問題を混ぜる。
+- 前回の成績は `/goal#baseline=30,30,…`（本番の領域の順に 10 個）のリンクでも取り込める。`#` より後ろはサーバーに送られない。
+- 試験の日付と合格の基準は [app/lib/exam.ts](app/lib/exam.ts) にある。次の回に合わせて直す。
 
 ## 時事の更新
 

@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { DEFAULT_GOAL, type Goal } from "./coach";
 import { EMPTY_PROGRESS, type Progress } from "./progress";
 import type { QuizSession } from "./quiz";
 
@@ -94,6 +95,13 @@ export const sessionStore = createStore<QuizSession | undefined>(
 		isObject(v) && Array.isArray(v.items)
 			? (v as unknown as QuizSession)
 			: undefined,
+);
+
+export const goalStore = createStore<Goal>(
+	"hidoko-shinra:goal:v1",
+	DEFAULT_GOAL,
+	(v) =>
+		isObject(v) ? { ...DEFAULT_GOAL, ...(v as Partial<Goal>) } : DEFAULT_GOAL,
 );
 
 const noop = () => () => {};

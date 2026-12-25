@@ -3,6 +3,7 @@ import {
 	DumbbellIcon,
 	HouseIcon,
 	RotateCcwIcon,
+	TargetIcon,
 } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router";
 import { ThemeToggle } from "~/components/theme-toggle";
@@ -11,6 +12,7 @@ import packageJson from "../../package.json";
 
 const TABS = [
 	{ to: "/", label: "ホーム", icon: HouseIcon },
+	{ to: "/goal", label: "目標", icon: TargetIcon },
 	{ to: "/train", label: "練習", icon: DumbbellIcon },
 	{ to: "/review", label: "復習", icon: RotateCcwIcon },
 	{ to: "/stats", label: "分析", icon: ChartColumnIcon },

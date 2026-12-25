@@ -1,5 +1,6 @@
+import { dayKey } from "./exam";
 import type { GenreId, TopicId } from "./genres";
-import type { Question } from "./questions";
+import type { QuestionMeta } from "./question-index";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -14,6 +15,8 @@ export interface AnswerRecord {
 	streak: number;
 	/** 一度でも間違えたか。復習の対象は間違えたことのある問題だけにする */
 	missed: boolean;
+	/** 初めて解いたときに正解したか。途中から残し始めたので、古い記録にはない */
+	first?: boolean;
 	lastAt: number;
 }
 
@@ -24,13 +27,15 @@ export interface SessionSummary {
 	correct: number;
 }
 
-export type QuizMode = "quick" | "train" | "weak" | "review" | "mock";
+export type QuizMode = "plan" | "quick" | "train" | "weak" | "review" | "mock";
 
 export interface Progress {
 	records: Record<string, AnswerRecord>;
 	/** 新しい順。直近だけを残す */
 	sessions: SessionSummary[];
 	bookmarks: string[];
+	/** 日付ごとの、解いた数。途中から残し始めたので、古い記録にはない */
+	days?: Record<string, { seen: number; correct: number }>;
 }
 
 export const EMPTY_PROGRESS: Progress = {
@@ -48,8 +53,17 @@ export function applyAnswer(
 	now: number,
 ): Progress {
 	const prev = progress.records[questionId];
+	const key = dayKey(now);
+	const day = progress.days?.[key];
 	return {
 		...progress,
+		days: {
+			...progress.days,
+			[key]: {
+				seen: (day?.seen ?? 0) + 1,
+				correct: (day?.correct ?? 0) + (isCorrect ? 1 : 0),
+			},
+		},
 		records: {
 			...progress.records,
 			[questionId]: {
@@ -57,6 +71,7 @@ export function applyAnswer(
 				correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
 				streak: isCorrect ? (prev?.streak ?? 0) + 1 : 0,
 				missed: (prev?.missed ?? false) || !isCorrect,
+				first: prev ? firstTryCorrect(prev) : isCorrect,
 				lastAt: now,
 			},
 		},
@@ -77,6 +92,10 @@ export const toggleBookmark = (progress: Progress, id: string): Progress => ({
 		? progress.bookmarks.filter((b) => b !== id)
 		: [id, ...progress.bookmarks],
 });
+
+/** 初めて解いたときに正解したか。古い記録では、一度も間違えていなければ正解とみなす */
+export const firstTryCorrect = (record: AnswerRecord) =>
+	record.first ?? !record.missed;
 
 /** 次に復習する時刻。間違えたことがなければ undefined */
 export function dueAt(record: AnswerRecord | undefined): number | undefined {
@@ -99,7 +118,7 @@ export interface Tally {
 	total: number;
 }
 
-export function tally(questions: Question[], progress: Progress): Tally {
+export function tally(questions: QuestionMeta[], progress: Progress): Tally {
 	const t: Tally = { seen: 0, correct: 0, covered: 0, total: questions.length };
 	for (const q of questions) {
 		const r = progress.records[q.id];
@@ -134,11 +153,11 @@ export interface TopicPriority {
 
 /** 解いたことのある分野を、伸びしろの大きい順に返す */
 export function topicPriorities(
-	questions: Question[],
+	questions: QuestionMeta[],
 	progress: Progress,
 	shareOf: (genre: GenreId, topic: TopicId) => number,
 ): TopicPriority[] {
-	const groups = new Map<string, Question[]>();
+	const groups = new Map<string, QuestionMeta[]>();
 	for (const q of questions) {
 		const key = `${q.genre}/${q.topic}`;
 		groups.set(key, [...(groups.get(key) ?? []), q]);

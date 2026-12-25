@@ -15,6 +15,7 @@ import {
 	ToggleGroupItem,
 } from "takibi-design-system";
 import { percent, ShareBar } from "~/components/share-bar";
+import { DEFAULT_GOAL } from "~/lib/coach";
 import { EXAM_GENRES, type ExamGenreId, GENRES, genreById } from "~/lib/genres";
 import {
 	accuracy,
@@ -23,10 +24,10 @@ import {
 	tally,
 	topicPriorities,
 } from "~/lib/progress";
-import { QUESTIONS } from "~/lib/questions";
+import { QUESTION_INDEX } from "~/lib/question-index";
 import { MODE_LABELS } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
-import { progressStore, sessionStore } from "~/lib/store";
+import { goalStore, progressStore, sessionStore } from "~/lib/store";
 import {
 	examShare,
 	formTrends,
@@ -62,8 +63,8 @@ export default function Stats() {
 
 function MyStats() {
 	const progress = progressStore.use();
-	const total = tally(QUESTIONS, progress);
-	const priorities = topicPriorities(QUESTIONS, progress, examShare).slice(
+	const total = tally(QUESTION_INDEX, progress);
+	const priorities = topicPriorities(QUESTION_INDEX, progress, examShare).slice(
 		0,
 		5,
 	);
@@ -116,7 +117,7 @@ function MyStats() {
 			<Section title="ジャンルごとの正答率">
 				{GENRES.map((genre) => {
 					const t = tally(
-						QUESTIONS.filter((q) => q.genre === genre.id),
+						QUESTION_INDEX.filter((q) => q.genre === genre.id),
 						progress,
 					);
 					return (
@@ -136,7 +137,7 @@ function MyStats() {
 			</Section>
 
 			<History progress={progress} />
-			{total.seen > 0 && <ResetButton />}
+			<ResetButton />
 		</div>
 	);
 }
@@ -187,7 +188,7 @@ function ResetButton() {
 				<AlertDialogHeader>
 					<AlertDialogTitle>記録をすべて消しますか</AlertDialogTitle>
 					<AlertDialogDescription>
-						成績、復習の予定、あとで見る問題が消えます。元に戻せません。
+						成績、目標、復習の予定、あとで見る問題が消えます。元に戻せません。
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
@@ -198,6 +199,7 @@ function ResetButton() {
 						onClick={() => {
 							progressStore.set(EMPTY_PROGRESS);
 							sessionStore.set(undefined);
+							goalStore.set(DEFAULT_GOAL);
 						}}
 						render={<Button variant="danger" />}
 					>

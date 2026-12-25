@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "takibi-design-system";
-import { QUESTIONS } from "~/lib/questions";
+import { QUESTION_INDEX } from "~/lib/question-index";
 import { pageMeta, SITE_NAME } from "~/lib/site";
 
 export const meta = () =>
@@ -22,7 +22,7 @@ export default function About() {
 
 			<Section title="問題の作り方">
 				<p>
-					収録している{QUESTIONS.length}
+					収録している{QUESTION_INDEX.length}
 					問は、検定の形式（4択、10ジャンル）にそろえ、2026年の時事を加えて、AIで新しく作りました。問題ごとに出典の記事を決め、答えに関わる語句がその記事にあることを機械で確かめ、別のAIに誤りを探させています。人が全文を確かめたものではないので、誤りが残っている可能性があります。
 				</p>
 				<p>
@@ -47,9 +47,22 @@ export default function About() {
 				</p>
 			</Section>
 
+			<Section title="問題の画像">
+				<p>
+					画像を見て答える問題には、Wikimedia
+					Commonsで公開されている画像を、大きさを変えて使っています。作者とライセンスは、答えたあとに画像の下へ出ます。
+				</p>
+			</Section>
+
+			<Section title="予想得点">
+				<p>
+					アプリで初めて解いたときの正答率と、入力した前回の成績から計算した目安です。このアプリの問題は本番と難しさが同じではないので、実際の点とは差が出ます。
+				</p>
+			</Section>
+
 			<Section title="保存する情報">
 				<p>
-					成績、復習の予定、あとで見る問題は、お使いのブラウザの中だけに保存します。別の端末には引き継がれません。分析の画面から、いつでも消せます。
+					成績、目標、復習の予定、あとで見る問題は、お使いのブラウザの中だけに保存します。別の端末には引き継がれません。分析の画面から、いつでも消せます。
 				</p>
 				<p>
 					記事はWikipedia、書体はGoogle

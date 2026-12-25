@@ -1,15 +1,18 @@
-import art from "~/data/questions/art.json";
-import culture from "~/data/questions/culture.json";
-import geoHistory from "~/data/questions/geo-history.json";
-import kotoba from "~/data/questions/kotoba.json";
-import life from "~/data/questions/life.json";
-import news2026 from "~/data/questions/news-2026.json";
-import politicsEconomy from "~/data/questions/politics-economy.json";
-import science from "~/data/questions/science.json";
-import society from "~/data/questions/society.json";
-import sports from "~/data/questions/sports.json";
-import world from "~/data/questions/world.json";
-import { GENRE_IDS, type GenreId, type TopicId } from "./genres";
+import { useEffect, useState } from "react";
+import type { GenreId, TopicId } from "./genres";
+import { metaById, type QuestionMeta } from "./question-index";
+
+export interface QuestionImage {
+	/** 元のファイルの名前（Wikimedia Commons） */
+	file: string;
+	width: number;
+	height: number;
+	/** 答えを明かさない、画像の説明 */
+	alt: string;
+	author: string;
+	license: string;
+	licenseUrl?: string;
+}
 
 interface QuestionData {
 	id: string;
@@ -26,31 +29,101 @@ interface QuestionData {
 	evidence: string;
 	/** 周辺知識として読む記事名 */
 	related: string[];
+	image?: QuestionImage;
 }
 
-export interface Question extends Omit<QuestionData, "topic"> {
-	genre: GenreId;
+export interface Question extends Omit<QuestionData, "topic">, QuestionMeta {
 	topic: TopicId;
 }
 
-const DATA: Record<GenreId, QuestionData[]> = {
-	kotoba,
-	"geo-history": geoHistory,
-	"politics-economy": politicsEconomy,
-	society,
-	world,
-	science,
-	life,
-	sports,
-	art,
-	culture,
-	"news-2026": news2026,
+type Loader = () => Promise<{ default: QuestionData[] }>;
+
+/** 全部で数千問あるので、ジャンルごとに分け、使うときに読む */
+const LOADERS: Record<GenreId, Loader> = {
+	kotoba: () => import("~/data/questions/kotoba.json"),
+	"geo-history": () => import("~/data/questions/geo-history.json"),
+	"politics-economy": () => import("~/data/questions/politics-economy.json"),
+	society: () => import("~/data/questions/society.json"),
+	world: () => import("~/data/questions/world.json"),
+	science: () => import("~/data/questions/science.json"),
+	life: () => import("~/data/questions/life.json"),
+	sports: () => import("~/data/questions/sports.json"),
+	art: () => import("~/data/questions/art.json"),
+	culture: () => import("~/data/questions/culture.json"),
+	"news-2026": () => import("~/data/questions/news-2026.json"),
 };
 
-export const QUESTIONS: Question[] = GENRE_IDS.flatMap((genre) =>
-	DATA[genre].map((q) => ({ ...q, genre, topic: q.topic as TopicId })),
-);
+const loaded = new Map<string, Question>();
+const loading = new Map<GenreId, Promise<void>>();
 
-const BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]));
+function loadGenre(genre: GenreId) {
+	const running = loading.get(genre);
+	if (running) return running;
+	const promise = LOADERS[genre]()
+		.then(({ default: questions }) => {
+			for (const q of questions)
+				loaded.set(q.id, { ...q, genre, topic: q.topic as TopicId });
+		})
+		.catch((error: unknown) => {
+			// 通信が切れたときなどに、次の操作で読み直せるようにする
+			loading.delete(genre);
+			throw error;
+		});
+	loading.set(genre, promise);
+	return promise;
+}
 
-export const questionById = (id: string) => BY_ID.get(id);
+const genresOf = (ids: string[]) => [
+	...new Set(
+		ids.flatMap((id) => {
+			const meta = metaById(id);
+			return meta ? [meta.genre] : [];
+		}),
+	),
+];
+
+export async function loadQuestions(ids: string[]): Promise<Question[]> {
+	await Promise.all(genresOf(ids).map(loadGenre));
+	return ids.flatMap((id) => loaded.get(id) ?? []);
+}
+
+/** 読み込みを終えた問題を引く。まだなら undefined */
+export const loadedQuestion = (id: string) => loaded.get(id);
+
+export type QuestionsState = "loading" | "ready" | "error";
+
+/** ids の問題を読み込む。ready になったら loadedQuestion で引ける */
+export function useQuestions(ids: string[]) {
+	const key = genresOf(ids).join(",");
+	const [settled, setSettled] = useState<{
+		key: string;
+		state: QuestionsState;
+	}>();
+	const [attempt, setAttempt] = useState(0);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: attempt は読み直しの合図
+	useEffect(() => {
+		let cancelled = false;
+		const settle = (state: QuestionsState) => {
+			if (!cancelled) setSettled({ key, state });
+		};
+		const genres = key === "" ? [] : (key.split(",") as GenreId[]);
+		Promise.all(genres.map(loadGenre)).then(
+			() => settle("ready"),
+			() => settle("error"),
+		);
+		return () => {
+			cancelled = true;
+		};
+	}, [key, attempt]);
+
+	const state: QuestionsState =
+		settled?.key === key ? settled.state : "loading";
+	return {
+		state,
+		retry: () => {
+			setSettled(undefined);
+			setAttempt((n) => n + 1);
+		},
+	};
+}
