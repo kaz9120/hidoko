@@ -1,0 +1,162 @@
+import { GENRE_IDS, type GenreId, type TopicId } from "./genres";
+import {
+	isDue,
+	type Progress,
+	type QuizMode,
+	smoothedAccuracy,
+	tally,
+} from "./progress";
+import type { Question } from "./questions";
+
+export interface QuizItem {
+	questionId: string;
+	/** 画面に出す順に並べた選択肢 */
+	options: string[];
+	/** 選んだ選択肢。まだなら undefined、「わからない」は null */
+	chosen?: string | null;
+}
+
+export interface QuizSession {
+	mode: QuizMode;
+	items: QuizItem[];
+	startedAt: number;
+	/** 今見ている問題の位置 */
+	index: number;
+	/** 同じ条件でもう一度始めるときに使う */
+	request: QuizRequest;
+	finishedAt?: number;
+}
+
+export interface QuizRequest {
+	mode: QuizMode;
+	count: number;
+	genre?: GenreId;
+	topic?: TopicId;
+}
+
+type Random = () => number;
+
+export function shuffle<T>(items: readonly T[], random: Random): T[] {
+	const out = [...items];
+	for (let i = out.length - 1; i > 0; i--) {
+		const j = Math.floor(random() * (i + 1));
+		[out[i], out[j]] = [out[j], out[i]];
+	}
+	return out;
+}
+
+/** 解いた回数の少ない問題から選ぶ。同じ回数の中では順不同 */
+const leastSeen = (pool: Question[], progress: Progress, random: Random) =>
+	shuffle(pool, random).sort(
+		(a, b) =>
+			(progress.records[a.id]?.seen ?? 0) - (progress.records[b.id]?.seen ?? 0),
+	);
+
+/** 本番と同じく、10 ジャンルを順に一巡させながら選ぶ */
+function rotateGenres(
+	pool: Question[],
+	count: number,
+	progress: Progress,
+	random: Random,
+) {
+	const byGenre = GENRE_IDS.map((genre) =>
+		leastSeen(
+			pool.filter((q) => q.genre === genre),
+			progress,
+			random,
+		),
+	);
+	const picked: Question[] = [];
+	for (let round = 0; picked.length < count; round++) {
+		const row = byGenre.flatMap((qs) => (qs[round] ? [qs[round]] : []));
+		if (row.length === 0) break;
+		picked.push(...row);
+	}
+	return picked.slice(0, count);
+}
+
+/** 正答率の低い分野と、間違えた問題が出やすいように重みを付けて選ぶ */
+function pickWeak(
+	pool: Question[],
+	count: number,
+	progress: Progress,
+	random: Random,
+) {
+	const topicMiss = new Map<string, number>();
+	const key = (q: Question) => `${q.genre}/${q.topic}`;
+	for (const k of new Set(pool.map(key))) {
+		const t = tally(
+			pool.filter((q) => key(q) === k),
+			progress,
+		);
+		topicMiss.set(k, 1 - smoothedAccuracy(t));
+	}
+	return pool
+		.map((q) => {
+			const r = progress.records[q.id];
+			const miss = topicMiss.get(key(q)) ?? 0.5;
+			const own = r ? (r.streak === 0 ? 2 : 1 / (1 + r.streak)) : 1;
+			// 重み付きの非復元抽出（Efraimidis–Spirakis）
+			return { q, order: random() ** (1 / (miss ** 2 * own)) };
+		})
+		.sort((a, b) => b.order - a.order)
+		.slice(0, count)
+		.map(({ q }) => q);
+}
+
+export function selectQuestions(
+	request: QuizRequest,
+	questions: Question[],
+	progress: Progress,
+	now: number,
+	random: Random = Math.random,
+): Question[] {
+	const pool = questions.filter(
+		(q) =>
+			(!request.genre || q.genre === request.genre) &&
+			(!request.topic || q.topic === request.topic),
+	);
+	switch (request.mode) {
+		case "review":
+			return shuffle(
+				pool.filter((q) => isDue(progress.records[q.id], now)),
+				random,
+			).slice(0, request.count);
+		case "weak":
+			return pickWeak(pool, request.count, progress, random);
+		case "train":
+			return leastSeen(pool, progress, random).slice(0, request.count);
+		case "quick":
+		case "mock":
+			return rotateGenres(pool, request.count, progress, random);
+	}
+}
+
+export const createSession = (
+	request: QuizRequest,
+	selected: Question[],
+	now: number,
+	random: Random = Math.random,
+): QuizSession => ({
+	mode: request.mode,
+	request,
+	index: 0,
+	startedAt: now,
+	items: selected.map((q) => ({
+		questionId: q.id,
+		options: shuffle([q.answer, ...q.distractors], random),
+	})),
+});
+
+/** 模試は最後にまとめて答え合わせをする。それ以外は 1 問ごとに解説を出す */
+export const revealsAtEnd = (session: QuizSession) => session.mode === "mock";
+
+export const chooseOption = (
+	session: QuizSession,
+	chosen: string | null,
+): QuizSession => ({
+	...session,
+	items: session.items.map((item, i) =>
+		i === session.index ? { ...item, chosen } : item,
+	),
+});

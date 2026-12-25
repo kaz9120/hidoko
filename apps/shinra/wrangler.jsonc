@@ -1,0 +1,12 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "hidoko-shinra",
+	"compatibility_date": "2026-05-06",
+	"assets": {
+		"directory": "./build/client",
+		"not_found_handling": "404-page"
+	},
+	"observability": {
+		"enabled": true
+	}
+}

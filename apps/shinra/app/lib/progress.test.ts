@@ -1,0 +1,144 @@
+import { describe, expect, test } from "bun:test";
+import trends from "~/data/exam-trends.json";
+import { GENRE_IDS, TOPIC_IDS } from "./genres";
+import {
+	applyAnswer,
+	dueAt,
+	EMPTY_PROGRESS,
+	isDue,
+	topicPriorities,
+} from "./progress";
+import { QUESTIONS } from "./questions";
+import { createSession, selectQuestions } from "./quiz";
+import { examShare } from "./trends";
+
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = 1_800_000_000_000;
+
+describe("復習の間隔", () => {
+	const id = QUESTIONS[0].id;
+
+	test("一度も間違えていない問題は復習に出ない", () => {
+		const p = applyAnswer(EMPTY_PROGRESS, id, true, NOW);
+		expect(dueAt(p.records[id])).toBeUndefined();
+		expect(isDue(p.records[id], NOW + 365 * DAY)).toBe(false);
+	});
+
+	test("間違えるとすぐ、正解を重ねると 1 日後、3 日後に出る", () => {
+		let p = applyAnswer(EMPTY_PROGRESS, id, false, NOW);
+		expect(dueAt(p.records[id])).toBe(NOW);
+		p = applyAnswer(p, id, true, NOW);
+		expect(dueAt(p.records[id])).toBe(NOW + DAY);
+		p = applyAnswer(p, id, true, NOW);
+		expect(dueAt(p.records[id])).toBe(NOW + 3 * DAY);
+		p = applyAnswer(p, id, false, NOW);
+		expect(dueAt(p.records[id])).toBe(NOW);
+	});
+});
+
+describe("出題", () => {
+	test("模試は本番と同じ順に 10 ジャンルが一巡し、重複しない", () => {
+		const picked = selectQuestions(
+			{ mode: "mock", count: 50 },
+			QUESTIONS,
+			EMPTY_PROGRESS,
+			NOW,
+		);
+		expect(picked).toHaveLength(50);
+		expect(new Set(picked.map((q) => q.id)).size).toBe(50);
+		picked.forEach((q, i) => {
+			expect(q.genre).toBe(GENRE_IDS[i % 10]);
+		});
+	});
+
+	test("ジャンル別は、まだ解いていない問題を先に出す", () => {
+		const pool = QUESTIONS.filter((q) => q.genre === "science");
+		const progress = pool
+			.slice(5)
+			.reduce((p, q) => applyAnswer(p, q.id, true, NOW), EMPTY_PROGRESS);
+		const picked = selectQuestions(
+			{ mode: "train", genre: "science", count: 5 },
+			QUESTIONS,
+			progress,
+			NOW,
+		);
+		expect(picked.map((q) => q.id).sort()).toEqual(
+			pool
+				.slice(0, 5)
+				.map((q) => q.id)
+				.sort(),
+		);
+	});
+
+	test("復習は、時期が来た問題だけを出す", () => {
+		const [a, b] = QUESTIONS;
+		let p = applyAnswer(EMPTY_PROGRESS, a.id, false, NOW);
+		p = applyAnswer(p, b.id, false, NOW);
+		p = applyAnswer(p, b.id, true, NOW);
+		const ids = (now: number) =>
+			selectQuestions({ mode: "review", count: 10 }, QUESTIONS, p, now)
+				.map((q) => q.id)
+				.sort();
+		expect(ids(NOW)).toEqual([a.id]);
+		expect(ids(NOW + DAY)).toEqual([a.id, b.id].sort());
+	});
+
+	test("苦手克服は、正答率の低いジャンルを多く出す", () => {
+		const progress = QUESTIONS.reduce(
+			(p, q) => applyAnswer(p, q.id, q.genre !== "sports", NOW),
+			EMPTY_PROGRESS,
+		);
+		const picked = selectQuestions(
+			{ mode: "weak", count: 20 },
+			QUESTIONS,
+			progress,
+			NOW,
+		);
+		const sports = picked.filter((q) => q.genre === "sports").length;
+		expect(sports).toBeGreaterThan(10);
+	});
+
+	test("選択肢は正解と誤答 3 つをすべて含む", () => {
+		const session = createSession(
+			{ mode: "quick", count: 1 },
+			[QUESTIONS[0]],
+			NOW,
+		);
+		expect([...session.items[0].options].sort()).toEqual(
+			[QUESTIONS[0].answer, ...QUESTIONS[0].distractors].sort(),
+		);
+	});
+});
+
+describe("分析", () => {
+	test("出題傾向は各年ジャンルごとに 50 問", () => {
+		for (const genre of GENRE_IDS) {
+			for (const counts of Object.values(trends.genres[genre])) {
+				expect(counts.reduce((a, b) => a + b, 0)).toBe(50);
+			}
+		}
+	});
+
+	test("どの分野にも問題がある", () => {
+		for (const genre of GENRE_IDS) {
+			for (const topic of TOPIC_IDS) {
+				expect(
+					QUESTIONS.some((q) => q.genre === genre && q.topic === topic),
+				).toBe(true);
+			}
+		}
+	});
+
+	test("伸びしろは、間違えた分野だけを大きい順に返す", () => {
+		const science = QUESTIONS.filter((q) => q.genre === "science");
+		const bio = science.filter((q) => q.topic === "c")[0];
+		const geo = science.filter((q) => q.topic === "d")[0];
+		const math = science.filter((q) => q.topic === "e")[0];
+		let p = applyAnswer(EMPTY_PROGRESS, bio.id, false, NOW);
+		p = applyAnswer(p, geo.id, false, NOW);
+		p = applyAnswer(p, math.id, true, NOW);
+		expect(
+			topicPriorities(QUESTIONS, p, examShare).map((t) => t.topic),
+		).toEqual(["c", "d"]);
+	});
+});
