@@ -2320,11 +2320,11 @@
 		"level": 1,
 		"question": "音声や音楽のデータを圧縮して保存するファイル形式はどれか。",
 		"answer": "MP3",
-		"distractors": ["JPEG", "CSV", "ZIP"],
-		"explanation": "人の耳に聞こえにくい音を省き、データを小さくする。JPEGは写真などの画像、CSVは項目をカンマで区切った表のデータ、ZIPは複数のファイルをまとめて圧縮する形式。",
+		"distractors": ["JPEG", "CSV", "PDF"],
+		"explanation": "人の耳に聞こえにくい音を省き、データを小さくする。JPEGは写真などの画像、CSVは項目をカンマで区切った表のデータ、PDFはどの機器でも同じ見た目で表示できる文書の形式。",
 		"article": "MP3",
 		"evidence": "音声",
-		"related": ["JPEG", "Comma-Separated Values", "ZIP (ファイルフォーマット)"]
+		"related": ["JPEG", "Comma-Separated Values", "Portable Document Format"]
 	},
 	{
 		"id": "life-190",

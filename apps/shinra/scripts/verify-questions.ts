@@ -202,7 +202,8 @@ for (const q of questions) {
 }
 for (const q of questions) {
 	const text = readPage.get(q.article)?.text;
-	if (!text) continue;
+	// 本文が空のときは、照合の失敗として報告する
+	if (text === null || text === undefined) continue;
 	if (!normalize(text).includes(normalize(q.evidence)))
 		problems.push(`${q.id}: 「${q.article}」に「${q.evidence}」がない`);
 }
