@@ -2,6 +2,7 @@
 @source "../../snapcrop/app";
 @source "../../homepage/app";
 @source "../../note-ogp/app";
+@source "../../shinra/app";
 @import "takibi-design-system/styles.css";
 
 @layer base {

@@ -1,0 +1,10 @@
+{
+	"name": "森羅ドリル",
+	"short_name": "森羅ドリル",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#13110e",
+	"theme_color": "#13110e",
+	"lang": "ja",
+	"icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}

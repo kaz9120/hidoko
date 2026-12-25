@@ -1,6 +1,6 @@
 # hidoko-storybook
 
-hidoko モノレポの各 app (`snapcrop` / `homepage` / `note-ogp`) の組み合わせ UI を 1 つの場所で確認する集約 Storybook。ツールバーで夜と昼を切り替えられる。
+hidoko モノレポの各 app (`snapcrop` / `homepage` / `note-ogp` / `shinra`) の組み合わせ UI を 1 つの場所で確認する集約 Storybook。ツールバーで夜と昼を切り替えられる。
 
 部品そのもの（Button や Dialog など）は Takibi Design System の側で確認する（https://design-system.y-kaz.com ）。
 
@@ -35,6 +35,7 @@ bun --filter hidoko-storybook test-storybook   # Playwright で全 story の scr
 - `apps/snapcrop/app/**/*.stories.@(ts|tsx)`
 - `apps/homepage/app/**/*.stories.@(ts|tsx)`
 - `apps/note-ogp/app/**/*.stories.@(ts|tsx)`
+- `apps/shinra/app/**/*.stories.@(ts|tsx)`
 
 app コンポーネントが `react-router` の hook や `<Link>` を使っているときは、story 側で `MemoryRouter` 等の decorator を当てる。
 

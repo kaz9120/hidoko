@@ -24,6 +24,7 @@ hidoko/
 │   ├── homepage/          # y-kaz.com — 自己紹介とアウトプットのハブ
 │   ├── snapcrop/          # ブラウザで動く画像エディタ
 │   ├── note-ogp/          # note のアイキャッチ画像を作るテンプレートエディタ
+│   ├── shinra/            # 知識検定の対策用の問題集
 │   ├── hidoko-id/         # 各アプリ共通のサインイン
 │   └── storybook/         # 各アプリのストーリーを集めた Storybook
 └── packages/
@@ -33,6 +34,7 @@ hidoko/
 - [apps/homepage](apps/homepage) — React Router 7 (SPA, prerender) + Cloudflare Workers。
 - [apps/snapcrop](apps/snapcrop) — React Router 7 + Cloudflare Workers。Storybook + reg-suit で VRT。
 - [apps/note-ogp](apps/note-ogp) — React Router 7 (SPA) + Cloudflare Workers (Static Assets)。html-to-image で OGP 画像を書き出す。
+- [apps/shinra](apps/shinra) — React Router 7 (SPA, prerender) + Cloudflare Workers (Static Assets)。解説の画面で Wikipedia の記事を読み込む。
 - [packages/app-kit](packages/app-kit) — 計測タグ（GA4 / Clarity）などの、見た目を持たない共通部品。
 
 見た目（トークン、コンポーネント、ロゴ、火の粉のアニメーション）は [Takibi Design System](https://design-system.y-kaz.com)（npm の `takibi-design-system`）を使う。
