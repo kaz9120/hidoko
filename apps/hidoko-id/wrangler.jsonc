@@ -34,8 +34,11 @@
 		}
 	],
 	// OAuth のトークンと許可の記録。workers-oauth-provider がハッシュと暗号化をして書く。
-	// id を書かないと、デプロイのときに wrangler が名前空間を作り、以後はそれを使い続ける。
-	"kv_namespaces": [{ "binding": "OAUTH_KV" }],
+	// id を省くと wrangler が自動で作るが、PR のビルドが先に作った名前と本番のデプロイが
+	// ぶつかって失敗する。必ず書いておく。
+	"kv_namespaces": [
+		{ "binding": "OAUTH_KV", "id": "1066f007a5ea4ca28f2c663e8c7d9c86" }
+	],
 	// 期限切れのセッションとトークンの掃除。毎日 3:17（日本時間）。
 	"triggers": {
 		"crons": ["17 18 * * *"]
