@@ -100,6 +100,9 @@
 		// Google OIDC のクライアント ID。Google Cloud Console で作った Web 用クライアントの
 		// `client_id`。ブラウザの認可リダイレクトで外に出る公開情報なので vars にコミット。
 		// client_secret は `wrangler secret put GOOGLE_CLIENT_SECRET` で別管理する。
-		"GOOGLE_CLIENT_ID": "26159134061-6oiakvhqn7798sojetd01ac2mp4i8fat.apps.googleusercontent.com"
+		"GOOGLE_CLIENT_ID": "26159134061-6oiakvhqn7798sojetd01ac2mp4i8fat.apps.googleusercontent.com",
+		// Turnstile のサイトキー。画面に出る公開情報。シークレットは
+		// `wrangler secret put TURNSTILE_SECRET_KEY` で別に設定する。どちらかが空の間は働かない。
+		"TURNSTILE_SITE_KEY": ""
 	}
 }

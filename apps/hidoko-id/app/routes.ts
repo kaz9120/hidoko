@@ -16,6 +16,7 @@ export default [
 		index("routes/account._index.tsx"),
 		route("profile", "routes/account.profile.tsx"),
 		route("credentials", "routes/account.credentials.tsx"),
+		route("passkeys", "routes/account.passkeys.tsx"),
 		route("apps", "routes/account.apps.tsx"),
 		route("sessions", "routes/account.sessions.tsx"),
 		route("danger", "routes/account.danger.tsx"),

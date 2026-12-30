@@ -1,5 +1,6 @@
 // 全リクエストに共通の防御。CSRF の検査と、レスポンスのセキュリティヘッダ。
 
+import { TURNSTILE_ORIGIN, turnstileSiteKey } from "./turnstile";
 import type { Env } from "./types";
 
 /**
@@ -17,10 +18,12 @@ export function isSameOriginRequest(request: Request, env: Env): boolean {
 	return origin === own;
 }
 
-function contentSecurityPolicy(nonce: string): string {
+function contentSecurityPolicy(nonce: string, env: Env): string {
+	const turnstile = turnstileSiteKey(env) ? ` ${TURNSTILE_ORIGIN}` : "";
 	return [
 		"default-src 'self'",
-		`script-src 'self' 'nonce-${nonce}'`,
+		`script-src 'self' 'nonce-${nonce}'${turnstile}`,
+		`frame-src 'self'${turnstile}`,
 		// React の style 属性と Toaster が差し込む <style> のために必要。
 		"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
 		"font-src 'self' https://fonts.gstatic.com",
@@ -35,7 +38,11 @@ function contentSecurityPolicy(nonce: string): string {
 }
 
 /** セキュリティヘッダを付ける。HTML には nonce 付きの CSP も付ける。 */
-export function secureResponse(request: Request, res: Response): Response {
+export function secureResponse(
+	request: Request,
+	env: Env,
+	res: Response,
+): Response {
 	const headers = new Headers(res.headers);
 	headers.set("X-Content-Type-Options", "nosniff");
 	headers.set("X-Frame-Options", "DENY");
@@ -62,7 +69,7 @@ export function secureResponse(request: Request, res: Response): Response {
 	const nonce = btoa(
 		String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))),
 	);
-	headers.set("Content-Security-Policy", contentSecurityPolicy(nonce));
+	headers.set("Content-Security-Policy", contentSecurityPolicy(nonce, env));
 	// no-transform で、Cloudflare の計測タグの自動挿入を止める。メール内リンクの
 	// トークンが載った URL を、計測に送らせない。
 	headers.set("Cache-Control", "no-store, no-transform");

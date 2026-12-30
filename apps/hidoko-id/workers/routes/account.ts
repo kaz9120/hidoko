@@ -60,7 +60,7 @@ export async function requireUser(
 	return { user, sessionId };
 }
 
-function requireRecentAuth(user: SessionUser): Response | null {
+export function requireRecentAuth(user: SessionUser): Response | null {
 	if (now() - user.authenticatedAt <= RECENT_AUTH_MS) return null;
 	return jsonError(
 		403,

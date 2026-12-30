@@ -114,6 +114,27 @@ export async function revokeConnection(id: string): Promise<void> {
 	await readJsonOk<{ ok: true }>(res);
 }
 
+export interface Passkey {
+	id: string;
+	name: string;
+	createdAt: number;
+	lastUsedAt: number | null;
+}
+
+export async function fetchPasskeys(): Promise<Passkey[]> {
+	const res = await fetch("/api/passkeys", { credentials: "same-origin" });
+	const json = await readJsonOk<{ ok: true; passkeys: Passkey[] }>(res);
+	return json.passkeys;
+}
+
+export async function deletePasskey(id: string): Promise<void> {
+	const res = await fetch(`/api/passkeys/${encodeURIComponent(id)}`, {
+		method: "DELETE",
+		credentials: "same-origin",
+	});
+	await readJsonOk<{ ok: true }>(res);
+}
+
 export async function signout(): Promise<void> {
 	const res = await fetch("/api/signout", {
 		method: "POST",

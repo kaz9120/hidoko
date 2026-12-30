@@ -19,7 +19,7 @@ import {
 	handleRevokeSession,
 	handleUpdateProfile,
 } from "./routes/account";
-import { baseUrlOf, jsonError } from "./routes/helpers";
+import { baseUrlOf, jsonError, jsonOk } from "./routes/helpers";
 import {
 	handleAuthorize,
 	handleBeginConsent,
@@ -27,6 +27,14 @@ import {
 	handleListConnections,
 	handleRevokeConnection,
 } from "./routes/oauth";
+import {
+	handleDeletePasskey,
+	handleListPasskeys,
+	handlePasskeyRegisterOptions,
+	handlePasskeyRegisterVerify,
+	handlePasskeySigninOptions,
+	handlePasskeySigninVerify,
+} from "./routes/passkeys";
 import { handleResetConfirm, handleResetRequest } from "./routes/reset";
 import { handleSignin } from "./routes/signin";
 import { handleSignout } from "./routes/signout";
@@ -38,6 +46,7 @@ import {
 } from "./routes/verify";
 import { handleVerifyEmailChange } from "./routes/verify-email-change";
 import { isSameOriginRequest, secureResponse } from "./security";
+import { turnstileSiteKey } from "./turnstile";
 import type { Env } from "./types";
 
 export { Identity } from "./oauth/identity";
@@ -56,12 +65,21 @@ const ROUTES: Record<string, Record<string, Handler>> = {
 	"/api/reset/confirm": { POST: handleResetConfirm },
 	"/api/verify/confirm": { POST: handleVerifyConfirm },
 	"/api/verify/resend": { POST: handleVerifyResend },
+	"/api/config": {
+		GET: async (_request, env) =>
+			jsonOk({ turnstileSiteKey: turnstileSiteKey(env) }),
+	},
 	"/api/me": { GET: handleMe },
 	"/api/sessions": { GET: handleListSessions },
 	"/api/sessions/revoke-others": { POST: handleRevokeOtherSessions },
 	"/api/account": { PATCH: handleUpdateProfile, DELETE: handleDeleteAccount },
 	"/api/account/password": { POST: handleChangePassword },
 	"/api/account/email": { POST: handleRequestEmailChange },
+	"/api/passkeys": { GET: handleListPasskeys },
+	"/api/passkeys/register/options": { POST: handlePasskeyRegisterOptions },
+	"/api/passkeys/register/verify": { POST: handlePasskeyRegisterVerify },
+	"/api/passkeys/signin/options": { POST: handlePasskeySigninOptions },
+	"/api/passkeys/signin/verify": { POST: handlePasskeySigninVerify },
 	"/api/connections": { GET: handleListConnections },
 	"/api/oauth/consent": { POST: handleBeginConsent },
 	"/api/oauth/consent/decide": { POST: handleDecideConsent },
@@ -80,6 +98,12 @@ function methodsFor(path: string): Record<string, Handler> | undefined {
 	const grantId = path.match(/^\/api\/connections\/([^/]+)\/revoke$/)?.[1];
 	if (grantId) {
 		return { POST: (req, env) => handleRevokeConnection(req, env, grantId) };
+	}
+	const passkeyId = path.match(/^\/api\/passkeys\/([\w-]+)$/)?.[1];
+	if (passkeyId) {
+		return {
+			DELETE: (req, env, ctx) => handleDeletePasskey(req, env, ctx, passkeyId),
+		};
 	}
 	return undefined;
 }
@@ -155,7 +179,7 @@ export default {
 			console.error("[hidoko-id] unhandled error", err);
 			res = jsonError(500, "internal error");
 		}
-		return secureResponse(request, res);
+		return secureResponse(request, env, res);
 	},
 	async scheduled(_controller, env): Promise<void> {
 		await purgeExpired(env);

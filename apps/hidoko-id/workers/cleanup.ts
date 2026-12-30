@@ -11,6 +11,7 @@ export async function purgeExpired(env: Env): Promise<void> {
 			"password_reset_tokens",
 			"email_change_tokens",
 			"oauth_state",
+			"webauthn_challenges",
 		].map((table) =>
 			env.DB.prepare(`DELETE FROM ${table} WHERE expires_at < ?`).bind(t),
 		),

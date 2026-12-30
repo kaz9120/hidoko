@@ -6,6 +6,7 @@ import { cn } from "takibi-design-system";
 const NAV = [
 	{ label: "プロフィール", to: "/account" },
 	{ label: "メール・パスワード", to: "/account/credentials" },
+	{ label: "パスキー", to: "/account/passkeys" },
 	{ label: "接続済みアプリ", to: "/account/apps" },
 	{ label: "セッション", to: "/account/sessions" },
 	{ label: "危険な操作", to: "/account/danger" },

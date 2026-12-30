@@ -1,11 +1,13 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { AuthButton } from "~/components/auth-button";
 import { AuthField, AuthInput } from "~/components/auth-input";
 import { LogoMark } from "~/components/logo-mark";
 import { Mark } from "~/components/mark";
+import { TurnstileSlot } from "~/components/turnstile-slot";
 import { ApiError, resetRequest } from "~/lib/auth-api";
+import { turnstileToken } from "~/lib/turnstile";
 
 export function meta() {
 	return [
@@ -18,6 +20,7 @@ export default function ResetRoute() {
 	const navigate = useNavigate();
 	const [email, setEmail] = useState("");
 	const [submitting, setSubmitting] = useState(false);
+	const turnstileRef = useRef<HTMLDivElement>(null);
 	const [error, setError] = useState<string | null>(null);
 
 	async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -25,7 +28,10 @@ export default function ResetRoute() {
 		setError(null);
 		setSubmitting(true);
 		try {
-			const res = await resetRequest({ email });
+			const res = await resetRequest({
+				email,
+				turnstileToken: await turnstileToken(turnstileRef.current),
+			});
 			const next = new URLSearchParams({ email: res.email });
 			if (res.devResetUrl) next.set("dev_reset_url", res.devResetUrl);
 			navigate(`/reset/sent?${next.toString()}`);
@@ -70,6 +76,8 @@ export default function ResetRoute() {
 							onChange={(e) => setEmail(e.target.value)}
 						/>
 					</AuthField>
+
+					<TurnstileSlot ref={turnstileRef} />
 
 					<AuthButton
 						type="submit"

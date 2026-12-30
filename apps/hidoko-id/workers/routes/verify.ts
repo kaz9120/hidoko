@@ -4,6 +4,7 @@ import { sendVerificationEmail } from "../email";
 import { hashPassword, isAcceptablePassword } from "../password";
 import { allowClient, allowMail, tooManyRequests } from "../rate-limit";
 import { now, randomToken, sha256Hex } from "../tokens";
+import { rejectBot } from "../turnstile";
 import type { Env } from "../types";
 import {
 	baseUrlOf,
@@ -133,12 +134,16 @@ export async function handleVerifyResend(
 	env: Env,
 	ctx: ExecutionContext,
 ): Promise<Response> {
-	const body = await readJson<{ email: string }>(request);
+	const body = await readJson<{ email: string; turnstileToken: string }>(
+		request,
+	);
 	const email = parseEmail(body?.email);
 	if (!email) {
 		return jsonError(400, "メールアドレスの形式が正しくない", "invalid_email");
 	}
 	if (!(await allowClient(env, request))) return tooManyRequests();
+	const bot = await rejectBot(env, request, body?.turnstileToken);
+	if (bot) return bot;
 
 	const baseUrl = baseUrlOf(env, request);
 	const devVerifyUrl = await inBackground(env, ctx, "resend", async () => {
