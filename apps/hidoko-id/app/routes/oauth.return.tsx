@@ -28,7 +28,6 @@ export default function OAuthReturnRoute() {
 	const [tickedOnce, setTickedOnce] = useState(false);
 	useEffect(() => {
 		// 着地アニメーションを 600ms だけ見せてから飛ばす。
-		// 次スライスで workers-oauth-provider に置き換えたとき、ここに code 交換待ちの処理が入る。
 		if (!valid) return;
 		const id = window.setTimeout(() => {
 			setTickedOnce(true);

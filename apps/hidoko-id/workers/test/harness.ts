@@ -8,6 +8,8 @@ import type { Env } from "../types";
 
 export const ORIGIN = "https://id.example.test";
 export const APP_ORIGIN = "https://app.example.test";
+export const RESOURCE = "https://app.example.test/mcp";
+export const OTHER_RESOURCE = "https://other.example.test/mcp";
 
 /** D1 の API のうち、Worker が使う分だけを bun:sqlite に載せ替える。 */
 function fakeD1(db: Database) {
@@ -42,6 +44,32 @@ function fakeD1(db: Database) {
 	};
 }
 
+/** KV の API のうち、workers-oauth-provider が使う分だけをメモリに載せ替える。 */
+function fakeKV(store: Map<string, { value: string; metadata: unknown }>) {
+	return {
+		get: async (key: string, options?: { type?: string }) => {
+			const value = store.get(key)?.value ?? null;
+			return value && options?.type === "json" ? JSON.parse(value) : value;
+		},
+		put: async (
+			key: string,
+			value: string,
+			options?: { metadata?: unknown },
+		) => {
+			store.set(key, { value, metadata: options?.metadata });
+		},
+		delete: async (key: string) => {
+			store.delete(key);
+		},
+		list: async ({ prefix = "" }: { prefix?: string } = {}) => ({
+			keys: [...store]
+				.filter(([name]) => name.startsWith(prefix))
+				.map(([name, { metadata }]) => ({ name, metadata })),
+			list_complete: true,
+		}),
+	};
+}
+
 export interface SentMail {
 	to: string;
 	subject: string;
@@ -50,11 +78,12 @@ export interface SentMail {
 
 export class TestApp {
 	db = new Database(":memory:");
+	kv = new Map<string, { value: string; metadata: unknown }>();
 	mails: SentMail[] = [];
 	/** 使い切ったことにする回数制限の binding 名。 */
 	exhausted = new Set<string>();
 	private pending: Promise<unknown>[] = [];
-	private env: Env;
+	readonly env: Env;
 
 	constructor() {
 		this.db.exec("PRAGMA foreign_keys = ON");
@@ -77,6 +106,9 @@ export class TestApp {
 			RL_IP: limiter("RL_IP"),
 			RL_ACCOUNT: limiter("RL_ACCOUNT"),
 			RL_MAIL: limiter("RL_MAIL"),
+			RL_TOKEN: limiter("RL_TOKEN"),
+			OAUTH_KV: fakeKV(this.kv),
+			OAUTH_RESOURCES: `アプリ=${RESOURCE},別のアプリ=${OTHER_RESOURCE}`,
 			FIRST_PARTY_ORIGINS: APP_ORIGIN,
 			PUBLIC_BASE_URL: ORIGIN,
 			EMAIL_DEV_LOG: "false",

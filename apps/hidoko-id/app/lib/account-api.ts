@@ -91,6 +91,29 @@ export async function revokeOtherSessions(): Promise<number> {
 	return json.revoked;
 }
 
+export interface Connection {
+	id: string;
+	clientName: string;
+	clientDomain: string | null;
+	appName: string;
+	scopes: string[];
+	createdAt: number;
+}
+
+export async function fetchConnections(): Promise<Connection[]> {
+	const res = await fetch("/api/connections", { credentials: "same-origin" });
+	const json = await readJsonOk<{ ok: true; connections: Connection[] }>(res);
+	return json.connections;
+}
+
+export async function revokeConnection(id: string): Promise<void> {
+	const res = await fetch(`/api/connections/${encodeURIComponent(id)}/revoke`, {
+		method: "POST",
+		credentials: "same-origin",
+	});
+	await readJsonOk<{ ok: true }>(res);
+}
+
 export async function signout(): Promise<void> {
 	const res = await fetch("/api/signout", {
 		method: "POST",

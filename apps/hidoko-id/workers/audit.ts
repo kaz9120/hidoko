@@ -15,6 +15,10 @@ export type AuditEvent =
 	| "email_changed"
 	| "sessions_revoked"
 	| "account_deleted"
+	| "oauth_authorized"
+	| "oauth_denied"
+	| "oauth_revoked"
+	| "oauth_error"
 	| "rate_limited"
 	| "cross_site_blocked";
 

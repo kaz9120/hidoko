@@ -16,10 +16,12 @@ export default [
 		index("routes/account._index.tsx"),
 		route("profile", "routes/account.profile.tsx"),
 		route("credentials", "routes/account.credentials.tsx"),
+		route("apps", "routes/account.apps.tsx"),
 		route("sessions", "routes/account.sessions.tsx"),
 		route("danger", "routes/account.danger.tsx"),
 	]),
 	// 注：/verify?token=… は workers/app.ts が掴むので SPA route には載せない。
-	// /oauth/return は次スライスで OAuth プロバイダに繋ぐためのプレースホルダ。
+	// 同意画面。サインイン済みで同意が要るときだけ、Worker がここへ通す。
+	route("oauth/authorize", "routes/oauth.authorize.tsx"),
 	route("oauth/return", "routes/oauth.return.tsx"),
 ] satisfies RouteConfig;
