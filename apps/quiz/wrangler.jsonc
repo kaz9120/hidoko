@@ -8,6 +8,8 @@
 		// 前の URL。app/lib/handover.ts のスクリプトが、成績を持たせて quiz へ移す
 		{ "pattern": "shinra.y-kaz.com", "custom_domain": true }
 	],
+	// PR のプレビューを作る wrangler preview は、空でもこの項目がないと失敗する
+	"previews": {},
 	"assets": {
 		"directory": "./build/client",
 		"not_found_handling": "404-page"
