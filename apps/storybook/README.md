@@ -16,7 +16,7 @@ bun --filter hidoko-storybook build            # storybook-static/ に静的書�
 bun --filter hidoko-storybook test-storybook   # Playwright で全 story の screenshot を撮る (VRT 用)
 ```
 
-`dev` を立てた状態で別ターミナルから `test-storybook` を呼ぶ。
+`dev` を立てた状態で別ターミナルから `test-storybook` を呼ぶ。初回は `apps/storybook` で `bun x playwright install chromium` を実行しておく。
 
 ## VRT
 

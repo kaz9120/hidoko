@@ -24,6 +24,8 @@ jobs:
   lint:
     name: Lint (Biome)
     runs-on: ubuntu-latest
+    outputs:
+      title: ${{ steps.title.outputs.title }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -39,6 +41,7 @@ jobs:
       # 個々のコミットではなくタイトルを検証する。直したあとは失敗したジョブを
       # 再実行すればよいように、イベントではなく API から今のタイトルを読む。
       - name: Validate PR title (Conventional Commits)
+        id: title
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,6 +53,7 @@ jobs:
             echo "::error::PR タイトルを <type>(<scope>): <subject> の形にする: $title"
             exit 1
           fi
+          echo "title=$title" >> "$GITHUB_OUTPUT"
 
   typecheck:
     name: Type check
@@ -130,11 +134,14 @@ jobs:
           REG_NOTIFY_CLIENT_ID: ${{ secrets.REG_NOTIFY_CLIENT_ID }}
         run: bun run vrt:run
       # PR コメントには件数しか出ないので、どの story かをログに残す。
+      # 比較そのものができていないとき（R2 の障害など）は、ここで落とす。
       - name: List changed stories
         run: |
-          if [ -f .reg/out.json ]; then
-            jq -r '(.failedItems[]? | "changed: \(.)"), (.newItems[]? | "new: \(.)"), (.deletedItems[]? | "deleted: \(.)")' .reg/out.json
+          if [ ! -f .reg/out.json ]; then
+            echo "::error::画像の比較結果がない。手前の reg-suit のログを確かめる"
+            exit 1
           fi
+          jq -r '(.failedItems[]? | "changed: \(.)"), (.newItems[]? | "new: \(.)"), (.deletedItems[]? | "deleted: \(.)")' .reg/out.json
 
   merge:
     name: Auto merge
@@ -154,6 +161,8 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # 検証を通ったタイトルをそのまま件名にする
+          TITLE: ${{ needs.lint.outputs.title }}
         run: |
           # マージの条件そのものを変える PR だけは、人間がマージする。
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
@@ -162,7 +171,6 @@ jobs:
             echo "::notice::.github/workflows を変える PR なので、自動ではマージしない"
             exit 0
           fi
-          title=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .title)
           # 検査したコミットから進んでいたらマージしない（新しい実行に任せる）
           gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash \
-            --subject "$title (#$PR)" --match-head-commit "$HEAD_SHA"
+            --subject "$TITLE (#$PR)" --match-head-commit "$HEAD_SHA"
