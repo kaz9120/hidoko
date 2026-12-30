@@ -58,6 +58,19 @@ test("遅れて届いた古い解答は数だけ足し、復習の予定を戻�
 	expect(dueAt(late.records["art-001"])).toBe(dueAt(newer.records["art-001"]));
 });
 
+test("遅れて届いた不正解は、連続正解を途切れさせる", () => {
+	const answers = [0, 1, 2, 4].reduce(
+		(p, day) => applyAnswer(p, "art-001", true, NOW + day * DAY),
+		EMPTY_PROGRESS,
+	);
+	const late = applyAnswer(answers, "art-001", false, NOW + 3 * DAY);
+	expect(late.records["art-001"]).toMatchObject({
+		streak: 1,
+		missed: true,
+		lastAt: NOW + 4 * DAY,
+	});
+});
+
 describe("外から届いた値", () => {
 	test("壊れた成績は、読める分だけを残す", () => {
 		const record = { seen: 1, correct: 1, streak: 1, missed: false, lastAt: 1 };

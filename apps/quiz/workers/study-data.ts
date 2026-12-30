@@ -9,8 +9,6 @@ import {
 import type { Env } from "./types";
 
 const DAY = 24 * 60 * 60 * 1000;
-/** 当てた変更の id を覚えておく日数。これより遅れて同じ変更が届くことは、まずない */
-const APPLIED_DAYS = 90;
 /** 1 つの値に保存できるのは 2 MB まで */
 const MAX_STATE_BYTES = 1_800_000;
 
@@ -20,6 +18,7 @@ interface Saved {
 	state: StudyState;
 }
 
+/** 当てた変更の印。端末は何か月も経ってから同じ変更を送り直すことがあるので、消さない */
 const appliedKey = (id: string) => `applied:${id}`;
 
 /** 1 人の利用者の成績。変更は 1 つずつ順に当たるので、2 台から同時に届いても失われない */
@@ -68,15 +67,6 @@ export class StudyData extends DurableObject<Env> {
 		if (!saved || !(await this.env.IDENTITY.userExists(saved.userId))) {
 			await storage.deleteAlarm();
 			await storage.deleteAll();
-			return;
-		}
-		const oldest = Date.now() - APPLIED_DAYS * DAY;
-		const applied = await storage.list<number>({ prefix: "applied:" });
-		const expired = [...applied].flatMap(([key, at]) =>
-			at < oldest ? [key] : [],
-		);
-		for (let i = 0; i < expired.length; i += 128) {
-			await storage.delete(expired.slice(i, i + 128));
 		}
 	}
 }

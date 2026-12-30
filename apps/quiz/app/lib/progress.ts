@@ -55,6 +55,12 @@ export const EMPTY_PROGRESS: Progress = {
 
 const MAX_SESSIONS = 50;
 
+function nextStreak(streak: number, isCorrect: boolean, isLatest: boolean) {
+	if (isLatest) return isCorrect ? streak + 1 : 0;
+	// 遅れて届いた不正解のあとに何回正解したかは分からないので、早めに復習するほうへ寄せる
+	return isCorrect ? streak : Math.min(streak, 1);
+}
+
 export function applyAnswer(
 	progress: Progress,
 	questionId: string,
@@ -81,11 +87,7 @@ export function applyAnswer(
 			[questionId]: {
 				seen: (prev?.seen ?? 0) + 1,
 				correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
-				streak: !isLatest
-					? prev.streak
-					: isCorrect
-						? (prev?.streak ?? 0) + 1
-						: 0,
+				streak: nextStreak(prev?.streak ?? 0, isCorrect, isLatest),
 				missed: (prev?.missed ?? false) || !isCorrect,
 				first: prev ? firstTryCorrect(prev) : isCorrect,
 				lastAt: isLatest ? now : prev.lastAt,

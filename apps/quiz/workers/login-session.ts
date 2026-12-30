@@ -37,11 +37,7 @@ export class LoginSession extends DurableObject<Env> {
 	async end(): Promise<void> {
 		const tokens = await this.ctx.storage.get<Tokens>("tokens");
 		await this.ctx.storage.deleteAll();
-		if (!tokens) return;
-		await revokeTokens(this.env, tokens).catch((err) => {
-			// 預かったトークンは消したので、この端末からはもう使えない
-			console.error("[quiz] revoking tokens failed", err);
-		});
+		if (tokens) await this.revoke(tokens);
 	}
 
 	override async alarm(): Promise<void> {
@@ -58,12 +54,25 @@ export class LoginSession extends DurableObject<Env> {
 		);
 	}
 
+	private async revoke(tokens: Tokens): Promise<void> {
+		await revokeTokens(this.env, tokens).catch((err) => {
+			// 預かったトークンは消したので、この端末からはもう使えない
+			console.error("[quiz] revoking tokens failed", err);
+		});
+	}
+
 	private async refresh(tokens: Tokens): Promise<Tokens | null> {
 		const current = await this.ctx.storage.get<Tokens>("tokens");
 		// 確かめている間に、別のリクエストが更新し終えていた
 		if (current?.accessToken !== tokens.accessToken) return current ?? null;
 		const next = await refreshTokens(this.env, tokens.refreshToken);
-		if (next) await this.ctx.storage.put("tokens", next);
+		if (!next) return null;
+		// 更新を待つ間にログアウトしていたら、ログインを復活させない
+		if (!(await this.ctx.storage.get("tokens"))) {
+			await this.revoke(next);
+			return null;
+		}
+		await this.ctx.storage.put("tokens", next);
 		return next;
 	}
 

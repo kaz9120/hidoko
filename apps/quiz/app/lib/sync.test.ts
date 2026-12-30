@@ -156,6 +156,18 @@ describe("ログインと同期", () => {
 		expect(seen()).toEqual({ "art-001": 1 });
 	});
 
+	test("ログアウトを待つ間に別のタブで解いた分は、消さずに残す", async () => {
+		await pc.signIn(A);
+		const { fetch } = globalThis;
+		globalThis.fetch = (async (path: string, init?: RequestInit) => {
+			if (path === "/api/signout") commit(answer("art-001"));
+			return fetch(path, init);
+		}) as typeof globalThis.fetch;
+		expect(await signOut()).toBe(false);
+		expect(seen()).toEqual({ "art-001": 1 });
+		expect(syncStore.get().expired).toBe(true);
+	});
+
 	test("別のアカウントに切り替えても、成績が混ざらない", async () => {
 		await pc.signIn(A);
 		pc.offline = true;

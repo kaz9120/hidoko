@@ -110,6 +110,25 @@ describe("ログイン", () => {
 		expect(await me()).not.toBeNull();
 	});
 
+	test("トークンの更新を待つ間にログアウトしたら、ログインは復活しない", async () => {
+		await device.login(A);
+		const other = new Device(app);
+		other.cookies = new Map(device.cookies);
+		app.idSite.access.clear();
+		const { fetch } = app.idSite;
+		app.env.ID_SITE.fetch = async (request) => {
+			const body = await request.clone().text();
+			const res = await fetch(request);
+			if (body.includes("grant_type=refresh_token")) {
+				await other.post("/api/signout", {});
+			}
+			return res;
+		};
+		expect(await me()).toBeNull();
+		expect(await me()).toBeNull();
+		expect(app.idSite.refresh.size).toBe(0);
+	});
+
 	test("ログアウトすると、トークンを取り消して cookie を消す", async () => {
 		await device.login(A);
 		expect((await device.post("/api/signout", {})).status).toBe(200);

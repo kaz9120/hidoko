@@ -216,6 +216,11 @@ export async function signOut(): Promise<boolean> {
 		if (pendingCount(syncStore.get()) > 0) return false;
 		const res = await post("/api/signout", {}).catch(() => undefined);
 		if (!res?.ok) return false;
+		if (pendingCount(syncStore.get()) > 0) {
+			// 待っている間に、別のタブで解いていた
+			syncStore.update((s) => ({ ...s, expired: true }));
+			return false;
+		}
 		syncStore.update((s) => ({ outbox: s.outbox }));
 		clearDevice();
 		return true;
