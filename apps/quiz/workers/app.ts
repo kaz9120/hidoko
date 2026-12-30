@@ -1,6 +1,8 @@
 // quiz の Worker。画面は静的な HTML のまま配信し、ログインと成績の同期だけをここで受ける。
 
 import { MAX_CHANGES, parseChange } from "../app/lib/changes";
+import { shareMeta } from "../app/lib/share-meta";
+import { SITE_URL } from "../app/lib/site";
 import { SESSION_DAYS } from "./login-session";
 import { isMcpPath, mcpServer } from "./mcp";
 import {
@@ -164,6 +166,41 @@ async function handleSignOut(request: Request, env: Env): Promise<Response> {
 	);
 }
 
+const SHARE_PAGES = ["/report", "/challenge"];
+
+/**
+ * 通知表と挑戦状のページ。リンクを貼ったときに出る見出しと画像を、リンクの中身に合わせて書き換える。
+ * クローラーは JS を実行しないので、画面の側では変えられない。
+ */
+async function sharePage(request: Request, env: Env): Promise<Response> {
+	const url = new URL(request.url);
+	const meta = shareMeta(url);
+	if (!meta) return env.ASSETS.fetch(request);
+	const path = url.pathname.replace(/\/$/, "");
+	const page = await env.ASSETS.fetch(new URL(`${path}/`, url));
+	if (!page.ok) return page;
+
+	const values: Record<string, string> = {
+		description: meta.description,
+		"og:title": meta.title,
+		"og:description": meta.description,
+		"og:image": new URL(meta.image, SITE_URL).href,
+		"og:url": new URL(path + url.search, SITE_URL).href,
+	};
+	const res = new HTMLRewriter()
+		.on("meta", {
+			element(el) {
+				const name = el.getAttribute("property") ?? el.getAttribute("name");
+				const value = name && values[name];
+				if (value) el.setAttribute("content", value);
+			},
+		})
+		.transform(new Response(page.body, page));
+	// 中身を変えたので、元の HTML の印では比べられない
+	res.headers.delete("ETag");
+	return res;
+}
+
 /** この画面から送られたか。他のサブドメインは same-site なので、SameSite の cookie だけでは防げない */
 function isSameOrigin(request: Request, env: Env): boolean {
 	const site = request.headers.get("sec-fetch-site");
@@ -190,6 +227,12 @@ async function route(
 	const { pathname } = new URL(request.url);
 	const key = `${request.method} ${pathname}`;
 	const isMcp = isMcpPath(pathname);
+	if (
+		request.method === "GET" &&
+		SHARE_PAGES.includes(pathname.replace(/\/$/, ""))
+	) {
+		return sharePage(request, env);
+	}
 	if (!isMcp && !Object.hasOwn(ROUTES, key)) {
 		return pathname.startsWith("/api/")
 			? error(404, "not_found")
