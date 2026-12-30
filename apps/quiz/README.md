@@ -102,6 +102,11 @@ bun --filter quiz deploy             # Cloudflare Workers にデプロイ
 - リンクを貼ったときに出る見出しと画像は、Worker がリンクの中身に合わせて書き換える（[app/lib/share-meta.ts](app/lib/share-meta.ts)）。
 - 画像（`public/og`）は点と二つ名ごとに作り置きしている。文言や二つ名を変えたら `bun --filter quiz draw:og` で作り直す。Chromium の場所は `CHROMIUM_PATH` で指定できる。
 
+## 続けるための仕掛け
+
+- 1 問でも解いた日を 1 日と数え、続いた日数をホームに出す。計算は [app/lib/streak.ts](app/lib/streak.ts) にあり、MCP も同じ関数を使う。
+- 正解のたびには演出を出さない。出題中は続けて正解した数が 5 問と 10 問ごとの節目に、結果の画面では連続日数、目標、学習した数の節目と全問正解のときだけ祝う。節目は [app/lib/highlights.ts](app/lib/highlights.ts) で決める。
+
 ## 時事の更新
 
 時事は年ごとにジャンルを分ける。次の年は `news-2027.json` を作り、[app/lib/genres.ts](app/lib/genres.ts) と [app/lib/questions.ts](app/lib/questions.ts) に足す。設問には「2026年7月に」のように年月を入れ、後の年に読んでも正しい文にする。
