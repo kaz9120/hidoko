@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.5.0...quiz-v1.6.0) (2026-12-30)
+
+
+### Features
+
+* **quiz:** 続けた日数と節目を見せ、毎日続けたくなるようにする ([#412](https://github.com/kaz9120/hidoko/issues/412)) ([6e17e14](https://github.com/kaz9120/hidoko/commit/6e17e14991ec2ef1aa49704f0f93cb039577cb40))
+
 ## [1.5.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.4.0...quiz-v1.5.0) (2026-12-30)
 
 
