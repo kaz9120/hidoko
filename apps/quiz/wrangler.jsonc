@@ -17,6 +17,11 @@
 		"binding": "ASSETS",
 		"not_found_handling": "404-page",
 		"run_worker_first": [
+			// リンクを貼ったときに出る見出しと画像を、リンクの中身に合わせる
+			"/report",
+			"/report/",
+			"/challenge",
+			"/challenge/",
 			"/api/*",
 			"/auth/*",
 			"/oauth/*",

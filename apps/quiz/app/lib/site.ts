@@ -14,7 +14,8 @@ export const pageMeta = (title?: string, description = SITE_DESCRIPTION) => {
 		{ property: "og:description", content: description },
 		{ property: "og:type", content: "website" },
 		{ property: "og:url", content: SITE_URL },
-		{ name: "twitter:card", content: "summary" },
+		{ property: "og:image", content: `${SITE_URL}og/site.jpg` },
+		{ name: "twitter:card", content: "summary_large_image" },
 		{ name: "twitter:site", content: "@kyamamoto9120" },
 	];
 };

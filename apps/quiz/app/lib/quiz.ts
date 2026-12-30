@@ -38,6 +38,8 @@ export interface QuizRequest {
 	count: number;
 	genre?: GenreId;
 	topic?: TopicId;
+	/** 挑戦状を送った人の正解数 */
+	rival?: number;
 }
 
 type Random = () => number;
@@ -142,6 +144,8 @@ export function selectQuestions(
 		case "plan":
 		case "quick":
 		case "mock":
+		// 挑戦状の問題はリンクで決まっているので、ここで選ぶのは続けて解くときだけ
+		case "challenge":
 			return rotateGenres(pool, request.count, progress, random);
 	}
 }

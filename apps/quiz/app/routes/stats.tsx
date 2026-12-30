@@ -14,6 +14,7 @@ import {
 	ToggleGroup,
 	ToggleGroupItem,
 } from "takibi-design-system";
+import { ReportLink } from "~/components/report-link";
 import { percent, ShareBar } from "~/components/share-bar";
 import { EXAM_GENRES, type ExamGenreId, GENRES, genreById } from "~/lib/genres";
 import {
@@ -73,8 +74,13 @@ function MyStats() {
 			<dl className="grid grid-cols-3 gap-3">
 				<Tile label="正答率" value={percent(accuracy(total))} />
 				<Tile label="解いた回数" value={`${total.seen}`} />
-				<Tile label="学習した問題" value={`${total.covered}/${total.total}`} />
+				<Tile
+					label="学習した問題"
+					note={`/${total.total}`}
+					value={`${total.covered}`}
+				/>
 			</dl>
+			<ReportLink />
 
 			<Section
 				description="出題が多いのに間違えやすい分野を、上から並べています。"
@@ -283,11 +289,24 @@ function Section({
 	);
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+function Tile({
+	label,
+	value,
+	note,
+}: {
+	label: string;
+	value: string;
+	note?: string;
+}) {
 	return (
 		<div className="flex flex-col gap-1 rounded-lg border border-line-subtle bg-surface-raised p-3">
 			<dt className="text-fg-muted text-xs">{label}</dt>
-			<dd className="font-semibold text-fg-strong text-xl">{value}</dd>
+			<dd className="font-semibold text-fg-strong text-xl">
+				{value}
+				{note && (
+					<span className="font-normal text-fg-muted text-xs">{note}</span>
+				)}
+			</dd>
 		</div>
 	);
 }
