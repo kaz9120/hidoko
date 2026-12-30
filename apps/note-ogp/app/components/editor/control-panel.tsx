@@ -193,24 +193,22 @@ function IssueSection({
 	update: (patch: Partial<Fields>) => void;
 }) {
 	return (
-		<>
-			<div className="mb-1 grid grid-cols-2 gap-2.5">
-				<Field>
-					<FieldLabel className={MARK_LABEL}>号数</FieldLabel>
-					<Input
-						value={state.issue}
-						onChange={(e) => update({ issue: normalizeIssue(e.target.value) })}
-						placeholder="042"
-						inputMode="numeric"
-						className="font-mono"
-					/>
-				</Field>
-				<Field>
-					<FieldLabel className={MARK_LABEL}>日付</FieldLabel>
-					<DateField value={state.date} onChange={(date) => update({ date })} />
-				</Field>
-			</div>
-		</>
+		<div className="mb-1 grid grid-cols-2 gap-2.5">
+			<Field>
+				<FieldLabel className={MARK_LABEL}>号数</FieldLabel>
+				<Input
+					value={state.issue}
+					onChange={(e) => update({ issue: normalizeIssue(e.target.value) })}
+					placeholder="042"
+					inputMode="numeric"
+					className="font-mono"
+				/>
+			</Field>
+			<Field>
+				<FieldLabel className={MARK_LABEL}>日付</FieldLabel>
+				<DateField value={state.date} onChange={(date) => update({ date })} />
+			</Field>
+		</div>
 	);
 }
 

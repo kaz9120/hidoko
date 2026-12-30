@@ -1,0 +1,5 @@
+[install]
+# 公開直後に乗っ取りが見つかる版を避けるため、公開から 7 日たった版だけを入れる
+minimumReleaseAge = 604800
+# 作者自身のパッケージはすぐに使う
+minimumReleaseAgeExcludes = ["takibi-design-system"]
