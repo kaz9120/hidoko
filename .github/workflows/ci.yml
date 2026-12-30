@@ -148,22 +148,6 @@ jobs:
             exit 1
           fi
           jq -r '(.failedItems[]? | "changed: \(.)"), (.newItems[]? | "new: \(.)"), (.deletedItems[]? | "deleted: \(.)")' .reg/out.json
-          # 差分の出た画像だけを集める（期待、実際、差分の 3 枚ずつ）
-          jq -r '.failedItems[]?, .newItems[]?' .reg/out.json | while read -r item; do
-            for kind in expected actual diff; do
-              if [ -f ".reg/$kind/$item" ]; then
-                install -D ".reg/$kind/$item" ".reg/changed/$kind/$item"
-              fi
-            done
-          done
-      # R2 のレポートを開けない環境（AI の作業環境など）でも、画像を見られるようにする。
-      - name: Upload changed images
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: vrt-changed
-          path: .reg/changed
-          if-no-files-found: ignore
-          retention-days: 7
 
   merge:
     name: Auto merge
