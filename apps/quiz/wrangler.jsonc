@@ -3,16 +3,52 @@
 	// 前の名前のまま。変えると別の Worker になり、ドメインと Git 連携の付け替えが要る
 	"name": "hidoko-shinra",
 	"compatibility_date": "2026-05-06",
+	"main": "./workers/app.ts",
 	"routes": [
 		{ "pattern": "quiz.y-kaz.com", "custom_domain": true },
 		// 前の URL。app/lib/handover.ts のスクリプトが、成績を持たせて quiz へ移す
 		{ "pattern": "shinra.y-kaz.com", "custom_domain": true }
 	],
-	// PR のプレビューを作る wrangler preview は、空でもこの項目がないと失敗する
+	// PR のプレビューを作る wrangler preview は、空でもこの項目がないと失敗する。
+	// 下の binding は引き継がれないので、プレビューではログインできない（本番の成績にも触れない）
 	"previews": {},
 	"assets": {
 		"directory": "./build/client",
-		"not_found_handling": "404-page"
+		"binding": "ASSETS",
+		"not_found_handling": "404-page",
+		"run_worker_first": ["/api/*", "/auth/*", "/oauth/*"]
+	},
+	"durable_objects": {
+		"bindings": [
+			{ "name": "LOGIN_SESSION", "class_name": "LoginSession" },
+			{ "name": "STUDY_DATA", "class_name": "StudyData" }
+		]
+	},
+	// 保存先はデプロイのときに作られる。クラスの名前を変えたり消したりすると、中の成績も影響を受ける
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["LoginSession", "StudyData"] }
+	],
+	"services": [
+		{
+			"binding": "IDENTITY",
+			"service": "hidoko-id",
+			"entrypoint": "Identity"
+		},
+		{ "binding": "ID_SITE", "service": "hidoko-id" }
+	],
+	// 1 つの IP からの、ログインと同期
+	"ratelimits": [
+		{
+			"name": "RL_CLIENT",
+			"namespace_id": "913001",
+			"simple": { "limit": 200, "period": 60 }
+		}
+	],
+	// 本番の値。ローカルでは .dev.vars で上書きする（.dev.vars.example を見る）
+	"vars": {
+		"PUBLIC_ORIGIN": "https://quiz.y-kaz.com",
+		"ID_ORIGIN": "https://id.y-kaz.com",
+		"OAUTH_CLIENT_ID": ""
 	},
 	"observability": {
 		"enabled": true

@@ -18,6 +18,7 @@ import { EXAM_GENRE_IDS, EXAM_GENRES, genreById } from "~/lib/genres";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { pageMeta } from "~/lib/site";
 import { goalStore, progressStore, useHydrated, useNow } from "~/lib/store";
+import { commit } from "~/lib/sync";
 
 export const meta = () =>
 	pageMeta("目標", "目標の点と予想得点から、試験までの学習計画を立てます。");
@@ -43,7 +44,7 @@ export default function GoalPage() {
 	const gap = Math.max(0, Math.round(goal.target - prediction.total));
 	const entryDays = daysUntil(EXAM.entryDeadline, now);
 	const set = (next: Partial<Goal>) =>
-		goalStore.update((g) => ({ ...g, ...next }));
+		commit({ type: "goal", goal: { ...goalStore.get(), ...next } });
 
 	return (
 		<div className="flex flex-col gap-10">
@@ -157,7 +158,7 @@ export default function GoalPage() {
 
 /**
  * 「/goal#baseline=36,33,…」のリンクから、前回の成績を取り込む。
- * # より後ろはサーバーに送られないので、成績が端末の外に出ない。
+ * # より後ろはサーバーに送られないので、アクセスの記録に成績が残らない。
  * すでに成績があるときは、開いただけで書き換わらないように、取り込まない。
  */
 function useBaselineFromLink() {
@@ -175,7 +176,7 @@ function useBaselineFromLink() {
 				description: "変えるときは「前回の成績を直す」を開いてください",
 			});
 		} else {
-			goalStore.update((g) => ({ ...g, baseline }));
+			commit({ type: "goal", goal: { ...goalStore.get(), baseline } });
 			toast.add({ title: "前回の成績を取り込みました" });
 		}
 		navigate("/goal", { replace: true });
@@ -219,7 +220,11 @@ function BaselineForm({ goal }: { goal: Goal }) {
 						className="self-start"
 						disabled={!complete}
 						onClick={() => {
-							goalStore.update((g) => ({ ...g, baseline: complete }));
+							if (!complete) return;
+							commit({
+								type: "goal",
+								goal: { ...goalStore.get(), baseline: complete },
+							});
 							toast.add({ title: "前回の成績を保存しました" });
 						}}
 						variant="secondary"

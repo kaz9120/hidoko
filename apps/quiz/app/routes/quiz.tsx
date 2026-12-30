@@ -13,7 +13,6 @@ import { QuestionCard } from "~/components/question-card";
 import { QuizResult } from "~/components/quiz-result";
 import { WikiPanel } from "~/components/wiki-panel";
 import { SECONDS_PER_QUESTION } from "~/lib/exam";
-import { toggleBookmark } from "~/lib/progress";
 import { loadedQuestion, useQuestions } from "~/lib/questions";
 import { type QuizSession, revealsAtEnd } from "~/lib/quiz";
 import {
@@ -24,6 +23,7 @@ import {
 } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { progressStore, sessionStore, useHydrated } from "~/lib/store";
+import { commit } from "~/lib/sync";
 
 export const meta = () => [
 	...pageMeta("問題"),
@@ -158,7 +158,11 @@ function Playing({ session }: { session: QuizSession }) {
 					chosen={item.chosen}
 					onChoose={answerCurrent}
 					onToggleBookmark={() =>
-						progressStore.update((p) => toggleBookmark(p, question.id))
+						commit({
+							type: "bookmark",
+							questionId: question.id,
+							on: !progress.bookmarks.includes(question.id),
+						})
 					}
 					options={item.options}
 					question={question}

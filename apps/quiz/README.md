@@ -2,7 +2,33 @@
 
 知識検定の対策用の4択問題集。画面での名前は「教養クイズ」。本番は https://quiz.y-kaz.com/ 。
 
-成績は localStorage にだけ保存し、サーバーには送らない。
+ログインしなくてもすべて使え、成績は localStorage に保存する。ログインすると、成績をアカウントにも保存し、端末の間で同期する。
+
+## ログインと同期
+
+画面は静的な HTML のままで、`/api/*`、`/auth/*`、`/oauth/*` だけを Worker（[workers/app.ts](workers/app.ts)）が受ける。
+
+- ログインは [hidoko-id](../hidoko-id/README.md) への OAuth。トークンは Worker の中（`LoginSession`）に置き、ブラウザには `__Host-` 付きの cookie だけを渡す。
+- 成績は利用者ごとの Durable Object（`StudyData`）に置く。保存先はデプロイのときに作られるので、手作業は要らない。
+- 端末は成績そのものではなく、解答や目標の変更（[app/lib/changes.ts](app/lib/changes.ts)）を送る。端末とサーバーが同じ関数で変更を当てるので、2 台で別々に解いても、どちらの分も残る。成績を変えるときは、store を直接書かずに `commit()` を使う。
+- 変更には id があり、2 度届いても 1 度だけ当てる。通信が切れている間の変更は端末に残し、つながったときに送る。
+- ログアウトすると、端末の成績を消す。送れていない変更があるときは、ログアウトさせない。
+- アカウントが削除されたかを週に 1 回確かめ、削除されていれば成績を消す。
+
+### 手元で動かす
+
+`bun --filter quiz dev` は画面だけを動かす。ログインまで試すときは、hidoko-id を README のとおりに準備してから、2 つの Worker を動かす。
+
+```sh
+cp apps/quiz/.dev.vars.example apps/quiz/.dev.vars
+cd apps/hidoko-id && bun run build
+bunx wrangler kv key put --local --binding OAUTH_KV "client:quiz-dev" \
+  '{"clientId":"quiz-dev","clientName":"教養クイズ","redirectUris":["http://localhost:8788/auth/callback"],"tokenEndpointAuthMethod":"none","grantTypes":["authorization_code","refresh_token"],"responseTypes":["code"]}'
+bun run dev:worker                # http://localhost:8787
+bun --filter quiz dev:worker      # 別の端末で。http://localhost:8788
+```
+
+本番と違い、同意画面が出る。
 
 ## 前の URL からの移行
 
@@ -14,7 +40,7 @@
 
 ```sh
 bun --filter quiz dev                # ローカル開発サーバ
-bun --filter quiz test               # 出題、復習、予想得点のテスト
+bun --filter quiz test               # 出題、復習、予想得点、ログインと同期のテスト
 bun --filter quiz verify:questions   # 問題データを Wikipedia と照合する
 bun --filter quiz deploy             # Cloudflare Workers にデプロイ
 ```

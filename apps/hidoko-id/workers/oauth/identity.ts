@@ -57,4 +57,12 @@ export class Identity extends WorkerEntrypoint<Env> {
 	validateToken(resource: string, token: string) {
 		return validateAccessToken(this.env, resource, token);
 	}
+
+	/** アプリが、削除されたアカウントのデータを片づけるときに確かめる。 */
+	async userExists(userId: string): Promise<boolean> {
+		const row = await this.env.DB.prepare("SELECT 1 FROM users WHERE id = ?")
+			.bind(userId)
+			.first();
+		return row !== null;
+	}
 }
