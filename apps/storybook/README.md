@@ -4,7 +4,7 @@ hidoko モノレポの各 app (`snapcrop` / `homepage` / `note-ogp` / `shinra`) 
 
 部品そのもの（Button や Dialog など）は Takibi Design System の側で確認する（https://design-system.y-kaz.com ）。
 
-Cloudflare Workers Builds で PR ごとに preview URL が自動コメントされるので、デザイン確認・レビューはその URL を共有して行う。
+Cloudflare Workers Builds が PR ごとに preview URL を自動でコメントする。
 
 ## コマンド
 
@@ -16,16 +16,17 @@ bun --filter hidoko-storybook build            # storybook-static/ に静的書�
 bun --filter hidoko-storybook test-storybook   # Playwright で全 story の screenshot を撮る (VRT 用)
 ```
 
-`dev` を立てた状態で別ターミナルから `test-storybook` を呼ぶ。
+`dev` を立てた状態で別ターミナルから `test-storybook` を呼ぶ。初回は `apps/storybook` で `bun x playwright install chromium` を実行しておく。
 
-## 開発フロー
+## VRT
 
-> 「コンポーネントは story を先に書く」のがこのリポジトリのルール。
+`test-storybook` は、全 story を 1280x800 で開いて `__screenshots__/<storyId>.png` に撮る。描画に失敗した story があれば落ちる。CI の `vrt` ジョブがこれを PR と main で実行し、[reg-suit](https://github.com/reg-viz/reg-suit) が R2 にある main の画像と比べて、差分を PR にコメントする。
 
-1. `apps/*/app/components` の組み合わせ UI を新規追加するときは、まず隣接する `*.stories.tsx` を書く。
-2. Storybook 上でインタラクション・variants・edge case を一通り確認してから、ページ実装や API 結合に進む。
-3. PR を出すと CI の `vrt` ジョブが reg-suit で差分検出し、差分があれば PR コメントで通知される (差分の採否は人間)。
-4. Cloudflare Workers Builds が preview URL を自動コメントするので、レビュアはその URL で実物を触る。
+差分があってもジョブは落ちない。意図した差分かどうかは、PR を出した側が Draft を外す前に確かめる。変わった story の名前は、ジョブのログの「List changed stories」に出る。レポートを開けない環境では、上のコマンドで Storybook を配信し、変えた story を撮って見る。
+
+アプリの組み合わせ UI を足すときは story も足す。状態の違い（空、長文、エラーなど）も story にしておくと、VRT で守られる。
+
+手元で R2 と比べるときだけ、[.env.example](../../.env.example) に沿って `.env.local` を作り、リポジトリルートで `set -a; source .env.local; set +a; bun run vrt:run` を実行する。
 
 ## stories の置き場所
 
