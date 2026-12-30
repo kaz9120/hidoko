@@ -1,5 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
+	// 前の名前のまま。変えると別の Worker になり、ドメインと Git 連携の付け替えが要る
 	"name": "hidoko-shinra",
 	"compatibility_date": "2026-05-06",
 	"routes": [

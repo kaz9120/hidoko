@@ -6,7 +6,7 @@
  * - 画像のある問題は、画像のファイルと、作者とライセンスの表示がそろっていること
  * - 出典と関連の記事が Wikipedia 日本語版にあり、出典の本文に根拠の語句があること
  *
- * 使い方: bun --filter shinra verify:questions
+ * 使い方: bun --filter quiz verify:questions
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
