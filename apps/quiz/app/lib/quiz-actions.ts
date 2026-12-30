@@ -11,6 +11,7 @@ import {
 	createSession,
 	type QuizRequest,
 	revealsAtEnd,
+	type SessionStart,
 	selectQuestions,
 } from "./quiz";
 import { goalStore, progressStore, sessionStore } from "./store";
@@ -27,6 +28,16 @@ const select = (request: QuizRequest, now: number) =>
 			)
 		: selectQuestions(request, QUESTION_INDEX, progressStore.get(), now);
 
+const startOf = (now: number): SessionStart => {
+	const { days, records } = progressStore.get();
+	const day = dayKey(now);
+	return {
+		day,
+		seen: days?.[day]?.seen ?? 0,
+		covered: Object.keys(records).length,
+	};
+};
+
 /**
  * 出題を作って始める。ids を渡すと、その問題だけで始める（間違えた問題の解き直しなど）。
  * 読み込みの間に画面を離れたら、再開した問題を上書きしないように、何も変えずに終える。
@@ -42,7 +53,11 @@ async function startQuiz(
 	);
 	if (!isActive()) return "cancelled";
 	if (questions.length === 0) return "empty";
-	sessionStore.set(createSession(request, questions, Date.now()));
+	const startedAt = Date.now();
+	sessionStore.set({
+		...createSession(request, questions, startedAt),
+		before: startOf(startedAt),
+	});
 	return "started";
 }
 

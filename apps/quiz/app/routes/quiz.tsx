@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, ArrowRightIcon, XIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, FlameIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -11,8 +11,10 @@ import {
 import { LoadState } from "~/components/load-state";
 import { QuestionCard } from "~/components/question-card";
 import { QuizResult } from "~/components/quiz-result";
+import { Sparks } from "~/components/sparks";
 import { WikiPanel } from "~/components/wiki-panel";
 import { SECONDS_PER_QUESTION } from "~/lib/exam";
+import { correctRun, isRunMilestone } from "~/lib/highlights";
 import { MODE_LABELS } from "~/lib/progress";
 import { loadedQuestion } from "~/lib/questions";
 import { type QuizSession, revealsAtEnd } from "~/lib/quiz";
@@ -115,6 +117,15 @@ function Playing({ session }: { session: QuizSession }) {
 	}
 
 	const isCorrect = item.chosen === question.answer;
+	const run = correctRun(
+		items
+			.slice(0, index + 1)
+			.map((i) =>
+				i.chosen === undefined
+					? undefined
+					: i.chosen === loadedQuestion(i.questionId)?.answer,
+			),
+	);
 
 	return (
 		<div className="flex min-h-dvh flex-col bg-surface text-fg">
@@ -173,6 +184,16 @@ function Playing({ session }: { session: QuizSession }) {
 							>
 								{isCorrect ? "正解です" : `正解は「${question.answer}」です`}
 							</p>
+							{isCorrect && isRunMilestone(run) && (
+								<p className="motion-flare relative flex w-fit items-center gap-1.5 rounded-md bg-surface-raised px-3 py-1.5 font-semibold text-fg-strong text-sm">
+									<Sparks />
+									<FlameIcon
+										aria-hidden="true"
+										className="size-4 text-chart-1"
+									/>
+									{run}問続けて正解
+								</p>
+							)}
 							<p className="text-base text-fg">{question.explanation}</p>
 						</div>
 					)}

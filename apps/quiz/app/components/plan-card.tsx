@@ -5,10 +5,13 @@ import { dayKey, daysUntil } from "~/lib/exam";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import type { QuizRequest } from "~/lib/quiz";
 import { goalStore, progressStore, useHydrated, useNow } from "~/lib/store";
+import { StreakWeek } from "./streak-week";
 
 const SESSION = 20;
+/** 時間のない日でも続けられるように、短く終わる数 */
+const SHORT_SESSION = 5;
 
-/** 試験までの日数、予想得点、今日の進み具合と、今日の学習を始めるボタン */
+/** 続けた日数、試験までの日数、予想得点、今日の進み具合と、今日の学習を始めるボタン */
 export function PlanCard({
 	onStart,
 	pending,
@@ -30,7 +33,11 @@ export function PlanCard({
 			aria-label="今日の学習"
 			className="flex flex-col gap-4 rounded-lg border border-line-subtle bg-surface-raised p-5 shadow-card"
 		>
-			<div className="flex items-end justify-between gap-4">
+			<StreakWeek
+				days={progress.days}
+				today={hydrated ? dayKey(now) : undefined}
+			/>
+			<div className="flex items-end justify-between gap-4 border-line-subtle border-t pt-4">
 				<div>
 					<p className="text-fg-muted text-sm">
 						{!hydrated || days > 0
@@ -55,16 +62,34 @@ export function PlanCard({
 				</div>
 			</div>
 			<Progress
-				label={`今日 ${today}/${goal.daily}問`}
+				label={
+					today >= goal.daily
+						? `今日の目標を達成（${today}問）`
+						: `今日 ${today}/${goal.daily}問`
+				}
 				value={Math.min(100, (today / goal.daily) * 100)}
 			/>
-			<Button
-				disabled={pending}
-				onClick={() => onStart({ mode: "plan", count: SESSION })}
-				size="lg"
-			>
-				今日の学習を{SESSION}問解く
-			</Button>
+			<div className="flex flex-col gap-2">
+				<Button
+					disabled={pending}
+					onClick={() => onStart({ mode: "plan", count: SESSION })}
+					size="lg"
+				>
+					{today >= goal.daily
+						? `もう${SESSION}問解く`
+						: `今日の学習を${SESSION}問解く`}
+				</Button>
+				{today === 0 && (
+					<Button
+						disabled={pending}
+						onClick={() => onStart({ mode: "plan", count: SHORT_SESSION })}
+						size="lg"
+						variant="ghost"
+					>
+						{SHORT_SESSION}問だけ解く
+					</Button>
+				)}
+			</div>
 			<Link
 				className="self-center text-sm"
 				render={<RouterLink to="/goal" />}
