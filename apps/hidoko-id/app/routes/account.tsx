@@ -87,7 +87,7 @@ export default function AccountLayout() {
 
 	return (
 		<main className="min-h-dvh bg-surface text-fg">
-			<header className="border-b border-line px-8 py-5">
+			<header className="border-b border-line px-5 py-5 md:px-8">
 				<div className="mx-auto flex max-w-[1080px] items-center justify-between">
 					<Link to="/account" className="flex items-center gap-3">
 						<LogoMark size={26} title="アカウント" />
@@ -96,7 +96,7 @@ export default function AccountLayout() {
 						</span>
 					</Link>
 					<div className="flex items-center gap-4 text-[13px]">
-						<span className="font-mono text-[12px] text-fg-subtle">
+						<span className="font-mono text-[12px] text-fg-subtle max-md:hidden">
 							{user.email}
 						</span>
 						<AuthButton
@@ -113,7 +113,7 @@ export default function AccountLayout() {
 			</header>
 
 			{emailChangeBanner ? (
-				<div className="mx-auto max-w-[1080px] px-8 pt-6">
+				<div className="mx-auto max-w-[1080px] px-5 pt-6 md:px-8">
 					<div
 						className={`rounded-md border px-3.5 py-2.5 text-[13px] ${
 							emailChangeBanner.tone === "moss"
@@ -126,9 +126,9 @@ export default function AccountLayout() {
 				</div>
 			) : null}
 
-			<div className="mx-auto grid max-w-[1080px] grid-cols-[220px_1fr] gap-10 px-8 py-10">
-				<aside className="border-r border-line-subtle pr-6">
-					<Mark className="mb-3 px-3 text-[10px]">設定</Mark>
+			<div className="mx-auto grid max-w-[1080px] gap-7 px-5 py-6 md:grid-cols-[220px_1fr] md:gap-10 md:px-8 md:py-10">
+				<aside className="min-w-0 border-line-subtle max-md:border-b max-md:pb-3 md:border-r md:pr-6">
+					<Mark className="mb-3 px-3 text-[10px] max-md:hidden">設定</Mark>
 					<AccountNav />
 				</aside>
 				<section className="min-w-0">
