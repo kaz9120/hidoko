@@ -9,6 +9,8 @@ on:
     branches:
       - main
 
+# 各ジョブはふだん 2 分ほどで終わる。止まったまま既定の 6 時間を待たないよう、
+# timeout-minutes で打ち切る。
 permissions:
   contents: read
   pull-requests: read
@@ -24,6 +26,7 @@ jobs:
   lint:
     name: Lint (Biome)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       title: ${{ steps.title.outputs.title }}
     steps:
@@ -58,6 +61,7 @@ jobs:
   typecheck:
     name: Type check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -71,6 +75,7 @@ jobs:
   build:
     name: Test and build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -87,6 +92,7 @@ jobs:
     name: VRT (reg-suit)
     # Playwright 1.59 は ubuntu-latest（26.04）に対応していないので、24.04 に固定する
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -153,6 +159,7 @@ jobs:
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       # GITHUB_TOKEN でマージすると main への push で CI と release-please が
       # 起動しないため、release-please と同じ PAT を使う。
@@ -172,5 +179,8 @@ jobs:
             exit 0
           fi
           # 検査したコミットから進んでいたらマージしない（新しい実行に任せる）
-          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash \
-            --subject "$TITLE (#$PR)" --match-head-commit "$HEAD_SHA"
+          # gh pr merge は GraphQL を使い、release-please などと回数制限を分け合う。
+          # 上限に達していてもマージできるように、REST で呼ぶ。
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" \
+            -f merge_method=squash -f sha="$HEAD_SHA" \
+            -f commit_title="$TITLE (#$PR)" --jq .message
