@@ -7,8 +7,6 @@
 		"packages/*"
 	],
 	"scripts": {
-		"format": "biome format --write .",
-		"lint": "biome lint .",
 		"check": "biome check --write .",
 		"check:ci": "biome check .",
 		"typecheck": "bun run --filter '*' typecheck && tsc -p scripts",

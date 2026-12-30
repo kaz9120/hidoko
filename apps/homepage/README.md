@@ -39,7 +39,7 @@ Notes (書いたもの) / Decks (登壇資料) / Media (出ているもの) は�
 - **エージェントが補完する**
   - title / date / platform — URL から取得
   - data ファイルへの追加 (`apps/homepage/app/data/*.ts`)
-  - コミット・push・PR 起票
+  - PR の作成からマージ、本番の確認まで
 
 受け渡しフォーマット例 (チャットに投げてもらえれば 1 メッセージから 1 PR を起こす):
 
