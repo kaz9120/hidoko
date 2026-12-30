@@ -1,5 +1,12 @@
 # hidoko-id
 
+## [0.12.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.11.0...hidoko-id-v0.12.0) (2026-12-30)
+
+
+### Features
+
+* **hidoko-id:** サインインの乗っ取り経路を塞ぎ、回数制限と自動テストを加える ([#393](https://github.com/kaz9120/hidoko/issues/393)) ([9f3db16](https://github.com/kaz9120/hidoko/commit/9f3db1643183c0246dea022c420774c99badce3c))
+
 ## [0.11.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.10.0...hidoko-id-v0.11.0) (2026-11-16)
 
 
