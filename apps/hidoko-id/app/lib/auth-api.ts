@@ -83,6 +83,19 @@ export function signin(req: SigninRequest): Promise<SigninResponse> {
 	return postJson<SigninResponse>("/api/signin", req);
 }
 
+export function verifyConfirm(req: {
+	token: string;
+	password: string;
+}): Promise<{ ok: true; email: string }> {
+	return postJson("/api/verify/confirm", req);
+}
+
+export function resendVerification(req: {
+	email: string;
+}): Promise<SignupResponse> {
+	return postJson("/api/verify/resend", req);
+}
+
 export interface ResetRequestBody {
 	email: string;
 }

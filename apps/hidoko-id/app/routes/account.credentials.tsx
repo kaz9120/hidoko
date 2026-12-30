@@ -10,7 +10,11 @@ import { AuthButton } from "~/components/auth-button";
 import { AuthField, AuthInput } from "~/components/auth-input";
 import { Mark } from "~/components/mark";
 import { PasswordStrength } from "~/components/password-strength";
-import { changePassword, requestEmailChange } from "~/lib/account-api";
+import {
+	changePassword,
+	redirectForReauth,
+	requestEmailChange,
+} from "~/lib/account-api";
 import { ApiError } from "~/lib/auth-api";
 import { checkPassword, passwordHint } from "~/lib/password";
 import { scorePassword } from "~/lib/strength";
@@ -61,6 +65,7 @@ export default function AccountCredentialsRoute() {
 			setNewPassword("");
 			setConfirmPassword("");
 		} catch (err) {
+			if (redirectForReauth(err, "/account/credentials")) return;
 			const msg =
 				err instanceof ApiError ? err.message : "パスワードを変更できなかった";
 			setPwError(msg);
@@ -86,6 +91,7 @@ export default function AccountCredentialsRoute() {
 			setDevVerifyUrl(res.devVerifyUrl ?? null);
 			setNewEmail("");
 		} catch (err) {
+			if (redirectForReauth(err, "/account/credentials")) return;
 			const msg =
 				err instanceof ApiError ? err.message : "メールを送れなかった";
 			setEmailError(msg);

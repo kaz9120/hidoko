@@ -28,6 +28,19 @@ export interface SessionsResponse {
 	sessions: SessionSummary[];
 }
 
+/**
+ * サインインし直しが要るエラーなら、サインイン画面へ送って true を返す。済んだら
+ * `returnTo` に戻ってくる。
+ */
+export function redirectForReauth(err: unknown, returnTo: string): boolean {
+	if (!(err instanceof ApiError) || err.code !== "reauth_required") {
+		return false;
+	}
+	const params = new URLSearchParams({ return_to: returnTo, reauth: "1" });
+	window.location.href = `/signin?${params}`;
+	return true;
+}
+
 async function readJsonOk<T>(res: Response): Promise<T> {
 	const text = await res.text();
 	let parsed: unknown = null;

@@ -1,18 +1,24 @@
+import { audit } from "../audit";
 import { sendPasswordResetEmail } from "../email";
-import { hashPassword } from "../password";
-import { newId, now, randomToken, sha256Hex } from "../tokens";
+import { hashPassword, isAcceptablePassword } from "../password";
+import { allowClient, allowMail, tooManyRequests } from "../rate-limit";
+import { now, randomToken, sha256Hex } from "../tokens";
 import type { Env } from "../types";
-import { jsonError, jsonOk, readJson } from "./helpers";
+import {
+	baseUrlOf,
+	inBackground,
+	jsonError,
+	jsonOk,
+	parseEmail,
+	readJson,
+	str,
+} from "./helpers";
 
-const RESET_TTL_MS = 24 * 60 * 60 * 1000;
-
-interface RequestBody {
-	email?: string;
-}
+const RESET_TTL_MS = 60 * 60 * 1000;
 
 interface ConfirmBody {
-	token?: string;
-	password?: string;
+	token: string;
+	password: string;
 }
 
 /**
@@ -23,67 +29,48 @@ interface ConfirmBody {
 export async function handleResetRequest(
 	request: Request,
 	env: Env,
+	ctx: ExecutionContext,
 ): Promise<Response> {
-	if (request.method !== "POST") {
-		return jsonError(405, "method not allowed");
-	}
-
-	const body = await readJson<RequestBody>(request);
-	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
-
-	const email = (body.email ?? "").trim().toLowerCase();
-	if (!isEmailLike(email)) {
+	const body = await readJson<{ email: string }>(request);
+	const email = parseEmail(body?.email);
+	if (!email) {
 		return jsonError(400, "メールアドレスの形式が正しくない", "invalid_email");
 	}
+	if (!(await allowClient(env, request))) return tooManyRequests();
 
-	const user = await env.DB.prepare("SELECT id FROM users WHERE email = ?")
-		.bind(email)
-		.first<{ id: string }>();
+	// アカウントの有無で応答時間が変わらないよう、探すところから裏で行う。
+	const baseUrl = baseUrlOf(env, request);
+	const devResetUrl = await inBackground(
+		env,
+		ctx,
+		"password reset",
+		async () => {
+			if (!(await allowMail(env, email))) return undefined;
+			const user = await env.DB.prepare("SELECT id FROM users WHERE email = ?")
+				.bind(email)
+				.first<{ id: string }>();
+			if (!user) return undefined;
 
-	// dev fallback 用に reset URL も準備するが、enumeration 防止のため
-	// ユーザー不在時はサーバー側で送信しない（クライアントには成功を返す）。
-	const t = now();
-	let devResetUrl: string | undefined;
-
-	if (user) {
-		const token = randomToken();
-		const tokenHash = await sha256Hex(token);
-
-		// 既存の未使用トークンの破棄と新規発行を 1 トランザクションで。partial unique
-		// index（uq_password_reset_tokens_user_active）が belt-and-suspenders として、
-		// 同時実行で 2 本走った場合の二重 INSERT も DB レベルで弾く。
-		await env.DB.batch([
-			env.DB.prepare(
-				"DELETE FROM password_reset_tokens WHERE user_id = ? AND used_at IS NULL",
-			).bind(user.id),
-			env.DB.prepare(
-				"INSERT INTO password_reset_tokens (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-			).bind(tokenHash, user.id, t, t + RESET_TTL_MS),
-		]);
-
-		const baseUrl = env.PUBLIC_BASE_URL || new URL(request.url).origin;
-		const resetUrl = `${baseUrl}/reset/new?token=${encodeURIComponent(token)}`;
-
-		// メール送信失敗はログだけ残してクライアントには成功を返す。enumeration 防止の
-		// 要件上、ユーザー存在時と非存在時で外向きの挙動を揃える。
-		try {
-			const sendResult = await sendPasswordResetEmail(env, {
+			const token = randomToken();
+			const t = now();
+			// 有効なリンクは常に最新の 1 本だけにする。
+			await env.DB.batch([
+				env.DB.prepare(
+					"DELETE FROM password_reset_tokens WHERE user_id = ? AND used_at IS NULL",
+				).bind(user.id),
+				env.DB.prepare(
+					"INSERT INTO password_reset_tokens (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+				).bind(await sha256Hex(token), user.id, t, t + RESET_TTL_MS),
+			]);
+			const sent = await sendPasswordResetEmail(env, {
 				to: email,
-				resetUrl,
+				resetUrl: `${baseUrl}/reset/new?token=${encodeURIComponent(token)}`,
 			});
-			devResetUrl = sendResult.devUrl;
-		} catch (err) {
-			console.error("[hidoko-id] password reset email send failed", err);
-		}
-	} else {
-		// ユーザー不在時もダミー sha256 を 1 回走らせて応答時間を揃える。
-		await sha256Hex(`reset:${email}:${newId()}`);
-	}
+			return sent.devUrl;
+		},
+	);
 
-	return jsonOk({
-		email,
-		...(devResetUrl ? { devResetUrl } : {}),
-	});
+	return jsonOk({ email, ...(devResetUrl ? { devResetUrl } : {}) });
 }
 
 /**
@@ -95,25 +82,23 @@ export async function handleResetConfirm(
 	request: Request,
 	env: Env,
 ): Promise<Response> {
-	if (request.method !== "POST") {
-		return jsonError(405, "method not allowed");
-	}
-
 	const body = await readJson<ConfirmBody>(request);
 	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
 
-	const token = body.token ?? "";
-	const password = body.password ?? "";
+	const token = str(body.token);
+	const password = str(body.password);
 	if (!token) {
 		return jsonError(400, "再設定トークンが必要", "missing_token");
 	}
-	if (!validatePassword(password)) {
+	if (!isAcceptablePassword(password)) {
 		return jsonError(
 			400,
 			"パスワードは英数字を含む 12 文字以上が必要",
 			"invalid_password",
 		);
 	}
+
+	if (!(await allowClient(env, request))) return tooManyRequests();
 
 	const tokenHash = await sha256Hex(token);
 	// 新パスワードのハッシュ化はトークン消費の前に走らせる。CPU 時間は scrypt が
@@ -139,26 +124,17 @@ export async function handleResetConfirm(
 	}
 
 	// 確保したトークンの user に対してパスワード更新と既存セッションの全削除。
-	// 他端末からは強制サインアウトされる（design の Done 条件）。
+	// リンクは本人の受信箱にしか届かないので、メールの確認も済んだことにする。
 	await env.DB.batch([
 		env.DB.prepare(
-			"UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?",
+			"UPDATE users SET password_hash = ?, email_verified = 1, updated_at = ? WHERE id = ?",
 		).bind(passwordHash, t, claimed.user_id),
 		env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(
 			claimed.user_id,
 		),
 	]);
 
+	audit("password_reset", { userId: claimed.user_id });
+
 	return jsonOk({});
-}
-
-function isEmailLike(email: string): boolean {
-	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function validatePassword(password: string): boolean {
-	if (password.length < 12) return false;
-	if (!/[A-Za-z]/.test(password)) return false;
-	if (!/\d/.test(password)) return false;
-	return true;
 }

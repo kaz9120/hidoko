@@ -15,6 +15,9 @@ const MESSAGES: Record<string, string> = {
 	nonce_mismatch: "サインイン情報が一致しなかった。最初からやり直す",
 	email_not_verified:
 		"Google でメールアドレスの確認が済んでいない。Google で確認してから戻る",
+	link_requires_password:
+		"このメールのアカウントはすでにある。メールとパスワードでサインインする",
+	rate_limited: "試行回数が多すぎる。1 分ほど待ってやり直す",
 	oauth_access_denied: "Google でのサインインがキャンセルされた",
 };
 

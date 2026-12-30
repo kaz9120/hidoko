@@ -6,19 +6,20 @@
 // signin で PBKDF2 ユーザーが認証成功したら、呼び出し側が `needsRehash` を見て
 // scrypt に rehash して上書きする（透過マイグレーション）。
 //
-// scrypt パラメータ: N = 2^15, r = 8, p = 1, dkLen = 32。
-// メモリは約 32 MB（≒ 128 * r * N バイト）で、Workers の 128 MB メモリ制限に余裕
-// あり。OWASP 最小推奨（N >= 2^15）も満たす。
+// scrypt パラメータ: N = 2^15, r = 8, p = 3, dkLen = 32。
+// OWASP の推奨の組み合わせの 1 つで、メモリは約 32 MB（128 * r * N バイト）に収まる。
+// Workers の 128 MB の制限に余裕を残すため、N を上げる代わりに p で計算量を確保する。
+// 実装は node:crypto（nodejs_compat）のネイティブ版を使う。
 //
 // 保存形式:
 //   scrypt$<N>$<r>$<p>$<base64url salt>$<base64url hash>
 //   pbkdf2$<iterations>$<base64url salt>$<base64url hash>   （旧形式・読み取り専用）
 
-import { scrypt } from "@noble/hashes/scrypt.js";
+import { scrypt } from "node:crypto";
 
 const SCRYPT_N = 2 ** 15;
 const SCRYPT_R = 8;
-const SCRYPT_P = 1;
+const SCRYPT_P = 3;
 const SCRYPT_DK_LEN = 32;
 const SALT_BYTES = 16;
 const PBKDF2_KEY_BITS = 256;
@@ -84,13 +85,27 @@ function scryptDeriveBits(
 	N: number,
 	r: number,
 	p: number,
-): Uint8Array {
-	return scrypt(password, salt, { N, r, p, dkLen: SCRYPT_DK_LEN });
+): Promise<Uint8Array> {
+	return new Promise((resolve, reject) => {
+		scrypt(
+			password,
+			salt,
+			SCRYPT_DK_LEN,
+			{ N, r, p, maxmem: 256 * N * r },
+			(err, key) => (err ? reject(err) : resolve(new Uint8Array(key))),
+		);
+	});
 }
 
 export async function hashPassword(password: string): Promise<string> {
 	const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
-	const hash = scryptDeriveBits(password, salt, SCRYPT_N, SCRYPT_R, SCRYPT_P);
+	const hash = await scryptDeriveBits(
+		password,
+		salt,
+		SCRYPT_N,
+		SCRYPT_R,
+		SCRYPT_P,
+	);
 	return `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${toBase64Url(salt)}$${toBase64Url(hash)}`;
 }
 
@@ -114,7 +129,7 @@ export async function verifyPassword(
 		if (r < 1 || p < 1) return false;
 		const salt = fromBase64Url(parts[4] ?? "");
 		const expected = fromBase64Url(parts[5] ?? "");
-		const actual = scryptDeriveBits(password, salt, N, r, p);
+		const actual = await scryptDeriveBits(password, salt, N, r, p);
 		return constantTimeEqual(expected, actual);
 	}
 
@@ -155,3 +170,21 @@ export function needsRehash(stored: string): boolean {
  * 応答時間が揃う。
  */
 export const DUMMY_PASSWORD_HASH = `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$AAAA$AAAA`;
+
+/**
+ * パスワードを持たない（Google だけで作られた）ユーザーの印。verifyPassword は
+ * この prefix を未知の方式として false を返すので、パスワードではサインインできない。
+ */
+export const EXTERNAL_ONLY_PASSWORD_HASH = "external$google";
+
+const MAX_PASSWORD_LENGTH = 200;
+
+/** 12〜200 文字で、英字と数字を 1 つ以上含むか。クライアント側は `app/lib/password.ts`。 */
+export function isAcceptablePassword(password: string): boolean {
+	return (
+		password.length >= 12 &&
+		password.length <= MAX_PASSWORD_LENGTH &&
+		/[A-Za-z]/.test(password) &&
+		/\d/.test(password)
+	);
+}

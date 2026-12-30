@@ -1,36 +1,37 @@
+import { audit } from "../audit";
 import {
 	DUMMY_PASSWORD_HASH,
 	hashPassword,
 	needsRehash,
 	verifyPassword,
 } from "../password";
-import { isAllowedReturnTo } from "../return-to";
+import { allowAccount, allowClient, tooManyRequests } from "../rate-limit";
+import { resolveRedirect } from "../return-to";
 import { createSession } from "../session";
 import { now } from "../tokens";
 import type { Env } from "../types";
-import { jsonError, jsonOk, readJson } from "./helpers";
+import { jsonError, jsonOk, readJson, str } from "./helpers";
 
 interface SigninBody {
-	email?: string;
-	password?: string;
-	returnTo?: string;
+	email: string;
+	password: string;
+	returnTo: string;
 }
 
 export async function handleSignin(
 	request: Request,
 	env: Env,
 ): Promise<Response> {
-	if (request.method !== "POST") {
-		return jsonError(405, "method not allowed");
-	}
-
 	const body = await readJson<SigninBody>(request);
 	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
 
-	const email = (body.email ?? "").trim().toLowerCase();
-	const password = body.password ?? "";
+	const email = str(body.email).trim().toLowerCase();
+	const password = str(body.password);
 	if (!email || !password) {
 		return jsonError(400, "メールとパスワードが必要", "missing_fields");
+	}
+	if (!(await allowClient(env, request)) || !(await allowAccount(env, email))) {
+		return tooManyRequests();
 	}
 
 	const user = await env.DB.prepare(
@@ -48,6 +49,7 @@ export async function handleSignin(
 	if (!user) {
 		// タイミング攻撃緩和：ハッシュ計算を 1 回走らせて応答時間を揃える。
 		await verifyPassword(password, DUMMY_PASSWORD_HASH);
+		audit("signin_failed", { reason: "unknown_user" });
 		return jsonError(
 			401,
 			"メールまたはパスワードが違う",
@@ -57,6 +59,7 @@ export async function handleSignin(
 
 	const ok = await verifyPassword(password, user.password_hash);
 	if (!ok) {
+		audit("signin_failed", { reason: "wrong_password", userId: user.id });
 		return jsonError(
 			401,
 			"メールまたはパスワードが違う",
@@ -92,13 +95,10 @@ export async function handleSignin(
 
 	const { cookie } = await createSession(env, user.id, request);
 
-	// return_to の検証：allowlist 外なら /oauth/return を経由しない
-	const requestedReturnTo = body.returnTo ?? null;
-	let redirectTo = "/";
-	if (requestedReturnTo && isAllowedReturnTo(env, requestedReturnTo)) {
-		const next = new URLSearchParams({ next: requestedReturnTo });
-		redirectTo = `/oauth/return?${next.toString()}`;
-	}
+	audit("signin_succeeded", { userId: user.id, method: "password" });
 
-	return jsonOk({ redirectTo }, { headers: { "Set-Cookie": cookie } });
+	return jsonOk(
+		{ redirectTo: resolveRedirect(env, body.returnTo) },
+		{ headers: { "Set-Cookie": cookie } },
+	);
 }

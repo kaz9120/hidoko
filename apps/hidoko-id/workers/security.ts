@@ -1,0 +1,75 @@
+// 全リクエストに共通の防御。CSRF の検査と、レスポンスのセキュリティヘッダ。
+
+import type { Env } from "./types";
+
+/**
+ * 状態を変えるリクエストが、このサイト自身の画面から送られたものかを確かめる。
+ * y-kaz.com の他のサブドメインは same-site なので SameSite cookie では防げない。
+ * 同一オリジンだけを通す。
+ */
+export function isSameOriginRequest(request: Request, env: Env): boolean {
+	// ブラウザが付けるヘッダで、ページの JavaScript からは変えられない。
+	const site = request.headers.get("sec-fetch-site");
+	if (site) return site === "same-origin";
+	const origin = request.headers.get("origin");
+	if (!origin) return false;
+	const own = new URL(env.PUBLIC_BASE_URL || request.url).origin;
+	return origin === own;
+}
+
+function contentSecurityPolicy(nonce: string): string {
+	return [
+		"default-src 'self'",
+		`script-src 'self' 'nonce-${nonce}'`,
+		// React の style 属性と Toaster が差し込む <style> のために必要。
+		"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+		"font-src 'self' https://fonts.gstatic.com",
+		// アバターは利用者が指定した https の URL を表示する。
+		"img-src 'self' data: https:",
+		"connect-src 'self'",
+		"object-src 'none'",
+		"base-uri 'none'",
+		"form-action 'self'",
+		"frame-ancestors 'none'",
+	].join("; ");
+}
+
+/** セキュリティヘッダを付ける。HTML には nonce 付きの CSP も付ける。 */
+export function secureResponse(request: Request, res: Response): Response {
+	const headers = new Headers(res.headers);
+	headers.set("X-Content-Type-Options", "nosniff");
+	headers.set("X-Frame-Options", "DENY");
+	// メール内リンクのトークンが URL に載るので、外部には Referer を送らない。
+	headers.set("Referrer-Policy", "same-origin");
+	headers.set("Cross-Origin-Opener-Policy", "same-origin");
+	headers.set("Cross-Origin-Resource-Policy", "same-origin");
+	headers.set(
+		"Permissions-Policy",
+		"camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+	);
+	if (new URL(request.url).protocol === "https:") {
+		headers.set("Strict-Transport-Security", "max-age=31536000");
+	}
+
+	const type = headers.get("content-type") ?? "";
+	const isHtml = type.startsWith("text/html");
+	const isStaticAsset = new URL(request.url).pathname.startsWith("/assets/");
+	if (isHtml || !isStaticAsset) headers.set("Cache-Control", "no-store");
+
+	const init = { status: res.status, statusText: res.statusText, headers };
+	if (!isHtml) return new Response(res.body, init);
+
+	const nonce = btoa(
+		String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))),
+	);
+	headers.set("Content-Security-Policy", contentSecurityPolicy(nonce));
+	headers.delete("ETag");
+	headers.delete("Last-Modified");
+	return new HTMLRewriter()
+		.on("script", {
+			element(el) {
+				el.setAttribute("nonce", nonce);
+			},
+		})
+		.transform(new Response(res.body, init));
+}

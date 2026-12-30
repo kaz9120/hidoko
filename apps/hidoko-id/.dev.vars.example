@@ -6,10 +6,6 @@
 # wrangler dev の 8787、それから本番アプリのオリジン（テスト時にも踏めるよう）。
 FIRST_PARTY_ORIGINS=http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176,http://localhost:5177,http://localhost:8787,https://snapcrop.y-kaz.com,https://note-ogp.y-kaz.com,https://y-kaz.com
 
-# ローカルでは parent domain を共有しないので空に戻す。
-# 空のとき Secure フラグも付けない（http://localhost で使えるように）。
-SESSION_COOKIE_DOMAIN=
-
 # 検証メール内リンクのベース URL。空ならリクエストの origin を使う。
 PUBLIC_BASE_URL=
 

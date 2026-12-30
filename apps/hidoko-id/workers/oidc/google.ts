@@ -12,9 +12,14 @@
 // 認証は担保される。OAuth 2.1 / OIDC Core でも、認可コードフロー（confidential
 // client）の場合は signature 検証は任意（§3.1.3.5）。
 
-import { isAllowedReturnTo } from "../return-to";
+import { audit } from "../audit";
+import { readHostCookie, serializeHostCookie } from "../cookies";
+import { EXTERNAL_ONLY_PASSWORD_HASH } from "../password";
+import { allowClient } from "../rate-limit";
+import { resolveRedirect } from "../return-to";
+import { baseUrlOf } from "../routes/helpers";
 import { createSession } from "../session";
-import { newId, now, randomToken } from "../tokens";
+import { base64UrlSha256, newId, now, randomToken } from "../tokens";
 import type { Env } from "../types";
 
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -29,11 +34,10 @@ const TOKEN_FETCH_TIMEOUT_MS = 10_000;
 // exp 比較のクロックスキュー許容。トークン発行から callback 到着までの差を吸収。
 const ID_TOKEN_EXP_SKEW_SEC = 5;
 
-// パスワードを持たない（Google だけで作られた）ユーザーの sentinel ハッシュ。
-// verifyPassword はこの prefix を未知のアルゴリズムとして false を返すので、
-// メール+パスワードでのサインインは失敗する。後から /account でパスワードを
-// 設定するときに普通の scrypt ハッシュで上書きされる想定。
-const EXTERNAL_ONLY_PASSWORD_HASH = "external$google";
+// 認可を始めたブラウザに、state と PKCE の code_verifier を持たせる cookie。
+// state が DB にあるだけでは、攻撃者が途中まで進めた戻り URL を他人に開かせて、
+// 攻撃者のアカウントでサインインさせられる。
+const STATE_COOKIE = "hidoko_oauth";
 
 interface IdTokenClaims {
 	iss?: string;
@@ -44,6 +48,7 @@ interface IdTokenClaims {
 	email_verified?: boolean;
 	nonce?: string;
 	name?: string;
+	hd?: string;
 }
 
 export async function handleGoogleStart(
@@ -56,11 +61,16 @@ export async function handleGoogleStart(
 		return redirectToSignin(request, "oidc_not_configured");
 	}
 
+	if (!(await allowClient(env, request))) {
+		return redirectToSignin(request, "rate_limited");
+	}
+
 	const url = new URL(request.url);
 	const returnTo = url.searchParams.get("return_to");
 
 	const state = randomToken();
 	const nonce = randomToken();
+	const codeVerifier = randomToken();
 	const t = now();
 
 	await env.DB.prepare(
@@ -69,8 +79,7 @@ export async function handleGoogleStart(
 		.bind(state, nonce, returnTo, t, t + STATE_TTL_MS)
 		.run();
 
-	const baseUrl = env.PUBLIC_BASE_URL || new URL(request.url).origin;
-	const redirectUri = `${baseUrl}/oauth/callback/google`;
+	const redirectUri = `${baseUrlOf(env, request)}/oauth/callback/google`;
 
 	const params = new URLSearchParams({
 		response_type: "code",
@@ -79,11 +88,24 @@ export async function handleGoogleStart(
 		scope: "openid email profile",
 		state,
 		nonce,
+		code_challenge: await base64UrlSha256(codeVerifier),
+		code_challenge_method: "S256",
 		access_type: "online",
 		prompt: "select_account",
 	});
 
-	return Response.redirect(`${GOOGLE_AUTH_URL}?${params}`, 302);
+	return new Response(null, {
+		status: 302,
+		headers: {
+			Location: `${GOOGLE_AUTH_URL}?${params}`,
+			"Set-Cookie": serializeHostCookie(
+				request,
+				STATE_COOKIE,
+				`${state}.${codeVerifier}`,
+				STATE_TTL_MS / 1000,
+			),
+		},
+	});
 }
 
 export async function handleGoogleCallback(
@@ -107,6 +129,13 @@ export async function handleGoogleCallback(
 		return redirectToSignin(request, "oidc_not_configured");
 	}
 
+	const [cookieState, codeVerifier] = (
+		readHostCookie(request, STATE_COOKIE) ?? ""
+	).split(".");
+	if (cookieState !== state || !codeVerifier) {
+		return redirectToSignin(request, "state_expired");
+	}
+
 	// state を 1 回だけ確保（UPDATE ... RETURNING で TOCTOU 回避）。
 	// 既に消費済み・期限切れ・存在しない state はここで弾く。
 	const t = now();
@@ -121,8 +150,7 @@ export async function handleGoogleCallback(
 	}
 
 	// 認可コードを id_token / access_token に交換。
-	const baseUrl = env.PUBLIC_BASE_URL || new URL(request.url).origin;
-	const redirectUri = `${baseUrl}/oauth/callback/google`;
+	const redirectUri = `${baseUrlOf(env, request)}/oauth/callback/google`;
 
 	// AbortSignal.timeout で、ネットワーク停滞時に永遠にぶら下がらないように。
 	// Cloudflare Workers の fetch は標準の AbortSignal をサポート。
@@ -137,6 +165,7 @@ export async function handleGoogleCallback(
 				client_secret: env.GOOGLE_CLIENT_SECRET,
 				redirect_uri: redirectUri,
 				grant_type: "authorization_code",
+				code_verifier: codeVerifier,
 			}),
 			signal: AbortSignal.timeout(TOKEN_FETCH_TIMEOUT_MS),
 		});
@@ -212,84 +241,90 @@ export async function handleGoogleCallback(
 			// 紐付けるアカウント乗っ取り経路ができる。新規作成も含めて拒否する。
 			return redirectToSignin(request, "email_not_verified");
 		}
-		userId = await createOrLinkByEmail(env, {
+		const created = await createOrLinkByEmail(env, {
 			email,
-			emailVerified,
 			providerUserId,
+			// Google 自身がメールの持ち主を保証できるのは、gmail.com と Workspace だけ。
+			// それ以外は昔の持ち主の Google アカウントかもしれない。
+			isAuthoritative: email.endsWith("@gmail.com") || Boolean(claims.hd),
 		});
+		if (!created) {
+			audit("google_link_refused");
+			return redirectToSignin(request, "link_requires_password");
+		}
+		userId = created;
 	}
 
 	const { cookie } = await createSession(env, userId, request);
 
-	let redirectTo = "/";
-	if (claimed.return_to && isAllowedReturnTo(env, claimed.return_to)) {
-		const next = new URLSearchParams({ next: claimed.return_to });
-		redirectTo = `/oauth/return?${next.toString()}`;
-	}
+	audit("signin_succeeded", { userId, method: "google" });
 
-	return new Response(null, {
-		status: 302,
-		headers: { Location: redirectTo, "Set-Cookie": cookie },
+	const headers = new Headers({
+		Location: resolveRedirect(env, claimed.return_to),
 	});
+	headers.append("Set-Cookie", cookie);
+	headers.append(
+		"Set-Cookie",
+		serializeHostCookie(request, STATE_COOKIE, "", 0),
+	);
+	return new Response(null, { status: 302, headers });
 }
 
 /**
  * email を起点に既存ユーザーへ identity を紐付ける、なければ新規作成する。
- * 呼び出し側で `provider_user_id` 経由の既存紐付け確認と `emailVerified` の必須化を
- * 済ませてから入ってくる前提（順位 1 と email_verified ゲートはこの関数の外）。
- *   1. 同じメールの users があれば account linking して既存ユーザーを返す
- *   2. それ以外は新規 user + identities を作る（Google が verified を返した値が
- *      そのまま users.email_verified に乗る）
+ * 呼び出し側で Google の email_verified を確かめてから入ってくる前提。紐付けを断る
+ * ときは null を返す。
  */
 async function createOrLinkByEmail(
 	env: Env,
-	args: { email: string; emailVerified: boolean; providerUserId: string },
-): Promise<string> {
+	args: { email: string; providerUserId: string; isAuthoritative: boolean },
+): Promise<string | null> {
 	const t = now();
-
 	const existing = await env.DB.prepare(
 		"SELECT id, email_verified FROM users WHERE email = ?",
 	)
 		.bind(args.email)
 		.first<{ id: string; email_verified: number }>();
-
-	if (existing) {
-		await env.DB.prepare(
+	const linkIdentity = (userId: string) =>
+		env.DB.prepare(
 			"INSERT INTO identities (id, user_id, provider, provider_user_id, created_at) VALUES (?, ?, 'google', ?, ?)",
-		)
-			.bind(newId(), existing.id, args.providerUserId, t)
-			.run();
+		).bind(newId(), userId, args.providerUserId, t);
 
-		// Google が verified=true を返しており、自分側がまだ未確認のときは引き上げる。
-		if (args.emailVerified && existing.email_verified !== 1) {
-			await env.DB.prepare(
-				"UPDATE users SET email_verified = 1, updated_at = ? WHERE id = ?",
-			)
-				.bind(t, existing.id)
-				.run();
-		}
-
-		return existing.id;
+	if (!existing) {
+		const userId = newId();
+		await env.DB.batch([
+			env.DB.prepare(
+				"INSERT INTO users (id, email, email_verified, password_hash, created_at, updated_at) VALUES (?, ?, 1, ?, ?, ?)",
+			).bind(userId, args.email, EXTERNAL_ONLY_PASSWORD_HASH, t, t),
+			linkIdentity(userId),
+		]);
+		return userId;
 	}
 
-	const userId = newId();
-	await env.DB.batch([
-		env.DB.prepare(
-			"INSERT INTO users (id, email, email_verified, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-		).bind(
-			userId,
-			args.email,
-			args.emailVerified ? 1 : 0,
-			EXTERNAL_ONLY_PASSWORD_HASH,
-			t,
-			t,
-		),
-		env.DB.prepare(
-			"INSERT INTO identities (id, user_id, provider, provider_user_id, created_at) VALUES (?, ?, 'google', ?, ?)",
-		).bind(newId(), userId, args.providerUserId, t),
-	]);
-
-	return userId;
+	if (existing.email_verified === 1) {
+		if (!args.isAuthoritative) return null;
+		await linkIdentity(existing.id).run();
+	} else {
+		// 未確認のアカウントは、他人がこのメールアドレスで先に作ったものかもしれない。
+		// 設定済みのパスワードを引き継ぐと、その人もサインインできてしまうので捨てる。
+		await env.DB.batch([
+			env.DB.prepare(
+				"UPDATE users SET email_verified = 1, password_hash = ?, updated_at = ? WHERE id = ?",
+			).bind(EXTERNAL_ONLY_PASSWORD_HASH, t, existing.id),
+			env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(
+				existing.id,
+			),
+			env.DB.prepare(
+				"DELETE FROM email_verification_tokens WHERE user_id = ?",
+			).bind(existing.id),
+			env.DB.prepare(
+				"DELETE FROM password_reset_tokens WHERE user_id = ?",
+			).bind(existing.id),
+			linkIdentity(existing.id),
+		]);
+	}
+	audit("google_linked", { userId: existing.id });
+	return existing.id;
 }
 
 /**

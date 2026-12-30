@@ -1,9 +1,17 @@
 // アカウント設定（#204 phase 1 / 2）用の API。
 // すべて認証必須で、未認証は 401 + クライアントが /signin にリダイレクトする想定。
 
+import { audit } from "../audit";
 import { sendEmailChangeNotice, sendEmailChangeVerification } from "../email";
-import { hashPassword, verifyPassword } from "../password";
 import {
+	EXTERNAL_ONLY_PASSWORD_HASH,
+	hashPassword,
+	isAcceptablePassword,
+	verifyPassword,
+} from "../password";
+import { allowAccount, allowMail, tooManyRequests } from "../rate-limit";
+import {
+	clearSessionCookie,
 	currentSessionId,
 	loadSession,
 	readSessionToken,
@@ -11,12 +19,19 @@ import {
 } from "../session";
 import { now, randomToken, sha256Hex } from "../tokens";
 import type { Env } from "../types";
-import { jsonError, jsonOk, readJson } from "./helpers";
+import {
+	baseUrlOf,
+	jsonError,
+	jsonOk,
+	parseEmail,
+	readJson,
+	str,
+} from "./helpers";
 
 const EMAIL_CHANGE_TTL_MS = 24 * 60 * 60 * 1000;
-// パスワードを持たない Google 専用ユーザーの sentinel ハッシュ。verifyPassword は
-// この prefix を未知扱いで false にするので、メール+パスワード経路では弾かれる。
-const EXTERNAL_ONLY_PASSWORD_HASH = "external$google";
+// 重要な操作は、サインインからこの時間内のセッションにだけ許す。開いたままの端末や
+// 盗まれた cookie だけで、アカウントを乗っ取ったり消したりできないようにする。
+const RECENT_AUTH_MS = 10 * 60 * 1000;
 
 interface SessionRecord {
 	id: string;
@@ -44,14 +59,20 @@ async function requireUser(
 	return { user, sessionId };
 }
 
+function requireRecentAuth(user: SessionUser): Response | null {
+	if (now() - user.authenticatedAt <= RECENT_AUTH_MS) return null;
+	return jsonError(
+		403,
+		"確認のため、もう一度サインインする",
+		"reauth_required",
+	);
+}
+
 /**
  * GET /api/me
  * 現在のユーザー情報を返す。SPA が /account レイアウト初期化時に呼ぶ。
  */
 export async function handleMe(request: Request, env: Env): Promise<Response> {
-	if (request.method !== "GET") {
-		return jsonError(405, "method not allowed");
-	}
 	const guard = await requireUser(request, env);
 	if (guard instanceof Response) return guard;
 	const { user } = guard;
@@ -75,9 +96,6 @@ export async function handleListSessions(
 	request: Request,
 	env: Env,
 ): Promise<Response> {
-	if (request.method !== "GET") {
-		return jsonError(405, "method not allowed");
-	}
 	const guard = await requireUser(request, env);
 	if (guard instanceof Response) return guard;
 	const { user, sessionId } = guard;
@@ -111,9 +129,6 @@ export async function handleRevokeSession(
 	env: Env,
 	sessionToRevoke: string,
 ): Promise<Response> {
-	if (request.method !== "POST") {
-		return jsonError(405, "method not allowed");
-	}
 	const guard = await requireUser(request, env);
 	if (guard instanceof Response) return guard;
 	const { user } = guard;
@@ -129,6 +144,7 @@ export async function handleRevokeSession(
 	if (!result.meta.changes) {
 		return jsonError(404, "対象のセッションが見つからない", "not_found");
 	}
+	audit("sessions_revoked", { userId: user.id });
 	return jsonOk({});
 }
 
@@ -141,9 +157,6 @@ export async function handleRevokeOtherSessions(
 	request: Request,
 	env: Env,
 ): Promise<Response> {
-	if (request.method !== "POST") {
-		return jsonError(405, "method not allowed");
-	}
 	const guard = await requireUser(request, env);
 	if (guard instanceof Response) return guard;
 	const { user, sessionId } = guard;
@@ -154,12 +167,14 @@ export async function handleRevokeOtherSessions(
 		.bind(user.id, sessionId)
 		.run();
 
+	audit("sessions_revoked", { userId: user.id });
+
 	return jsonOk({ revoked: result.meta.changes ?? 0 });
 }
 
 interface ProfileBody {
-	displayName?: string | null;
-	avatarUrl?: string | null;
+	displayName: string | null;
+	avatarUrl: string | null;
 }
 
 /**
@@ -170,9 +185,6 @@ export async function handleUpdateProfile(
 	request: Request,
 	env: Env,
 ): Promise<Response> {
-	if (request.method !== "PATCH") {
-		return jsonError(405, "method not allowed");
-	}
 	const guard = await requireUser(request, env);
 	if (guard instanceof Response) return guard;
 	const { user } = guard;
@@ -205,8 +217,8 @@ export async function handleUpdateProfile(
 }
 
 interface PasswordBody {
-	currentPassword?: string;
-	newPassword?: string;
+	currentPassword: string;
+	newPassword: string;
 }
 
 /**
@@ -218,9 +230,6 @@ export async function handleChangePassword(
 	request: Request,
 	env: Env,
 ): Promise<Response> {
-	if (request.method !== "POST") {
-		return jsonError(405, "method not allowed");
-	}
 	const guard = await requireUser(request, env);
 	if (guard instanceof Response) return guard;
 	const { user, sessionId } = guard;
@@ -228,8 +237,8 @@ export async function handleChangePassword(
 	const body = await readJson<PasswordBody>(request);
 	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
 
-	const newPassword = body.newPassword ?? "";
-	if (!validatePassword(newPassword)) {
+	const newPassword = str(body.newPassword);
+	if (!isAcceptablePassword(newPassword)) {
 		return jsonError(
 			400,
 			"パスワードは英数字を含む 12 文字以上が必要",
@@ -246,7 +255,7 @@ export async function handleChangePassword(
 
 	const hasRealPassword = row.password_hash !== EXTERNAL_ONLY_PASSWORD_HASH;
 	if (hasRealPassword) {
-		const currentPassword = body.currentPassword ?? "";
+		const currentPassword = str(body.currentPassword);
 		if (!currentPassword) {
 			return jsonError(
 				400,
@@ -254,6 +263,7 @@ export async function handleChangePassword(
 				"current_password_required",
 			);
 		}
+		if (!(await allowAccount(env, user.email))) return tooManyRequests();
 		const ok = await verifyPassword(currentPassword, row.password_hash);
 		if (!ok) {
 			return jsonError(
@@ -262,6 +272,9 @@ export async function handleChangePassword(
 				"current_password_mismatch",
 			);
 		}
+	} else {
+		const stale = requireRecentAuth(user);
+		if (stale) return stale;
 	}
 
 	const newHash = await hashPassword(newPassword);
@@ -276,12 +289,13 @@ export async function handleChangePassword(
 			sessionId,
 		),
 	]);
+	audit("password_changed", { userId: user.id });
 
 	return jsonOk({});
 }
 
 interface EmailChangeBody {
-	newEmail?: string;
+	newEmail: string;
 }
 
 /**
@@ -293,18 +307,17 @@ export async function handleRequestEmailChange(
 	request: Request,
 	env: Env,
 ): Promise<Response> {
-	if (request.method !== "POST") {
-		return jsonError(405, "method not allowed");
-	}
 	const guard = await requireUser(request, env);
 	if (guard instanceof Response) return guard;
 	const { user } = guard;
+	const stale = requireRecentAuth(user);
+	if (stale) return stale;
 
 	const body = await readJson<EmailChangeBody>(request);
 	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
 
-	const newEmail = (body.newEmail ?? "").trim().toLowerCase();
-	if (!isEmailLike(newEmail)) {
+	const newEmail = parseEmail(body.newEmail);
+	if (!newEmail) {
 		return jsonError(400, "メールアドレスの形式が正しくない", "invalid_email");
 	}
 	if (newEmail === user.email) {
@@ -316,6 +329,13 @@ export async function handleRequestEmailChange(
 		.first<{ id: string }>();
 	if (conflict) {
 		return jsonError(409, "そのメールは既に使われている", "email_taken");
+	}
+
+	if (
+		!(await allowMail(env, newEmail)) ||
+		!(await allowMail(env, user.email))
+	) {
+		return tooManyRequests();
 	}
 
 	const token = randomToken();
@@ -332,8 +352,9 @@ export async function handleRequestEmailChange(
 		).bind(tokenHash, user.id, newEmail, t, t + EMAIL_CHANGE_TTL_MS),
 	]);
 
-	const baseUrl = env.PUBLIC_BASE_URL || new URL(request.url).origin;
-	const verifyUrl = `${baseUrl}/verify-email-change?token=${encodeURIComponent(token)}`;
+	audit("email_change_requested", { userId: user.id });
+
+	const verifyUrl = `${baseUrlOf(env, request)}/verify-email-change?token=${encodeURIComponent(token)}`;
 
 	let devVerifyUrl: string | undefined;
 	try {
@@ -364,7 +385,7 @@ export async function handleRequestEmailChange(
 }
 
 interface DeleteBody {
-	confirmEmail?: string;
+	confirmEmail: string;
 }
 
 /**
@@ -377,17 +398,16 @@ export async function handleDeleteAccount(
 	request: Request,
 	env: Env,
 ): Promise<Response> {
-	if (request.method !== "DELETE") {
-		return jsonError(405, "method not allowed");
-	}
 	const guard = await requireUser(request, env);
 	if (guard instanceof Response) return guard;
 	const { user } = guard;
+	const stale = requireRecentAuth(user);
+	if (stale) return stale;
 
 	const body = await readJson<DeleteBody>(request);
 	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
 
-	const confirmEmail = (body.confirmEmail ?? "").trim().toLowerCase();
+	const confirmEmail = str(body.confirmEmail).trim().toLowerCase();
 	if (confirmEmail !== user.email) {
 		return jsonError(
 			400,
@@ -397,26 +417,13 @@ export async function handleDeleteAccount(
 	}
 
 	await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id).run();
+	audit("account_deleted", { userId: user.id });
 
-	return jsonOk({});
+	return jsonOk({}, { headers: { "Set-Cookie": clearSessionCookie(request) } });
 }
 
-function isEmailLike(email: string): boolean {
-	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function validatePassword(password: string): boolean {
-	if (password.length < 12) return false;
-	if (!/[A-Za-z]/.test(password)) return false;
-	if (!/\d/.test(password)) return false;
-	return true;
-}
-
-function normalizeOptionalString(
-	raw: string | null | undefined,
-	maxLen: number,
-): string | null {
-	if (raw == null) return null;
+function normalizeOptionalString(raw: unknown, maxLen: number): string | null {
+	if (typeof raw !== "string") return null;
 	const trimmed = raw.trim();
 	if (!trimmed) return null;
 	return trimmed.slice(0, maxLen);
@@ -426,10 +433,8 @@ function normalizeOptionalString(
  * アバター URL のホワイトリスト。`https:` のみ受け入れ、それ以外（javascript:、
  * data: 等）は弾く。空文字は null として扱う。
  */
-function normalizeAvatarUrl(
-	raw: string | null | undefined,
-): string | null | undefined {
-	if (raw == null) return null;
+function normalizeAvatarUrl(raw: unknown): string | null | undefined {
+	if (typeof raw !== "string") return null;
 	const trimmed = raw.trim();
 	if (!trimmed) return null;
 	let url: URL;

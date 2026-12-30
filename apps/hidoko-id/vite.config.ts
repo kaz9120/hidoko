@@ -12,11 +12,12 @@ export default defineConfig({
 	esbuild: { jsx: "automatic" },
 	optimizeDeps: { esbuildOptions: { jsx: "automatic" } },
 	server: {
-		// Vite は SPA を 5173 で出し、`/api/*` と `/verify` は wrangler dev（8787）に転送する。
+		// Vite は SPA を 5173 で出し、Worker が扱う経路は wrangler dev（8787）に転送する。
 		// 本番は workers/app.ts が直接ハンドルするので、この proxy は dev 専用。
 		proxy: {
 			"/api": "http://localhost:8787",
-			"/verify": "http://localhost:8787",
+			"^/verify(-email-change)?(\\?|$)": "http://localhost:8787",
+			"^/oauth/(start|callback)/": "http://localhost:8787",
 		},
 	},
 });

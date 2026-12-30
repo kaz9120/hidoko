@@ -34,8 +34,22 @@ function parseAllowedOrigins(raw: string): string[] {
 		.filter((s) => s.length > 0);
 }
 
-/** 失敗時のデフォルト戻り先。allowlist の最初のホスト or `/`。 */
-export function defaultLandingFor(env: Env): string {
-	const first = parseAllowedOrigins(env.FIRST_PARTY_ORIGINS)[0];
-	return first ?? "/";
+/**
+ * サインイン後の遷移先を決める。このサイト内のパスはそのまま、許可済みアプリの URL は
+ * /oauth/return を挟んで返す。それ以外は捨ててトップへ送る。
+ */
+export function resolveRedirect(env: Env, returnTo: unknown): string {
+	if (typeof returnTo !== "string" || !returnTo) return "/";
+	if (returnTo.startsWith("/")) {
+		// "//evil.example" や "/\\evil.example" は別オリジンとして解釈されるので弾ける。
+		const base = "https://self.invalid";
+		try {
+			const url = new URL(returnTo, base);
+			return url.origin === base ? `${url.pathname}${url.search}` : "/";
+		} catch {
+			return "/";
+		}
+	}
+	if (!isAllowedReturnTo(env, returnTo)) return "/";
+	return `/oauth/return?${new URLSearchParams({ next: returnTo })}`;
 }

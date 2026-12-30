@@ -52,7 +52,7 @@ export default function ResetRoute() {
 						メールで再設定する
 					</h1>
 					<p className="m-0 text-[13px] text-fg-muted leading-[1.7]">
-						登録メールアドレスに再設定リンクを送る。リンクの有効期限は 24 時間
+						登録メールアドレスに再設定リンクを送る。リンクの有効期限は 1 時間
 					</p>
 				</div>
 
