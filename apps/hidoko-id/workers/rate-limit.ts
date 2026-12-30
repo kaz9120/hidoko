@@ -6,7 +6,7 @@ import { jsonError } from "./routes/helpers";
 import { sha256Hex } from "./tokens";
 import type { Env } from "./types";
 
-type LimiterName = "RL_IP" | "RL_ACCOUNT" | "RL_MAIL";
+type LimiterName = "RL_IP" | "RL_ACCOUNT" | "RL_MAIL" | "RL_TOKEN";
 
 async function allow(
 	env: Env,
@@ -40,6 +40,11 @@ export function clientKey(request: Request): string {
 
 export function allowClient(env: Env, request: Request): Promise<boolean> {
 	return allow(env, "RL_IP", clientKey(request));
+}
+
+/** OAuth のトークンの発行と更新を数える。 */
+export function allowTokenClient(env: Env, request: Request): Promise<boolean> {
+	return allow(env, "RL_TOKEN", clientKey(request));
 }
 
 /** 1 つのアカウントへの試行を数える。攻撃元の IP が散らばっていても効く。 */

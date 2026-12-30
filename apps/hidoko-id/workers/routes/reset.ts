@@ -1,5 +1,6 @@
 import { audit } from "../audit";
 import { sendPasswordResetEmail } from "../email";
+import { revokeAllGrants } from "../oauth/server";
 import { hashPassword, isAcceptablePassword } from "../password";
 import { allowClient, allowMail, tooManyRequests } from "../rate-limit";
 import { now, randomToken, sha256Hex } from "../tokens";
@@ -76,7 +77,7 @@ export async function handleResetRequest(
 /**
  * POST /api/reset/confirm
  * メール内リンクから渡されたトークンと新パスワードでパスワードを更新する。
- * 成功すると、念のためそのユーザーの既存セッションは全削除する。
+ * 成功すると、念のためそのユーザーの既存セッションと、つないだアプリを全部切る。
  */
 export async function handleResetConfirm(
 	request: Request,
@@ -133,6 +134,8 @@ export async function handleResetConfirm(
 			claimed.user_id,
 		),
 	]);
+
+	await revokeAllGrants(env, baseUrlOf(env, request), claimed.user_id);
 
 	audit("password_reset", { userId: claimed.user_id });
 

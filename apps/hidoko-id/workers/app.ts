@@ -1,12 +1,13 @@
 // hidoko-id の Worker エントリ。
 // /api/* と、メールや Google から戻ってくる経路は Worker で完結させ、それ以外は
 // ASSETS（SPA）にフォールスルーする。
-// 次の段階で /oauth/{authorize,token,register} と /.well-known/* を
-// @cloudflare/workers-oauth-provider に渡す。
+// OAuth のトークンの発行と /.well-known/* は @cloudflare/workers-oauth-provider に渡す。
 
 import { audit } from "./audit";
 import { purgeExpired } from "./cleanup";
+import { AUTHORIZE_PATH, oauthServer, TOKEN_PATH } from "./oauth/server";
 import { handleGoogleCallback, handleGoogleStart } from "./oidc/google";
+import { allowTokenClient } from "./rate-limit";
 import { isAllowedReturnTo } from "./return-to";
 import {
 	handleChangePassword,
@@ -18,7 +19,14 @@ import {
 	handleRevokeSession,
 	handleUpdateProfile,
 } from "./routes/account";
-import { jsonError } from "./routes/helpers";
+import { baseUrlOf, jsonError } from "./routes/helpers";
+import {
+	handleAuthorize,
+	handleBeginConsent,
+	handleDecideConsent,
+	handleListConnections,
+	handleRevokeConnection,
+} from "./routes/oauth";
 import { handleResetConfirm, handleResetRequest } from "./routes/reset";
 import { handleSignin } from "./routes/signin";
 import { handleSignout } from "./routes/signout";
@@ -31,6 +39,8 @@ import {
 import { handleVerifyEmailChange } from "./routes/verify-email-change";
 import { isSameOriginRequest, secureResponse } from "./security";
 import type { Env } from "./types";
+
+export { Identity } from "./oauth/identity";
 
 type Handler = (
 	request: Request,
@@ -52,6 +62,9 @@ const ROUTES: Record<string, Record<string, Handler>> = {
 	"/api/account": { PATCH: handleUpdateProfile, DELETE: handleDeleteAccount },
 	"/api/account/password": { POST: handleChangePassword },
 	"/api/account/email": { POST: handleRequestEmailChange },
+	"/api/connections": { GET: handleListConnections },
+	"/api/oauth/consent": { POST: handleBeginConsent },
+	"/api/oauth/consent/decide": { POST: handleDecideConsent },
 	"/verify": { GET: handleVerify },
 	"/verify-email-change": { GET: handleVerifyEmailChange },
 	"/oauth/start/google": { GET: handleGoogleStart },
@@ -64,6 +77,10 @@ function methodsFor(path: string): Record<string, Handler> | undefined {
 	if (sessionId) {
 		return { POST: (req, env) => handleRevokeSession(req, env, sessionId) };
 	}
+	const grantId = path.match(/^\/api\/connections\/([^/]+)\/revoke$/)?.[1];
+	if (grantId) {
+		return { POST: (req, env) => handleRevokeConnection(req, env, grantId) };
+	}
 	return undefined;
 }
 
@@ -74,6 +91,19 @@ async function route(
 ): Promise<Response> {
 	const url = new URL(request.url);
 	const path = url.pathname;
+
+	// クライアントのサーバーや他サイトの画面から呼ばれる経路。cookie を使わず、PKCE と
+	// トークンで守られているので、同一オリジンの検査の前に通す。
+	if (path === TOKEN_PATH || path.startsWith("/.well-known/")) {
+		if (path === TOKEN_PATH && !(await allowTokenClient(env, request))) {
+			return Response.json(
+				{ error: "temporarily_unavailable" },
+				{ status: 429, headers: { "Retry-After": "60" } },
+			);
+		}
+		const issuer = baseUrlOf(env, request);
+		return oauthServer(env, issuer).fetch(request, env, ctx);
+	}
 
 	const isRead = request.method === "GET" || request.method === "HEAD";
 	if (!isRead && !isSameOriginRequest(request, env)) {
@@ -92,6 +122,11 @@ async function route(
 		});
 	}
 	if (path.startsWith("/api/")) return jsonError(404, "not found", "not_found");
+
+	if (path === AUTHORIZE_PATH && isRead) {
+		const res = await handleAuthorize(request, env);
+		if (res) return res;
+	}
 
 	// この画面は `next` へ自動で遷移する。許可していない行き先のまま表示すると、
 	// 任意のサイトへ飛ばす踏み台になる。

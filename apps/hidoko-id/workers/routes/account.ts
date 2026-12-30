@@ -3,6 +3,7 @@
 
 import { audit } from "../audit";
 import { sendEmailChangeNotice, sendEmailChangeVerification } from "../email";
+import { revokeAllGrants } from "../oauth/server";
 import {
 	EXTERNAL_ONLY_PASSWORD_HASH,
 	hashPassword,
@@ -43,7 +44,7 @@ interface SessionRecord {
 }
 
 /** 認証ガード。Worker route 内で「ログイン状態であること」を担保する。 */
-async function requireUser(
+export async function requireUser(
 	request: Request,
 	env: Env,
 ): Promise<{ user: SessionUser; sessionId: string } | Response> {
@@ -224,7 +225,7 @@ interface PasswordBody {
 /**
  * POST /api/account/password
  * パスワード変更。既存パスワード持ち→旧パスワード確認、Google 専用ユーザー→
- * 初回設定として旧パスワード不要。成功時に他セッションを全失効する。
+ * 初回設定として旧パスワード不要。成功時に他セッションと、つないだアプリを全失効する。
  */
 export async function handleChangePassword(
 	request: Request,
@@ -289,6 +290,7 @@ export async function handleChangePassword(
 			sessionId,
 		),
 	]);
+	await revokeAllGrants(env, baseUrlOf(env, request), user.id);
 	audit("password_changed", { userId: user.id });
 
 	return jsonOk({});
@@ -417,6 +419,7 @@ export async function handleDeleteAccount(
 	}
 
 	await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id).run();
+	await revokeAllGrants(env, baseUrlOf(env, request), user.id);
 	audit("account_deleted", { userId: user.id });
 
 	return jsonOk({}, { headers: { "Set-Cookie": clearSessionCookie(request) } });

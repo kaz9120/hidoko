@@ -188,7 +188,7 @@ export default function AccountCredentialsRoute() {
 						パスワードを変える
 					</h1>
 					<p className="m-0 text-[13px] text-fg-muted leading-[1.7]">
-						変更すると、他端末からはサインアウトされる
+						変更すると、他端末からはサインアウトされ、接続済みアプリも切れる
 					</p>
 				</header>
 
@@ -202,7 +202,7 @@ export default function AccountCredentialsRoute() {
 					>
 						<span className="inline-flex items-center gap-2">
 							<ShieldCheck aria-hidden className="size-3.5" />
-							パスワードを更新し、他端末からはサインアウトした
+							パスワードを更新し、他端末と接続済みアプリを切った
 						</span>
 					</div>
 				) : null}

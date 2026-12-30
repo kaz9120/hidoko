@@ -127,3 +127,28 @@ export function resetConfirm(
 ): Promise<ResetConfirmResponse> {
 	return postJson<ResetConfirmResponse>("/api/reset/confirm", req);
 }
+
+export interface Consent {
+	handle: string;
+	clientName: string;
+	clientDomain: string | null;
+	redirectHost: string;
+	redirectIsLoopback: boolean;
+	scopes: string[];
+	appName: string;
+	account: { id: string; email: string };
+}
+
+export function beginConsent(
+	query: string,
+): Promise<{ redirectTo?: string; consent?: Consent }> {
+	return postJson("/api/oauth/consent", { query });
+}
+
+export function decideConsent(req: {
+	handle: string;
+	accountId: string;
+	approve: boolean;
+}): Promise<{ redirectTo: string }> {
+	return postJson("/api/oauth/consent/decide", req);
+}

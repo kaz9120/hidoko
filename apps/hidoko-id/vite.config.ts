@@ -17,7 +17,8 @@ export default defineConfig({
 		proxy: {
 			"/api": "http://localhost:8787",
 			"^/verify(-email-change)?(\\?|$)": "http://localhost:8787",
-			"^/oauth/(start|callback)/": "http://localhost:8787",
+			"^/oauth/(start|callback|token|authorize)": "http://localhost:8787",
+			"^/\\.well-known/": "http://localhost:8787",
 		},
 	},
 });

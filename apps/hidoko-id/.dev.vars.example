@@ -21,3 +21,6 @@ EMAIL_DEV_LOG=true
 # `oauth_error=oidc_not_configured` で戻すので、フローを試せない（コードは動く）。
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+
+# OAuth のトークンを使えるアプリ（`表示名=resource` をカンマ区切り）。http は localhost だけ使える。
+OAUTH_RESOURCES=note カバー画像=http://localhost:5174/mcp

@@ -2,14 +2,14 @@
 
 火床（hidoko）上のアプリ群で共有する、薄いログイン基盤。各 first-party アプリは「サインイン」操作でこの Worker に遷移し、サインアップ／サインインのあと `?return_to` で指定した URL へ静かに戻る。
 
-> 各アプリと MCP クライアントがこのアカウントを使う仕組み（OAuth 2.1 + PKCE）はまだない。[#201](https://github.com/kaz9120/hidoko/issues/201) で載せる。
+各アプリと MCP クライアントは、OAuth 2.1 でこのアカウントを使う（後述の「アプリや MCP をつなぐ」）。
 
 ## このアプリの責務
 
 - メールアドレス＋パスワード、または Google でのサインアップ／サインイン
 - メール確認とパスワード再設定
 - アカウント設定（プロフィール、メールとパスワードの変更、セッションの失効、削除）
-- ファーストパーティアプリへの silent redirect（同意画面なし）
+- OAuth の認可サーバー。作者のアプリには同意画面なしで、それ以外には同意を得てトークンを出す
 - セッション cookie の発行・破棄（D1 ルックアップ）。cookie はこのサイトだけのもので、各アプリには渡さない
 
 ## 構成
@@ -28,9 +28,22 @@
 - **変更操作は同一オリジンの画面からだけ受け付ける。** 他のサブドメインは same-site なので、SameSite cookie だけでは防げない。
 - **メールの変更と削除は、サインインから 10 分以内だけ許す。** 過ぎていれば、サインインし直してもらう。
 - **登録の有無を画面から推測させない。** サインアップと再設定は同じ応答を返し、違いは本人の受信箱にだけ届ける。
+- **トークンは 1 つのアプリにだけ通用させる。** resource ごとに出し、別のアプリに渡っても使えない。
+- **OAuth クライアントを匿名で登録させない。** クライアントは自分のドメインに置いた文書の URL で名乗る（CIMD）。同意画面には、相手が決めた名前だけでなく、ドメインと戻り先を必ず出す。
+- **パスワードの変更と再設定では、つないだアプリも切る。** 乗っ取った人がつないだアプリを残さない。
 - **入口は `id.y-kaz.com` だけ。** 本番の D1 につながるので、`workers.dev` と preview URL は止めてある。PR の動作確認はローカルで行う。
 
-Cloudflare の機能は、回数制限に Rate Limiting binding、期限切れデータの掃除に Cron Triggers、監査ログに Workers Logs を使う。監査ログは `audit` フィールドで検索できる（種類は `workers/audit.ts`）。
+Cloudflare の機能は、回数制限に Rate Limiting binding、期限切れデータの掃除に Cron Triggers、監査ログに Workers Logs を使う。OAuth の記録には KV を使う。監査ログは `audit` フィールドで検索できる（種類は `workers/audit.ts`）。
+
+## アプリや MCP をつなぐ
+
+プロトコルの処理は [`@cloudflare/workers-oauth-provider`](https://github.com/cloudflare/workers-oauth-provider) に任せている。アプリの側には、次の 3 つが要る。
+
+1. `wrangler.jsonc` の `OAUTH_RESOURCES` に、アプリの表示名と resource（例: `https://note-ogp.y-kaz.com/mcp`）を足す。
+2. アプリの Worker に、この Worker の `Identity` への Service Binding を足す。`"services": [{ "binding": "IDENTITY", "service": "hidoko-id", "entrypoint": "Identity" }]`
+3. アプリの Worker で `OAuthResourceServer` を使い、`validateToken: (env) => env.IDENTITY.validateToken` を渡す。トークンが有効なら、利用者の ID と許可された範囲の情報が届く。
+
+アプリの画面からログインさせるときは、アプリの Worker が OAuth クライアントになる。クライアントの情報を `https://<app>.y-kaz.com/oauth/client.json` のように自分のオリジンで公開し、戻り先も同じオリジンにする。オリジンが `FIRST_PARTY_ORIGINS` にあれば、同意画面は出ない。
 
 ## 開発
 
