@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef } from "react";
 import { type ViewportHandle, ZOOM_STEP } from "~/components/canvas/viewport";
+import { isInputTarget } from "~/lib/input-target";
 
 /**
  * ⌘0 でフィット、⌘1 で 100%、⌘− / ⌘+ で段階ズームするキャンバス用
@@ -25,15 +26,7 @@ export function useCanvasShortcuts(
 			) {
 				return;
 			}
-			const target = event.target;
-			if (
-				target instanceof HTMLElement &&
-				(target.tagName === "INPUT" ||
-					target.tagName === "TEXTAREA" ||
-					target.isContentEditable)
-			) {
-				return;
-			}
+			if (isInputTarget(event.target)) return;
 			event.preventDefault();
 			const vp = viewportRefRef.current.current;
 			if (!vp) return;

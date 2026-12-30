@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useSnapcrop } from "~/contexts/snapcrop-context";
 import { moveHighlight } from "~/lib/highlight-engine";
+import { isInputTarget } from "~/lib/input-target";
 
 /**
  * マーカーツール用のキーボードショートカット。use-arrow-shortcuts.ts の先例に
@@ -108,15 +109,6 @@ export function useHighlightShortcuts() {
 		document.addEventListener("keydown", handler);
 		return () => document.removeEventListener("keydown", handler);
 	}, [engineHandleRef]);
-}
-
-function isInputTarget(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	return (
-		target.tagName === "INPUT" ||
-		target.tagName === "TEXTAREA" ||
-		target.isContentEditable
-	);
 }
 
 function parseArrowKey(key: string): { dx: number; dy: number } | null {

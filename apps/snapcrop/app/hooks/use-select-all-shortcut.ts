@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { CropEngineHandle } from "~/hooks/use-crop-engine";
+import { isInputTarget } from "~/lib/input-target";
 
 type Options = {
 	cropperRef: React.RefObject<CropEngineHandle | null>;
@@ -37,16 +38,7 @@ export function useSelectAllShortcut({ cropperRef, enabled }: Options) {
 				return;
 			}
 
-			const target = event.target;
-			if (
-				target instanceof HTMLElement &&
-				(target.tagName === "INPUT" ||
-					target.tagName === "TEXTAREA" ||
-					target.tagName === "SELECT" ||
-					target.isContentEditable)
-			) {
-				return;
-			}
+			if (isInputTarget(event.target)) return;
 
 			// テキスト選択中は通常の全選択を優先
 			if (window.getSelection()?.toString()) {

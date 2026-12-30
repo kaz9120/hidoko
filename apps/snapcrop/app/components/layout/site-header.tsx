@@ -23,6 +23,7 @@ import { ZoomControl } from "~/components/layout/zoom-control";
 import { ThemeToggle } from "~/components/theme-toggle";
 import { useSnapcrop } from "~/contexts/snapcrop-context";
 import { readImageFromClipboard } from "~/lib/clipboard";
+import { isInputTarget } from "~/lib/input-target";
 import { captureScreen, isScreenCaptureSupported } from "~/lib/screen-capture";
 
 export function SiteHeader() {
@@ -34,15 +35,7 @@ export function SiteHeader() {
 	// Cmd/Ctrl+Z で undo、Cmd/Ctrl+Shift+Z または Cmd/Ctrl+Y で redo
 	useEffect(() => {
 		const handler = (event: globalThis.KeyboardEvent) => {
-			const target = event.target;
-			if (
-				target instanceof HTMLElement &&
-				(target.tagName === "INPUT" ||
-					target.tagName === "TEXTAREA" ||
-					target.isContentEditable)
-			) {
-				return;
-			}
+			if (isInputTarget(event.target)) return;
 			const meta = event.metaKey || event.ctrlKey;
 			if (!meta) {
 				return;

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useSnapcrop } from "~/contexts/snapcrop-context";
 import { moveArrow } from "~/lib/arrow-engine";
+import { isInputTarget } from "~/lib/input-target";
 
 /**
  * 矢印ツール用のキーボードショートカット。use-rect-shortcuts.ts の先例に揃える:
@@ -107,15 +108,6 @@ export function useArrowShortcuts() {
 		document.addEventListener("keydown", handler);
 		return () => document.removeEventListener("keydown", handler);
 	}, [engineHandleRef]);
-}
-
-function isInputTarget(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	return (
-		target.tagName === "INPUT" ||
-		target.tagName === "TEXTAREA" ||
-		target.isContentEditable
-	);
 }
 
 function parseArrowKey(key: string): { dx: number; dy: number } | null {

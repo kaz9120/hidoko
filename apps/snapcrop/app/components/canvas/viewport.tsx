@@ -8,6 +8,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { isInputTarget } from "~/lib/input-target";
 
 export type ViewportHandle = {
 	fitToContainer: () => void;
@@ -327,14 +328,3 @@ export const Viewport = forwardRef<ViewportHandle, ViewportProps>(
 		);
 	},
 );
-
-// use-rect-shortcuts.ts と同じ判定。入力欄 (input / textarea / contenteditable)
-// にフォーカスがあるときは Space を奪わない。
-function isInputTarget(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	return (
-		target.tagName === "INPUT" ||
-		target.tagName === "TEXTAREA" ||
-		target.isContentEditable
-	);
-}
