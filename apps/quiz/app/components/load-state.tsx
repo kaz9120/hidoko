@@ -6,7 +6,7 @@ import {
 	EmptyStateTitle,
 	Spinner,
 } from "takibi-design-system";
-import type { QuestionsState } from "~/lib/questions";
+import type { QuestionsState } from "~/lib/use-questions";
 
 /** 問題を読み込む間と、読み込めなかったときの表示 */
 export function LoadState({

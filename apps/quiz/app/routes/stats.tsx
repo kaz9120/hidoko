@@ -18,12 +18,12 @@ import { percent, ShareBar } from "~/components/share-bar";
 import { EXAM_GENRES, type ExamGenreId, GENRES, genreById } from "~/lib/genres";
 import {
 	accuracy,
+	MODE_LABELS,
 	type Progress,
 	tally,
 	topicPriorities,
 } from "~/lib/progress";
 import { QUESTION_INDEX } from "~/lib/question-index";
-import { MODE_LABELS } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { progressStore, sessionStore } from "~/lib/store";
 import { commit, syncStore } from "~/lib/sync";

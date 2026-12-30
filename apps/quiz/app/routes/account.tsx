@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Button, buttonVariants, Link, toast } from "takibi-design-system";
-import { pageMeta } from "~/lib/site";
+import { pageMeta, SITE_URL } from "~/lib/site";
 import { useHydrated } from "~/lib/store";
 import { connect, pendingCount, signOut, sync, syncStore } from "~/lib/sync";
 
@@ -12,6 +12,7 @@ export const meta = () =>
 	);
 
 const ACCOUNT_URL = "https://id.y-kaz.com/account";
+const MCP_URL = `${SITE_URL}mcp`;
 
 export default function AccountPage() {
 	const state = syncStore.use();
@@ -144,6 +145,7 @@ function SignedIn() {
 			<Link external href={ACCOUNT_URL}>
 				メールやパスワードを変える
 			</Link>
+			<AssistantGuide />
 			<div className="flex flex-col items-start gap-2">
 				<Button
 					disabled={busy}
@@ -170,6 +172,49 @@ function SignedIn() {
 				</p>
 			</div>
 		</>
+	);
+}
+
+/** 成績を読める AI アシスタントのつなぎ方 */
+function AssistantGuide() {
+	const copy = async () => {
+		try {
+			await navigator.clipboard.writeText(MCP_URL);
+			toast.add({ title: "URLをコピーしました" });
+		} catch {
+			toast.add({
+				title: "コピーできませんでした",
+				description: "URLを長押しするか、選んでコピーしてください",
+			});
+		}
+	};
+	return (
+		<section className="flex w-full flex-col items-start gap-3">
+			<h2 className="font-semibold text-fg-strong text-lg">
+				AIに学習の相談をする
+			</h2>
+			<p className="text-base text-fg">
+				Claudeなどのアシスタントをつなぐと、苦手な分野、正答率の推移、予想得点、復習のたまり具合を見ながら、次に何を勉強するか相談できます。アシスタントは成績を読むだけで、書き換えません。
+			</p>
+			<p className="text-base text-fg">
+				Claudeでは、
+				<Link external href="https://claude.ai/customize/connectors">
+					コネクタの設定
+				</Link>
+				からカスタムコネクタを追加し、次のURLを入れます。
+			</p>
+			<div className="flex w-full flex-wrap items-center gap-3">
+				<code className="min-w-0 break-all rounded-lg border border-line-subtle bg-surface-raised px-3 py-2 text-fg-strong text-sm">
+					{MCP_URL}
+				</code>
+				<Button onClick={copy} variant="secondary">
+					URLをコピー
+				</Button>
+			</div>
+			<p className="text-fg-muted text-sm">
+				「苦手な分野を分析して」「今週は何を勉強すればいい？」のように聞けます。
+			</p>
+		</section>
 	);
 }
 

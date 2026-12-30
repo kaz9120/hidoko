@@ -2,6 +2,7 @@
 
 import { MAX_CHANGES, parseChange } from "../app/lib/changes";
 import { SESSION_DAYS } from "./login-session";
+import { isMcpPath, mcpServer } from "./mcp";
 import {
 	authorizeUrl,
 	CALLBACK_PATH,
@@ -181,22 +182,30 @@ async function allowClient(request: Request, env: Env): Promise<boolean> {
 	}
 }
 
-async function route(request: Request, env: Env): Promise<Response> {
+async function route(
+	request: Request,
+	env: Env,
+	ctx: ExecutionContext,
+): Promise<Response> {
 	const { pathname } = new URL(request.url);
 	const key = `${request.method} ${pathname}`;
-	if (!Object.hasOwn(ROUTES, key)) {
+	const isMcp = isMcpPath(pathname);
+	if (!isMcp && !Object.hasOwn(ROUTES, key)) {
 		return pathname.startsWith("/api/")
 			? error(404, "not_found")
 			: env.ASSETS.fetch(request);
 	}
-	if (request.method !== "GET" && !isSameOrigin(request, env)) {
+	// MCP は cookie を見ず、トークンだけで確かめるので、ほかのサイトから呼ばれてもよい
+	if (!isMcp && request.method !== "GET" && !isSameOrigin(request, env)) {
 		return error(403, "cross_site");
 	}
 	if (!(await allowClient(request, env))) return error(429, "rate_limited");
 
 	let res: Response;
 	try {
-		res = await ROUTES[key](request, env);
+		res = isMcp
+			? await mcpServer(env).fetch(request, env, ctx)
+			: await ROUTES[key](request, env);
 	} catch (err) {
 		console.error("[quiz] unhandled error", err);
 		res = error(500, "internal_error");
