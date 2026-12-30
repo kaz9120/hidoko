@@ -1,5 +1,12 @@
 # hidoko-id
 
+## [0.14.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.13.0...hidoko-id-v0.14.0) (2026-12-30)
+
+
+### Features
+
+* **quiz:** ログインすると、成績をほかの端末でも続きから使えるようにする ([#400](https://github.com/kaz9120/hidoko/issues/400)) ([479f88a](https://github.com/kaz9120/hidoko/commit/479f88a18dda05ef15d94479b329ac52904940bd))
+
 ## [0.13.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.12.0...hidoko-id-v0.13.0) (2026-12-30)
 
 
