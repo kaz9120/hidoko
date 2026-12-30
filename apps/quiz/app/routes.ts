@@ -13,6 +13,7 @@ export default [
 		route("review", "routes/review.tsx"),
 		route("stats", "routes/stats.tsx"),
 		route("about", "routes/about.tsx"),
+		route("account", "routes/account.tsx"),
 	]),
 	route("quiz", "routes/quiz.tsx"),
 ] satisfies RouteConfig;

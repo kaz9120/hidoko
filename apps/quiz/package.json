@@ -7,11 +7,12 @@
 	"scripts": {
 		"build": "react-router build && cp build/client/__spa-fallback.html build/client/404.html",
 		"dev": "react-router dev",
+		"dev:worker": "bun run build && wrangler dev --port 8788",
 		"preview": "bun run build && vite preview",
 		"deploy": "bun run build && wrangler deploy",
 		"deploy:dry": "bun run build && wrangler deploy --dry-run",
 		"test": "bun test",
-		"typegen": "react-router typegen",
+		"typegen": "react-router typegen && wrangler types",
 		"typecheck": "bun run typegen && tsc -b",
 		"verify:questions": "bun scripts/verify-questions.ts",
 		"draft": "bun scripts/draft.ts",

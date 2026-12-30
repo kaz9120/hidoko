@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "takibi-design-system";
+import type { Change } from "./changes";
 import { selectPlan } from "./coach";
-import {
-	addSession,
-	applyAnswer,
-	type Progress,
-	type QuizMode,
-} from "./progress";
+import { dayKey } from "./exam";
+import type { QuizMode } from "./progress";
 import { QUESTION_INDEX } from "./question-index";
 import { loadedQuestion, loadQuestions } from "./questions";
 import {
@@ -18,6 +15,7 @@ import {
 	selectQuestions,
 } from "./quiz";
 import { goalStore, progressStore, sessionStore } from "./store";
+import { commit } from "./sync";
 
 const select = (request: QuizRequest, now: number) =>
 	request.mode === "plan"
@@ -88,6 +86,18 @@ export function useStartQuiz() {
 	return { start, pending };
 }
 
+const answerOf = (
+	questionId: string,
+	correct: boolean,
+	at: number,
+): Change => ({
+	type: "answer",
+	questionId,
+	correct,
+	at,
+	day: dayKey(at),
+});
+
 export function answerCurrent(chosen: string | null) {
 	const session = sessionStore.get();
 	if (!session || session.finishedAt) return;
@@ -96,9 +106,7 @@ export function answerCurrent(chosen: string | null) {
 		if (item.chosen !== undefined) return;
 		const question = loadedQuestion(item.questionId);
 		if (question) {
-			progressStore.update((p) =>
-				applyAnswer(p, question.id, chosen === question.answer, Date.now()),
-			);
+			commit(answerOf(question.id, chosen === question.answer, Date.now()));
 		}
 	}
 	sessionStore.set(chooseOption(session, chosen));
@@ -120,20 +128,20 @@ export function finishQuiz() {
 			? [{ question, correct: item.chosen === question.answer }]
 			: [];
 	});
-	progressStore.update((p) => {
-		const answered: Progress = revealsAtEnd(session)
-			? graded.reduce(
-					(acc, g) => applyAnswer(acc, g.question.id, g.correct, now),
-					p,
-				)
-			: p;
-		return addSession(answered, {
-			at: now,
-			mode: session.mode,
-			total: graded.length,
-			correct: graded.filter((g) => g.correct).length,
-		});
-	});
+	commit(
+		...(revealsAtEnd(session)
+			? graded.map((g) => answerOf(g.question.id, g.correct, now))
+			: []),
+		{
+			type: "session",
+			session: {
+				at: now,
+				mode: session.mode,
+				total: graded.length,
+				correct: graded.filter((g) => g.correct).length,
+			},
+		},
+	);
 	sessionStore.set({ ...session, finishedAt: now });
 }
 

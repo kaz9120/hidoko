@@ -34,8 +34,11 @@
 		}
 	],
 	// OAuth のトークンと許可の記録。workers-oauth-provider がハッシュと暗号化をして書く。
-	// id を書かないと、デプロイのときに wrangler が名前空間を作り、以後はそれを使い続ける。
-	"kv_namespaces": [{ "binding": "OAUTH_KV" }],
+	// id を省くと wrangler が自動で作るが、PR のビルドが先に作った名前と本番のデプロイが
+	// ぶつかって失敗する。必ず書いておく。
+	"kv_namespaces": [
+		{ "binding": "OAUTH_KV", "id": "1066f007a5ea4ca28f2c663e8c7d9c86" }
+	],
 	// 期限切れのセッションとトークンの掃除。毎日 3:17（日本時間）。
 	"triggers": {
 		"crons": ["17 18 * * *"]
@@ -86,10 +89,10 @@
 	"vars": {
 		// ?return_to= の検証に使うファーストパーティオリジン許可リスト。
 		// origin 単位の完全一致でしか通さない。
-		"FIRST_PARTY_ORIGINS": "https://y-kaz.com,https://snapcrop.y-kaz.com,https://note-ogp.y-kaz.com",
+		"FIRST_PARTY_ORIGINS": "https://y-kaz.com,https://snapcrop.y-kaz.com,https://note-ogp.y-kaz.com,https://quiz.y-kaz.com",
 		// OAuth のトークンを使えるアプリ。`表示名=resource` をカンマ区切りで並べる。
 		// トークンは 1 つの resource にだけ通用し、他のアプリでは使えない。
-		"OAUTH_RESOURCES": "note カバー画像=https://note-ogp.y-kaz.com/mcp",
+		"OAUTH_RESOURCES": "note カバー画像=https://note-ogp.y-kaz.com/mcp,教養クイズ=https://quiz.y-kaz.com/api",
 		// 検証メール内リンクを組み立てるベース URL。OAuth の issuer も兼ねる。
 		"PUBLIC_BASE_URL": "https://id.y-kaz.com",
 		// 本番では sender が設定済みなので dev fallback を切る。

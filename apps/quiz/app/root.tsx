@@ -18,6 +18,7 @@ import faviconUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import type { Route } from "./+types/root";
 import "./globals.css";
 import { handoverScript, receiveHandover } from "./lib/handover";
+import { startSync } from "./lib/sync";
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "icon", type: "image/svg+xml", href: faviconUrl },
@@ -80,6 +81,7 @@ export default function App() {
 	useEffect(() => {
 		if (handedOver) toast.add({ title: "これまでの成績を引き継ぎました" });
 	}, []);
+	useEffect(() => startSync(), []);
 	return (
 		<TooltipProvider>
 			<Outlet />

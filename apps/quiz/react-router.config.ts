@@ -3,5 +3,14 @@ import type { Config } from "@react-router/dev/config";
 export default {
 	ssr: false,
 	// クローラーは JS を実行しないので、meta タグを静的 HTML に焼き込む
-	prerender: ["/", "/goal", "/train", "/review", "/stats", "/about", "/quiz"],
+	prerender: [
+		"/",
+		"/goal",
+		"/train",
+		"/review",
+		"/stats",
+		"/about",
+		"/account",
+		"/quiz",
+	],
 } satisfies Config;
