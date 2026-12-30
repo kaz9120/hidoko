@@ -51,6 +51,8 @@ cp .dev.vars.example .dev.vars
 2. `bunx wrangler d1 migrations apply hidoko-id` で本番にスキーマを当てる
 3. `bun --filter hidoko-id deploy`
 
+migration はデプロイでは適用されない。スキーマを変えるときは、マージの前に本番へ当てる。
+
 ## デザイン仕様
 
-`design_handoff_hidoko_id/README.md` を参照。ユーザー可視のコピーでは「Hidoko」「火床」は出さず、「アカウント」「共通アカウント」など中立な語に置換している（AGENTS.md のブランドルール）。
+ユーザー可視のコピーでは「Hidoko」「火床」は出さず、「アカウント」「共通アカウント」など中立な語に置換している（AGENTS.md のブランドルール）。

@@ -1,12 +1,12 @@
 # AGENTS.md
 
-Hidoko で開発するときに知っておくべきルールをまとめる。人間も AI エージェントもここを起点にする。
+Hidoko で開発するときのルール。コードや設定を読めば分かることは書かない。
 
 ## このリポジトリの位置づけ
 
 - 「焚き火を愛するエンジニア」が個人開発を楽しむための火床（基盤）。コンセプトは [README.md](README.md) を参照。
 - 個人プロジェクト群を束ねるモノレポで、`apps/*` がプロダクト、`packages/*` が共通基盤。
-- AI 駆動開発を前提に整備している。タスクの整理から PR・レビュー対応までの流れは後述の「開発フロー」を見る。
+- 開発は AI が自律して進める。実装からマージ、本番の確認までを AI が受け持ち、人間は方針を決める（後述の「開発フロー」）。
 
 ## ひどことアプリの関係
 
@@ -19,7 +19,7 @@ Hidoko で開発するときに知っておくべきルールをまとめる。�
   - これらはエンドユーザーには露出しない
 - Storybook やリポジトリ内ドキュメントの説明文・サンプルテキストは内部用なので「火床」「Hidoko」を使ってよい
 
-新しい画面・アプリを作るときは、このルールを当てはめてから装飾文言を考える。違反を見つけたら直す（先行対応の例: PR #116 で note-ogp のひどこ表記を除去）。
+新しい画面・アプリを作るときは、このルールを当てはめてから装飾文言を考える。違反を見つけたら直す。
 
 ## 作者の公開 URL
 
@@ -46,15 +46,12 @@ Hidoko で開発するときに知っておくべきルールをまとめる。�
 | パッケージマネージャ / ランタイム | [Bun](https://bun.sh) (`>=1.3.9`) |
 | 言語 | TypeScript |
 | Lint / Format | [Biome](https://biomejs.dev) |
-| Git hook | Husky + lint-staged |
-| Commit lint | commitlint (`@commitlint/config-conventional`) |
-| 依存更新 | Renovate |
-| CI | GitHub Actions |
+| CI / 自動マージ | GitHub Actions（[ci.yml](.github/workflows/ci.yml)） |
 | コードレビュー | CodeRabbit（設定は [.coderabbit.yaml](.coderabbit.yaml)） |
 | デプロイ | Cloudflare Workers Builds（PR ごとに preview URL を自動コメント） |
 | デザインシステム | [Takibi Design System](https://design-system.y-kaz.com)（npm の `takibi-design-system`） |
 | コンポーネントカタログ | [Storybook](https://storybook.js.org) v10 (`apps/storybook` に集約) |
-| VRT | [reg-suit](https://github.com/reg-viz/reg-suit) + `@storybook/test-runner` (PR コメントで差分通知) |
+| VRT | [reg-suit](https://github.com/reg-viz/reg-suit) + `@storybook/test-runner` （PR コメントで差分通知） |
 
 `npm` / `yarn` / `pnpm` は使わない。すべて `bun` 経由。
 
@@ -67,7 +64,8 @@ bun install              # 依存インストール（lockfile は bun.lock）
 bun run check            # Biome で format + lint + 自動修正
 bun run typecheck        # 全 workspace で tsc --noEmit
 bun run takibi:check     # Takibi に定義のないクラスや CSS 変数が残っていないかを調べる
-bun run preflight        # push 前の一括チェック（check + typecheck + takibi:check）
+bun run test             # テストのある workspace で bun test
+bun run preflight        # push 前の一括チェック（check から test までの 4 つ）
 ```
 
 特定の workspace に絞るとき:
@@ -81,16 +79,27 @@ bun --filter snapcrop build    # apps/snapcrop のビルド
 
 ## 開発フロー
 
-タスクは「Issue → ブランチ → Draft PR → 実装 → レビュー対応 → マージ」で進める。
+依頼を受けたら、マージと本番の確認まで自分で進める。途中で承認を待たない。
 
-1. タスクを Issue にする（[テンプレート](.github/ISSUE_TEMPLATE/): 機能・改善 / バグ / 整備）。Why / What / Done を埋めた Issue は、そのまま AI に開発を依頼できる粒度になる。軽微な変更は Issue を省略してよい。
-2. `main` から feature ブランチを切る。prefix は `feature/` `fix/` `refactor/` `docs/` `style/` `perf/`、本体は英語 kebab-case（例: `feature/add-user-profile-page`）。
-3. 実装する。push 前に `bun run preflight` を通す。
-4. コミットする（Conventional Commits 準拠。後述）。
-5. PR を出す。description は [PR テンプレート](.github/PULL_REQUEST_TEMPLATE.md) の構造（Why / What / Done / 確認方法）で書き、実装の進行に合わせて最新化し続ける。
-6. CI（lint / takibi-classes / typecheck / build / commitlint / vrt）と Cloudflare Workers Builds の preview を確認する。preview URL は Cloudflare 側が sticky コメントするので GitHub Actions で自前実装しない。
-7. CodeRabbit のレビューに対応する。指摘は鵜呑みにせず妥当性を検証し、採用しない場合も理由を返信する。
-8. マージするかどうかは人間が判断する。
+1. `main` からブランチを切って実装し、`bun run preflight` を通す。
+2. **Draft** で PR を出す。Draft のうちに CI（lint / typecheck / test / build / VRT）と CodeRabbit のレビューが走る。
+3. 差分を自分でも見直す。CodeRabbit の指摘は妥当なものだけ直し、直さないものは理由を返信する。上限などでレビューが付かないときは待たず、自分の見直しで代える。
+4. 変えた画面は実際に動かして目で確かめる。VRT の差分はジョブを落とさないので、PR コメントを見て、意図した差分だけであることを確かめる。
+5. Draft を外す。これが「マージしてよい」の合図になり、CI がもう一度通ると squash でマージされる。
+6. マージすると Cloudflare Workers Builds が本番に出す。`main` の CI とデプロイの結果、変えた画面の本番を確かめる。壊れていたら、まず revert の PR で戻してから直す。
+
+作業中に見つけた範囲外の問題は、Issue にする（[テンプレート](.github/ISSUE_TEMPLATE/)）。
+
+### 人間に確認すること
+
+次のものは Draft のまま、何を決めてほしいかを書いて人間に渡す。これ以外は自分で決めて進め、判断の理由を PR に残す。
+
+- 本番のデータや設定に手作業が要る変更（`apps/hidoko-id/migrations` の適用、シークレット、DNS、有料サービスの追加など）。migration はデプロイでは適用されないので、先にマージすると本番が壊れる
+- アプリや公開中の機能の廃止、公開 URL の変更
+- 利用規約とプライバシーポリシー、[BRAND.md](BRAND.md)、作者本人の言葉として出る文章
+- `.github/workflows` の変更。マージの条件そのものなので、CI も自動ではマージしない
+
+`main` への直接 push はしない。リリース PR は手で編集もマージもしない。
 
 ## Cloudflare Workers Builds の監視パス
 
@@ -108,42 +117,28 @@ bun run cf:watch-paths             # Cloudflare に反映
 
 ## コミット規約
 
-`@commitlint/config-conventional` を使う。
-
-形式:
-
-```
-<type>(<scope>): <subject>
-```
-
-- `type`: `feat` / `fix` / `chore` / `docs` / `refactor` / `test` / `ci` / `build` / `perf` / `style` / `revert`。
-- `scope`: 影響範囲（例: `snapcrop`、`homepage`、`ui`）。リポジトリ全体に及ぶときは省略可。
-- `subject`: 何をしたかを 1 行で。**先頭は lowercase Latin か日本語**にする（`Capital` 始まりの英文は reject される）。
-
-例:
+PR タイトルが squash 後のコミットの件名になり、release-please がそこから version と CHANGELOG を決める。形式は [Conventional Commits](https://www.conventionalcommits.org/ja/) で、CI がタイトルを検証する。ブランチ内のコミットも本文に残るので、同じ形式で書く。
 
 ```
 feat(snapcrop): クロップ画像を Cmd/Ctrl+C でクリップボードへコピー
 fix(snapcrop): favicon をライト用 mark-cream に差し替え
-ci: PR ベースで lint / typecheck / build / commitlint を回す
 ```
 
-`commit-msg` フックで commitlint が走る。CI でも PR 範囲のコミットを検証する。`--no-verify` でフックを飛ばさない。
+`scope` は workspace 名（`snapcrop`、`shinra` など）。リポジトリ全体に及ぶときは省く。
 
 ## バージョン運用ルール
 
 各 app と `packages/app-kit` のバージョンは [release-please](https://github.com/googleapis/release-please) の manifest モードで管理する。設定は [release-please-config.json](release-please-config.json)、現在のバージョンは [.release-please-manifest.json](.release-please-manifest.json) を見る。
 
-- semver に従い、bump は Conventional Commits から自動算出する。`feat` は minor、`fix` は patch、`BREAKING CHANGE` は major。PR 著者がバージョンのために行う追加作業はない。
+- semver に従い、bump は Conventional Commits から自動算出する。`feat` は minor、`fix` は patch、`BREAKING CHANGE` は major。
 - 1.0 未満の間は `BREAKING CHANGE` も minor 扱いになる（`bump-minor-pre-major`）。`1.0.0` を切る判断は自動化せず、人間がコミット footer に `Release-As: 1.0.0` を書いて明示する。
 - `packages/app-kit` に release 対象の変更が入ると、`node-workspace` plugin が依存する app にも patch bump を波及させる。
-- main にコミットが積まれるたび、[release-please.yml](.github/workflows/release-please.yml) がリリース PR を作成・更新し、auto-merge を有効化する。required checks（lint / typecheck）の通過後に自動でマージされ、`package.json` の version と `CHANGELOG.md` が更新され、タグ（`<package>-v<version>`）と GitHub Release が作られる。人間によるマージ判断は不要（バージョン表記を本番デプロイに追従させるため）。
+- main にコミットが積まれるたび、[release-please.yml](.github/workflows/release-please.yml) がリリース PR を作成・更新し、CI の通過後に自動でマージされる。`package.json` の version と `CHANGELOG.md` が更新され、タグ（`<package>-v<version>`）と GitHub Release が作られる。
 - npm への publish はしない。バージョンはフッター表示と変更履歴のためのもの。
 
 ## コードスタイル
 
 - フォーマット・lint は Biome に従う（設定は [biome.json](biome.json)）。手で整形しない。
-- `pre-commit` フックで lint-staged が変更ファイルにだけ Biome をかける。
 - TypeScript は各 workspace の `tsconfig.json` が [tsconfig.base.json](tsconfig.base.json) を継承する。strict は base 側で有効化。
 
 ## デザインと UI
@@ -155,9 +150,6 @@ ci: PR ベースで lint / typecheck / build / commitlint を回す
 - CSS の入口は `@import "tailwindcss";` のあとに `@import "takibi-design-system/styles.css";`。フォントは Google Fonts を `<link>` で読む（各アプリの `root.tsx` を参照）。
 - 計測タグなど、見た目を持たない共通部品は [packages/app-kit](packages/app-kit) に置く。
 
-## AI エージェント向けの注意
+## コメントの投稿
 
-- 上記のルールは人間にもエージェントにも等しく適用される。
-- 実装タスクはコードを書いて終わりにせず、PR 作成・CI 通過・レビュー対応まで完走する（Claude Code 向けの詳細は [CLAUDE.md](CLAUDE.md)）。
-- ルールが曖昧・矛盾していると感じたら、推測で進めずに本ファイルを更新する PR を出す。
-- 自動投稿のコメントには末尾に `_🤖 by Claude Code_` を付け、人間のコメントと区別できるようにする。
+GitHub に自動で投稿するコメントには、末尾に `_🤖 by Claude Code_` を付け、人間のコメントと区別できるようにする。
