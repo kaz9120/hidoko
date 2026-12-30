@@ -12,10 +12,7 @@ import { hitTestText, type TextAnnotation } from "~/lib/text-engine";
  * union なので、呼び側は `hit.kind` でそのまま分岐できる。
  */
 export type AnnotationHit =
-	| RectAnnotation
-	| ArrowAnnotation
-	| TextAnnotation
-	| HighlightAnnotation;
+	RectAnnotation | ArrowAnnotation | TextAnnotation | HighlightAnnotation;
 
 /** 全種別の注釈リストをまとめて受け渡すための入れ物。 */
 export type AnnotationLists = {
