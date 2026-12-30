@@ -63,6 +63,9 @@ export function secureResponse(request: Request, res: Response): Response {
 		String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))),
 	);
 	headers.set("Content-Security-Policy", contentSecurityPolicy(nonce));
+	// no-transform で、Cloudflare の計測タグの自動挿入を止める。メール内リンクの
+	// トークンが載った URL を、計測に送らせない。
+	headers.set("Cache-Control", "no-store, no-transform");
 	headers.delete("ETag");
 	headers.delete("Last-Modified");
 	return new HTMLRewriter()

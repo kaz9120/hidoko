@@ -391,7 +391,7 @@ test("画面には、script の nonce と一致する CSP などのヘッダを�
 	const nonce = csp.match(/'nonce-([^']+)'/)?.[1];
 	expect(await res.text()).toContain(`<script nonce="${nonce}">`);
 	expect(csp).toContain("frame-ancestors 'none'");
-	expect(res.headers.get("cache-control")).toBe("no-store");
+	expect(res.headers.get("cache-control")).toBe("no-store, no-transform");
 	expect(res.headers.get("etag")).toBeNull();
 	expect(res.headers.get("strict-transport-security")).toContain("max-age=");
 	expect(res.headers.get("referrer-policy")).toBe("same-origin");
