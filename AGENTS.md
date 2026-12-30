@@ -86,7 +86,7 @@ bun --filter snapcrop build    # apps/snapcrop のビルド
 3. 差分を自分でも見直す。CodeRabbit の指摘は妥当なものだけ直し、直さないものは理由を返信する。上限などでレビューが付かないときは待たず、自分の見直しで代える。
 4. 変えた画面は実際に動かして目で確かめる。VRT の差分はジョブを落とさないので、PR コメントを見て、意図した差分だけであることを確かめる。
 5. Draft を外す。これが「マージしてよい」の合図になり、CI がもう一度通ると squash でマージされる。
-6. マージすると Cloudflare Workers Builds が本番に出す。`main` の CI とデプロイの結果、変えた画面の本番を確かめる。壊れていたら、まず revert の PR で戻してから直す。shinra だけは Workers Builds の Git 連携がまだなく、マージしても本番に出ない。`bun --filter shinra deploy` が要ることを人間に伝える。
+6. マージすると Cloudflare Workers Builds が本番に出す。`main` の CI とデプロイの結果、変えた画面の本番を確かめる。壊れていたら、まず revert の PR で戻してから直す。
 
 作業中に見つけた範囲外の問題は、Issue にする（[テンプレート](.github/ISSUE_TEMPLATE/)）。
 
