@@ -129,6 +129,12 @@ jobs:
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
           REG_NOTIFY_CLIENT_ID: ${{ secrets.REG_NOTIFY_CLIENT_ID }}
         run: bun run vrt:run
+      # PR コメントには件数しか出ないので、どの story かをログに残す。
+      - name: List changed stories
+        run: |
+          if [ -f .reg/out.json ]; then
+            jq -r '(.failedItems[]? | "changed: \(.)"), (.newItems[]? | "new: \(.)"), (.deletedItems[]? | "deleted: \(.)")' .reg/out.json
+          fi
 
   merge:
     name: Auto merge

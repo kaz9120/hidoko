@@ -22,7 +22,7 @@ bun --filter hidoko-storybook test-storybook   # Playwright で全 story の scr
 
 `test-storybook` は、全 story を 1280x800 で開いて `__screenshots__/<storyId>.png` に撮る。描画に失敗した story があれば落ちる。CI の `vrt` ジョブがこれを PR と main で実行し、[reg-suit](https://github.com/reg-viz/reg-suit) が R2 にある main の画像と比べて、差分を PR にコメントする。
 
-差分があってもジョブは落ちない。意図した差分かどうかは、PR を出した側が Draft を外す前に確かめる。レポートを開けない環境では、上のコマンドで Storybook を配信し、変えた story を撮って見る。
+差分があってもジョブは落ちない。意図した差分かどうかは、PR を出した側が Draft を外す前に確かめる。変わった story の名前は、ジョブのログの「List changed stories」に出る。レポートを開けない環境では、上のコマンドで Storybook を配信し、変えた story を撮って見る。
 
 アプリの組み合わせ UI を足すときは story も足す。状態の違い（空、長文、エラーなど）も story にしておくと、VRT で守られる。
 

@@ -27,6 +27,8 @@ const config: TestRunnerConfig = {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		// <takibi-embers> など prefers-reduced-motion を尊重する実装を静止状態に倒す。
 		await page.emulateMedia({ reducedMotion: "reduce" });
+		// 今日の日付を出す story が、日をまたぐだけで差分にならないようにする。
+		await page.clock.setFixedTime(new Date("2026-01-15T12:00:00+09:00"));
 	},
 	async postVisit(page, context) {
 		await waitForPageReady(page);
