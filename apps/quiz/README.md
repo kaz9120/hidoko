@@ -6,7 +6,7 @@
 
 ## ログインと同期
 
-画面は静的な HTML のままで、`/api/*`、`/auth/*`、`/oauth/*` だけを Worker（[workers/app.ts](workers/app.ts)）が受ける。
+画面は静的な HTML のままで、`/api/*`、`/auth/*`、`/oauth/*` と、次に書く MCP だけを Worker（[workers/app.ts](workers/app.ts)）が受ける。
 
 - ログインは [hidoko-id](../hidoko-id/README.md) への OAuth。トークンは Worker の中（`LoginSession`）に置き、ブラウザには `__Host-` 付きの cookie だけを渡す。
 - 成績は利用者ごとの Durable Object（`StudyData`）に置く。保存先はデプロイのときに作られるので、手作業は要らない。
@@ -15,7 +15,17 @@
 - ログアウトすると、端末の成績を消す。送れていない変更があるときは、ログアウトさせない。
 - アカウントが削除されたかを週に 1 回確かめ、削除されていれば成績を消す。
 
-### 手元で動かす
+## MCP
+
+`https://quiz.y-kaz.com/mcp` に Claude などのアシスタントをつなぐと、成績を分析して学習の相談に乗れる。ツールの一覧と説明は [workers/mcp.ts](workers/mcp.ts)、集計は [workers/analysis.ts](workers/analysis.ts) にある。
+
+- 成績は読むだけで、書き換えるツールは置いていない。
+- 集計には画面と同じ関数を使い、アシスタントの言う数字と画面の数字を食い違わせない。
+- 認証は hidoko-id の OAuth。トークンの宛先は画面用（`/api`）と分けてあり、互いに使えない。スコープは要求しない。
+- 日付は日本時間でそろえる。
+- 読ませる情報を増やすときは、画面の「このアプリについて」の「保存する情報」も直す。
+
+## 手元で動かす
 
 `bun --filter quiz dev` は画面だけを動かす。ログインまで試すときは、hidoko-id を README のとおりに準備してから、2 つの Worker を動かす。
 
@@ -28,7 +38,9 @@ bun run dev:worker                # http://localhost:8787
 bun --filter quiz dev:worker      # 別の端末で。http://localhost:8788
 ```
 
-本番と違い、同意画面が出る。
+本番と違い、ログインでも同意画面が出る。
+
+MCP を試すときは、同じように `client:<名前>` を KV に登録し、`redirectUris` に手元の MCP クライアントの戻り先を書く。
 
 ## 前の URL からの移行
 

@@ -7,9 +7,10 @@ import { percent } from "~/components/share-bar";
 import { examVerdict } from "~/lib/coach";
 import { EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
 import { genreById } from "~/lib/genres";
+import { MODE_LABELS } from "~/lib/progress";
 import { loadedQuestion } from "~/lib/questions";
 import type { QuizSession } from "~/lib/quiz";
-import { MODE_LABELS, useStartQuiz } from "~/lib/quiz-actions";
+import { useStartQuiz } from "~/lib/quiz-actions";
 
 export function QuizResult({ session }: { session: QuizSession }) {
 	const navigate = useNavigate();

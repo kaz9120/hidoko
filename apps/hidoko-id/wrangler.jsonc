@@ -92,7 +92,7 @@
 		"FIRST_PARTY_ORIGINS": "https://y-kaz.com,https://snapcrop.y-kaz.com,https://note-ogp.y-kaz.com,https://quiz.y-kaz.com",
 		// OAuth のトークンを使えるアプリ。`表示名=resource` をカンマ区切りで並べる。
 		// トークンは 1 つの resource にだけ通用し、他のアプリでは使えない。
-		"OAUTH_RESOURCES": "note カバー画像=https://note-ogp.y-kaz.com/mcp,教養クイズ=https://quiz.y-kaz.com/api",
+		"OAUTH_RESOURCES": "note カバー画像=https://note-ogp.y-kaz.com/mcp,教養クイズ=https://quiz.y-kaz.com/api,教養クイズ=https://quiz.y-kaz.com/mcp",
 		// 検証メール内リンクを組み立てるベース URL。OAuth の issuer も兼ねる。
 		"PUBLIC_BASE_URL": "https://id.y-kaz.com",
 		// 本番では sender が設定済みなので dev fallback を切る。

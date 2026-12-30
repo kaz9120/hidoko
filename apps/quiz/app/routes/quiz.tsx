@@ -13,17 +13,14 @@ import { QuestionCard } from "~/components/question-card";
 import { QuizResult } from "~/components/quiz-result";
 import { WikiPanel } from "~/components/wiki-panel";
 import { SECONDS_PER_QUESTION } from "~/lib/exam";
-import { loadedQuestion, useQuestions } from "~/lib/questions";
+import { MODE_LABELS } from "~/lib/progress";
+import { loadedQuestion } from "~/lib/questions";
 import { type QuizSession, revealsAtEnd } from "~/lib/quiz";
-import {
-	answerCurrent,
-	finishQuiz,
-	MODE_LABELS,
-	moveTo,
-} from "~/lib/quiz-actions";
+import { answerCurrent, finishQuiz, moveTo } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { progressStore, sessionStore, useHydrated } from "~/lib/store";
 import { commit } from "~/lib/sync";
+import { useQuestions } from "~/lib/use-questions";
 
 export const meta = () => [
 	...pageMeta("問題"),

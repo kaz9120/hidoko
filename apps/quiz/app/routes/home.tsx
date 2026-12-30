@@ -17,10 +17,11 @@ import {
 import { PlanCard } from "~/components/plan-card";
 import { percent } from "~/components/share-bar";
 import { EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
+import { GENRE_ICONS } from "~/lib/genre-icons";
 import { GENRES } from "~/lib/genres";
-import { accuracy, isDue, tally } from "~/lib/progress";
+import { accuracy, isDue, MODE_LABELS, tally } from "~/lib/progress";
 import { QUESTION_INDEX } from "~/lib/question-index";
-import { MODE_LABELS, useStartQuiz } from "~/lib/quiz-actions";
+import { useStartQuiz } from "~/lib/quiz-actions";
 import { pageMeta, SITE_NAME } from "~/lib/site";
 import { progressStore, sessionStore, useNow } from "~/lib/store";
 
@@ -131,7 +132,7 @@ export default function Home() {
 							QUESTION_INDEX.filter((q) => q.genre === genre.id),
 							progress,
 						);
-						const Icon = genre.icon;
+						const Icon = GENRE_ICONS[genre.id];
 						return (
 							<InteractiveCard
 								className="p-4"

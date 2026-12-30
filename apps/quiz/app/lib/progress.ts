@@ -38,6 +38,15 @@ export const QUIZ_MODES = [
 
 export type QuizMode = (typeof QUIZ_MODES)[number];
 
+export const MODE_LABELS: Record<QuizMode, string> = {
+	plan: "今日の学習",
+	quick: "おまかせ",
+	train: "ジャンル別",
+	weak: "苦手克服",
+	review: "復習",
+	mock: "模試",
+};
+
 export interface Progress {
 	records: Record<string, AnswerRecord>;
 	/** 新しい順。直近だけを残す */

@@ -7,7 +7,7 @@
 	"scripts": {
 		"build": "react-router build && cp build/client/__spa-fallback.html build/client/404.html",
 		"dev": "react-router dev",
-		"dev:worker": "bun run build && wrangler dev --port 8788",
+		"dev:worker": "bun run build && wrangler dev --port 8788 --inspector-port 9331 --local-upstream localhost:8788",
 		"preview": "bun run build && vite preview",
 		"deploy": "bun run build && wrangler deploy",
 		"deploy:dry": "bun run build && wrangler deploy --dry-run",
@@ -19,14 +19,18 @@
 		"article": "bun scripts/article.ts"
 	},
 	"dependencies": {
+		"@cloudflare/workers-oauth-provider": "^1.5.0",
+		"@modelcontextprotocol/server": "^2.6.0",
 		"app-kit": "workspace:*",
 		"lucide-react": "^1.17.0",
 		"react": "^19.2.7",
 		"react-dom": "^19.2.7",
 		"react-router": "^7.17.0",
-		"takibi-design-system": "^0.1.0"
+		"takibi-design-system": "^0.1.0",
+		"zod": "^4.6.6"
 	},
 	"devDependencies": {
+		"@modelcontextprotocol/client": "^2.6.0",
 		"@react-router/dev": "^7.17.0",
 		"@react-router/node": "^7.17.0",
 		"@storybook/react-vite": "^10.4.2",

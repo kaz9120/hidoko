@@ -1,4 +1,4 @@
-# ローカルで、手元の hidoko-id にログインするための設定。README の「ログインと同期を手元で動かす」を見る。
+# ローカルで、手元の hidoko-id にログインするための設定。README の「手元で動かす」を見る。
 PUBLIC_ORIGIN=http://localhost:8788
 ID_ORIGIN=http://localhost:8787
 # 文書の URL は公開の https しか使えないので、ローカルでは KV に登録したクライアントを名乗る

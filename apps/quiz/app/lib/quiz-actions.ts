@@ -4,7 +4,6 @@ import { toast } from "takibi-design-system";
 import type { Change } from "./changes";
 import { selectPlan } from "./coach";
 import { dayKey } from "./exam";
-import type { QuizMode } from "./progress";
 import { QUESTION_INDEX } from "./question-index";
 import { loadedQuestion, loadQuestions } from "./questions";
 import {
@@ -144,12 +143,3 @@ export function finishQuiz() {
 	);
 	sessionStore.set({ ...session, finishedAt: now });
 }
-
-export const MODE_LABELS: Record<QuizMode, string> = {
-	plan: "今日の学習",
-	quick: "おまかせ",
-	train: "ジャンル別",
-	weak: "苦手克服",
-	review: "復習",
-	mock: "模試",
-};

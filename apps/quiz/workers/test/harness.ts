@@ -6,6 +6,8 @@ import type { Env } from "../types";
 export const ORIGIN = "https://quiz.example.test";
 export const ID_ORIGIN = "https://id.example.test";
 
+const CTX = {} as ExecutionContext;
+
 /** Durable Object の保存領域のうち、Worker が使う分だけをメモリに載せ替える。 */
 class FakeStorage {
 	data = new Map<string, unknown>();
@@ -63,6 +65,8 @@ class FakeNamespace<T> {
 class FakeIdSite {
 	users = new Set(["a@example.com", "b@example.com"]);
 	access = new Map<string, string>();
+	/** MCP クライアントに出したトークン。画面のトークンとは宛先が違う */
+	mcpAccess = new Map<string, string>();
 	refresh = new Map<string, string>();
 	requests: URLSearchParams[] = [];
 	private count = 0;
@@ -94,9 +98,13 @@ class FakeIdSite {
 	};
 
 	validateToken = async (resource: string, token: string) => {
-		const user = this.access.get(token);
-		return resource === `${ORIGIN}/api` && user && this.users.has(user)
-			? { props: { userId: `id-of-${user}`, email: user } }
+		const issued = {
+			[`${ORIGIN}/api`]: this.access,
+			[`${ORIGIN}/mcp`]: this.mcpAccess,
+		}[resource];
+		const user = issued?.get(token);
+		return user && this.users.has(user)
+			? { audience: resource, props: { userId: `id-of-${user}`, email: user } }
 			: null;
 	};
 
@@ -110,6 +118,8 @@ export class TestApp {
 		(ctx) => new LoginSession(ctx as never, this.env),
 	);
 	study = new FakeNamespace((ctx) => new StudyData(ctx as never, this.env));
+	/** cookie を持たない相手からの依頼。MCP クライアントなど */
+	fetch = (request: Request) => app.fetch(request, this.env, CTX);
 	readonly env = {
 		ASSETS: { fetch: async () => new Response("page") },
 		LOGIN_SESSION: this.sessions,
@@ -140,6 +150,7 @@ export class Device {
 		const res = await app.fetch(
 			new Request(new URL(path, ORIGIN), { ...init, headers }),
 			this.app.env,
+			CTX,
 		);
 		for (const line of res.headers.getSetCookie()) {
 			const [pair = "", ...attrs] = line.split("; ");
