@@ -2,7 +2,11 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "hidoko-shinra",
 	"compatibility_date": "2026-05-06",
-	"routes": [{ "pattern": "shinra.y-kaz.com", "custom_domain": true }],
+	"routes": [
+		{ "pattern": "quiz.y-kaz.com", "custom_domain": true },
+		// 前の URL。app/lib/handover.ts のスクリプトが、成績を持たせて quiz へ移す
+		{ "pattern": "shinra.y-kaz.com", "custom_domain": true }
+	],
 	"assets": {
 		"directory": "./build/client",
 		"not_found_handling": "404-page"
