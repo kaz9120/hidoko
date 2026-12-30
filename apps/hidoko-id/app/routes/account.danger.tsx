@@ -7,7 +7,7 @@ import { useOutletContext } from "react-router";
 import { AuthButton } from "~/components/auth-button";
 import { AuthField, AuthInput } from "~/components/auth-input";
 import { Mark } from "~/components/mark";
-import { deleteAccount } from "~/lib/account-api";
+import { deleteAccount, redirectForReauth } from "~/lib/account-api";
 import { ApiError } from "~/lib/auth-api";
 import type { AccountContext } from "./account";
 
@@ -38,6 +38,7 @@ export default function AccountDangerRoute() {
 			await deleteAccount({ confirmEmail });
 			window.location.href = "/signin";
 		} catch (err) {
+			if (redirectForReauth(err, "/account/danger")) return;
 			const msg = err instanceof ApiError ? err.message : "削除できなかった";
 			setError(msg);
 			setSubmitting(false);

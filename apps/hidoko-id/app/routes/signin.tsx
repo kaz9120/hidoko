@@ -25,6 +25,7 @@ export default function SigninRoute() {
 	const initialEmail = params.get("email") ?? "";
 	const justVerified = params.get("verified") === "1";
 	const returnTo = params.get("return_to") ?? "";
+	const isReauth = params.get("reauth") === "1";
 	const oauthError = params.get("oauth_error");
 
 	const [email, setEmail] = useState(initialEmail);
@@ -85,6 +86,12 @@ export default function SigninRoute() {
 			{justVerified ? (
 				<div className="rounded-md border border-success/35 bg-success/14 px-3.5 py-2.5 text-[13px] text-success">
 					メールアドレスを確認した。続けてサインインする
+				</div>
+			) : null}
+
+			{isReauth ? (
+				<div className="rounded-md border border-line bg-surface-overlay px-3.5 py-2.5 text-[13px] text-fg-muted">
+					大事な操作の前に、もう一度サインインして本人だと確かめる
 				</div>
 			) : null}
 

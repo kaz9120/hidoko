@@ -32,7 +32,11 @@ export default function SignupRoute() {
 	const [password, setPassword] = useState("");
 	const [terms, setTerms] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useState<string | null>(
+		params.get("expired") === "1"
+			? "確認リンクの有効期限が切れたか、すでに使われた。もう一度作成する"
+			: null,
+	);
 	const [isWide, setIsWide] = useState(false);
 
 	const googleStartHref = returnTo

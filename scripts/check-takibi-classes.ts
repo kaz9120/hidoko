@@ -173,6 +173,8 @@ function walk(dir: string, out: string[]) {
 			[
 				"node_modules",
 				"build",
+				// Worker は画面を持たない。CSP の `font-src` などをクラスと取り違える
+				"workers",
 				"storybook-static",
 				".react-router",
 				"__screenshots__",
