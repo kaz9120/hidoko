@@ -37,7 +37,7 @@ export default function AccountProfileRoute() {
 				</Link>
 			</header>
 
-			<dl className="grid grid-cols-[140px_1fr] gap-x-6 gap-y-3 text-[14px]">
+			<dl className="grid grid-cols-[84px_minmax(0,1fr)] gap-x-4 gap-y-3 text-[14px] md:grid-cols-[140px_minmax(0,1fr)] md:gap-x-6">
 				<dt className="flex items-center gap-2 text-fg-muted">
 					<User aria-hidden className="size-3.5" /> 表示名
 				</dt>
@@ -48,8 +48,8 @@ export default function AccountProfileRoute() {
 				<dt className="flex items-center gap-2 text-fg-muted">
 					<Mail aria-hidden className="size-3.5" /> メール
 				</dt>
-				<dd className="m-0 flex items-center gap-2 font-mono text-fg-strong">
-					{user.email}
+				<dd className="m-0 flex flex-wrap items-center gap-2 font-mono text-fg-strong">
+					<span className="min-w-0 break-all">{user.email}</span>
 					{user.emailVerified ? (
 						<span
 							className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-sans text-[11px] text-success"

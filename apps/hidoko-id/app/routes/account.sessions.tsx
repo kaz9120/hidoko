@@ -125,7 +125,7 @@ export default function AccountSessionsRoute() {
 
 	return (
 		<div className="flex flex-col gap-6">
-			<header className="flex items-start justify-between gap-4">
+			<header className="flex items-start justify-between gap-4 max-md:flex-col">
 				<div>
 					<Mark tone="ember">セッション</Mark>
 					<h1 className="mt-2 mb-1 font-medium text-[22px] text-fg-strong tracking-[-0.01em]">
@@ -159,7 +159,7 @@ export default function AccountSessionsRoute() {
 						>
 							<Monitor aria-hidden className="mt-1 size-4 text-brand" />
 							<div className="min-w-0 flex-1">
-								<div className="flex items-center gap-2.5">
+								<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
 									<span className="text-[14px] text-fg-strong">
 										{summarizeUserAgent(s.userAgent)}
 									</span>
@@ -191,11 +191,7 @@ export default function AccountSessionsRoute() {
 								disabled={busyId === s.id}
 								onClick={() => onRevoke(s.id, s.isCurrent)}
 							>
-								{busyId === s.id
-									? "失効中…"
-									: s.isCurrent
-										? "このブラウザを失効"
-										: "失効"}
+								{busyId === s.id ? "失効中…" : "失効"}
 							</AuthButton>
 						</li>
 					))}

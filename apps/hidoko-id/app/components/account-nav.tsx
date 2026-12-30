@@ -13,7 +13,10 @@ const NAV = [
 
 export function AccountNav() {
 	return (
-		<nav aria-label="アカウント設定" className="flex flex-col gap-0.5">
+		<nav
+			aria-label="アカウント設定"
+			className="flex flex-wrap gap-0.5 md:flex-col"
+		>
 			{NAV.map((item) => (
 				<NavLink
 					key={item.label}
