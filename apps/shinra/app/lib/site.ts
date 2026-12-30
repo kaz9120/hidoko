@@ -1,5 +1,5 @@
-export const SITE_NAME = "森羅ドリル";
-export const SITE_URL = "https://shinra.y-kaz.com/";
+export const SITE_NAME = "教養クイズ";
+export const SITE_URL = "https://quiz.y-kaz.com/";
 export const SITE_DESCRIPTION =
 	"知識検定の対策用に作った4択の問題集。10ジャンルと2026年の時事の問題を、解説とWikipediaの記事で周りの知識ごと学べます。";
 

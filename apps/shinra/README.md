@@ -1,8 +1,14 @@
 # shinra
 
-知識検定の対策用の4択問題集。画面での名前は「森羅ドリル」。本番は https://shinra.y-kaz.com/ 。
+知識検定の対策用の4択問題集。画面での名前は「教養クイズ」。本番は https://quiz.y-kaz.com/ 。
 
 成績は localStorage にだけ保存し、サーバーには送らない。
+
+## 前の URL からの移行
+
+前の URL の https://shinra.y-kaz.com/ も同じ Worker が受け、同じパスの quiz.y-kaz.com へ移す。成績はドメインごとに分かれて保存されるので、サーバーの 301 では引き継げない。ブラウザの中で成績を読み、URL の `#` より後ろに載せて渡す（[app/lib/handover.ts](app/lib/handover.ts)）。取り込むのはブラウザごとに 1 回だけで、移った先の成績は上書きしない。
+
+やめるときは、`wrangler.jsonc` の `shinra.y-kaz.com` と `handover.ts` を消す。
 
 ## 開発
 
