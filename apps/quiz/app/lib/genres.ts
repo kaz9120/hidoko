@@ -1,20 +1,17 @@
-import {
-	BookOpenTextIcon,
-	ClapperboardIcon,
-	FlaskConicalIcon,
-	GlobeIcon,
-	HouseIcon,
-	LandmarkIcon,
-	type LucideIcon,
-	MapIcon,
-	NewspaperIcon,
-	PaletteIcon,
-	TrophyIcon,
-	UsersIcon,
-} from "lucide-react";
-import { EXAM_GENRE_IDS, type ExamGenreId } from "./genre-ids";
-
-export { EXAM_GENRE_IDS, type ExamGenreId };
+/** 本番の 10 ジャンル。並びは本番の出題順で、10 問ごとに一巡する */
+export const EXAM_GENRE_IDS = [
+	"kotoba",
+	"geo-history",
+	"politics-economy",
+	"society",
+	"world",
+	"science",
+	"life",
+	"sports",
+	"art",
+	"culture",
+] as const;
+export type ExamGenreId = (typeof EXAM_GENRE_IDS)[number];
 
 /** 本番のジャンルに、独立して学ぶ時事を足したもの */
 export const GENRE_IDS = [...EXAM_GENRE_IDS, "news-2026"] as const;
@@ -26,7 +23,6 @@ export type TopicId = (typeof TOPIC_IDS)[number];
 export interface Genre {
 	id: GenreId;
 	name: string;
-	icon: LucideIcon;
 	/** 分野の名前。f はジャンルによってはない */
 	topics: Partial<Record<TopicId, string>>;
 }
@@ -44,7 +40,6 @@ export const GENRES: Genre[] = [
 	{
 		id: "kotoba",
 		name: "ことば",
-		icon: BookOpenTextIcon,
 		topics: topics(
 			"ことわざ・故事成語",
 			"言葉の意味",
@@ -56,13 +51,11 @@ export const GENRES: Genre[] = [
 	{
 		id: "geo-history",
 		name: "地理・歴史",
-		icon: MapIcon,
 		topics: topics("日本史", "世界史", "日本地理", "世界地理", "神話・思想"),
 	},
 	{
 		id: "politics-economy",
 		name: "政治・経済",
-		icon: LandmarkIcon,
 		topics: topics(
 			"国会・選挙",
 			"内閣・行政・自治",
@@ -74,7 +67,6 @@ export const GENRES: Genre[] = [
 	{
 		id: "society",
 		name: "社会",
-		icon: UsersIcon,
 		topics: topics(
 			"労働・福祉・医療",
 			"法律・司法",
@@ -86,7 +78,6 @@ export const GENRES: Genre[] = [
 	{
 		id: "world",
 		name: "国際",
-		icon: GlobeIcon,
 		topics: topics(
 			"各国の政治",
 			"国際機関・条約",
@@ -98,13 +89,11 @@ export const GENRES: Genre[] = [
 	{
 		id: "science",
 		name: "自然科学",
-		icon: FlaskConicalIcon,
 		topics: topics("物理", "化学", "生物・医学", "地学・天文", "数学・情報"),
 	},
 	{
 		id: "life",
 		name: "生活",
-		icon: HouseIcon,
 		topics: topics(
 			"食",
 			"ファッション・美容",
@@ -116,7 +105,6 @@ export const GENRES: Genre[] = [
 	{
 		id: "sports",
 		name: "スポーツ",
-		icon: TrophyIcon,
 		topics: topics(
 			"野球・サッカー",
 			"その他の球技",
@@ -128,7 +116,6 @@ export const GENRES: Genre[] = [
 	{
 		id: "art",
 		name: "芸術",
-		icon: PaletteIcon,
 		topics: topics(
 			"日本文学",
 			"海外文学",
@@ -140,7 +127,6 @@ export const GENRES: Genre[] = [
 	{
 		id: "culture",
 		name: "カルチャー",
-		icon: ClapperboardIcon,
 		topics: topics(
 			"映画・テレビ・舞台",
 			"音楽・アイドル",
@@ -152,7 +138,6 @@ export const GENRES: Genre[] = [
 	{
 		id: "news-2026",
 		name: "時事2026",
-		icon: NewspaperIcon,
 		topics: topics(
 			"国内の政治・経済",
 			"国際情勢",

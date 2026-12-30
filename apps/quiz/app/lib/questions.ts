@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import type { GenreId, TopicId } from "./genres";
 import { metaById, type QuestionMeta } from "./question-index";
 
@@ -56,7 +55,7 @@ const LOADERS: Record<GenreId, Loader> = {
 const loaded = new Map<string, Question>();
 const loading = new Map<GenreId, Promise<void>>();
 
-function loadGenre(genre: GenreId) {
+export function loadGenre(genre: GenreId) {
 	const running = loading.get(genre);
 	if (running) return running;
 	const promise = LOADERS[genre]()
@@ -73,7 +72,7 @@ function loadGenre(genre: GenreId) {
 	return promise;
 }
 
-const genresOf = (ids: string[]) => [
+export const genresOf = (ids: string[]) => [
 	...new Set(
 		ids.flatMap((id) => {
 			const meta = metaById(id);
@@ -89,41 +88,3 @@ export async function loadQuestions(ids: string[]): Promise<Question[]> {
 
 /** 読み込みを終えた問題を引く。まだなら undefined */
 export const loadedQuestion = (id: string) => loaded.get(id);
-
-export type QuestionsState = "loading" | "ready" | "error";
-
-/** ids の問題を読み込む。ready になったら loadedQuestion で引ける */
-export function useQuestions(ids: string[]) {
-	const key = genresOf(ids).join(",");
-	const [settled, setSettled] = useState<{
-		key: string;
-		state: QuestionsState;
-	}>();
-	const [attempt, setAttempt] = useState(0);
-
-	// biome-ignore lint/correctness/useExhaustiveDependencies: attempt は読み直しの合図
-	useEffect(() => {
-		let cancelled = false;
-		const settle = (state: QuestionsState) => {
-			if (!cancelled) setSettled({ key, state });
-		};
-		const genres = key === "" ? [] : (key.split(",") as GenreId[]);
-		Promise.all(genres.map(loadGenre)).then(
-			() => settle("ready"),
-			() => settle("error"),
-		);
-		return () => {
-			cancelled = true;
-		};
-	}, [key, attempt]);
-
-	const state: QuestionsState =
-		settled?.key === key ? settled.state : "loading";
-	return {
-		state,
-		retry: () => {
-			setSettled(undefined);
-			setAttempt((n) => n + 1);
-		},
-	};
-}

@@ -19,6 +19,9 @@ const redirectUri = (env: Env) => env.PUBLIC_ORIGIN + CALLBACK_PATH;
 /** このアプリの画面から使うトークンの宛先。hidoko-id の OAUTH_RESOURCES と合わせる */
 export const resourceOf = (env: Env) => `${env.PUBLIC_ORIGIN}/api`;
 
+/** MCP クライアントが使うトークンの宛先。画面のトークンとは分け、互いに使えないようにする */
+export const mcpResourceOf = (env: Env) => `${env.PUBLIC_ORIGIN}/mcp`;
+
 /** GET /oauth/client.json — アカウントのサイトが読みに来る、このアプリの情報 */
 export const clientDocument = (env: Env) =>
 	Response.json({

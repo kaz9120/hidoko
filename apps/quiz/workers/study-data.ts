@@ -58,6 +58,11 @@ export class StudyData extends DurableObject<Env> {
 		return isUpToDate ? { revision: next } : { revision: next, state };
 	}
 
+	/** 今の成績。まだ同期していなければ null */
+	async read(): Promise<StudyState | null> {
+		return (await this.ctx.storage.get<Saved>("saved"))?.state ?? null;
+	}
+
 	/** 週に 1 回、アカウントが削除されていれば成績も消す */
 	override async alarm(): Promise<void> {
 		const { storage } = this.ctx;

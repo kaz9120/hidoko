@@ -1,6 +1,6 @@
 import type { Goal } from "./coach";
 import { EXAM } from "./exam";
-import { EXAM_GENRE_IDS } from "./genre-ids";
+import { EXAM_GENRE_IDS } from "./genres";
 import {
 	type AnswerRecord,
 	addSession,

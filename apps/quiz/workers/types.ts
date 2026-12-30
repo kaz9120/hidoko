@@ -1,12 +1,10 @@
+import type { AuthorizationServerBinding } from "@cloudflare/workers-oauth-provider";
 import type { LoginSession } from "./login-session";
 import type { StudyData } from "./study-data";
 
 /** hidoko-id の Worker が、Service Binding だけに公開している窓口（apps/hidoko-id/workers/oauth/identity.ts） */
-export interface IdentityService {
-	validateToken(
-		resource: string,
-		token: string,
-	): Promise<{ props: { userId: string; email?: string } } | null>;
+export interface IdentityService
+	extends AuthorizationServerBinding<{ userId: string; email?: string }> {
 	userExists(userId: string): Promise<boolean>;
 }
 

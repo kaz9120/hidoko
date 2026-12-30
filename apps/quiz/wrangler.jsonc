@@ -16,7 +16,13 @@
 		"directory": "./build/client",
 		"binding": "ASSETS",
 		"not_found_handling": "404-page",
-		"run_worker_first": ["/api/*", "/auth/*", "/oauth/*"]
+		"run_worker_first": [
+			"/api/*",
+			"/auth/*",
+			"/oauth/*",
+			"/mcp",
+			"/.well-known/oauth-protected-resource/*"
+		]
 	},
 	"durable_objects": {
 		"bindings": [
@@ -36,7 +42,7 @@
 		},
 		{ "binding": "ID_SITE", "service": "hidoko-id" }
 	],
-	// 1 つの IP からの、ログインと同期
+	// 1 つの IP からの、ログイン、同期、MCP
 	"ratelimits": [
 		{
 			"name": "RL_CLIENT",

@@ -12,10 +12,11 @@ import { LoadState } from "~/components/load-state";
 import { QuestionList } from "~/components/question-list";
 import { dueAt } from "~/lib/progress";
 import { metaById, QUESTION_INDEX } from "~/lib/question-index";
-import { loadedQuestion, useQuestions } from "~/lib/questions";
+import { loadedQuestion } from "~/lib/questions";
 import { useStartQuiz } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { progressStore, useNow } from "~/lib/store";
+import { useQuestions } from "~/lib/use-questions";
 
 export const meta = () =>
 	pageMeta("復習", "間違えた問題と、あとで見る問題を復習します。");
