@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.1](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.22.0...snapcrop-v0.22.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* 入力欄でのショートカットの判定を揃え、note-ogp の下層ページを静的に書き出す ([#394](https://github.com/kaz9120/hidoko/issues/394)) ([3839363](https://github.com/kaz9120/hidoko/commit/3839363a2d8b14209b7f112f11bc39505820d88a))
+
 ## [0.22.0](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.21.0...snapcrop-v0.22.0) (2026-11-16)
 
 
