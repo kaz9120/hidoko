@@ -91,16 +91,7 @@ const FALLBACK_GRADIENT =
 
 /** スクリム（写真を暗くする面）の方向。組みが持ち、ユーザーは選ばない */
 export type ScrimDirection =
-	| "lb"
-	| "rb"
-	| "lt"
-	| "rt"
-	| "t"
-	| "b"
-	| "l"
-	| "r"
-	| "c"
-	| "none";
+	"lb" | "rb" | "lt" | "rt" | "t" | "b" | "l" | "r" | "c" | "none";
 
 const SCRIM_CSS: Record<ScrimDirection, string> = {
 	lb: "linear-gradient(45deg, rgba(8,7,5,0.78) 0%, rgba(8,7,5,0.25) 38%, rgba(8,7,5,0) 60%)",

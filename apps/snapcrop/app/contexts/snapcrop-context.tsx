@@ -110,12 +110,7 @@ export type LoadedImage = {
 };
 
 export type ActiveTool =
-	| "crop"
-	| "rect"
-	| "arrow"
-	| "text"
-	| "highlight"
-	| "mosaic";
+	"crop" | "rect" | "arrow" | "text" | "highlight" | "mosaic";
 
 /**
  * 矩形ツールのキーボード操作 (Esc キャンセル, Space pan 抑制) が、
