@@ -1,5 +1,17 @@
 # hidoko-id
 
+## [0.13.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.12.0...hidoko-id-v0.13.0) (2026-12-30)
+
+
+### Features
+
+* **hidoko-id:** アプリと MCP クライアントが OAuth 2.1 でつながる認可サーバーを載せる ([#397](https://github.com/kaz9120/hidoko/issues/397)) ([73bd00e](https://github.com/kaz9120/hidoko/commit/73bd00e9f05148f2415428f3ec0c202b78382024))
+
+
+### Bug Fixes
+
+* **hidoko-id:** OAuth の保存先の KV を id で指定し、本番にデプロイできるようにする ([#398](https://github.com/kaz9120/hidoko/issues/398)) ([101e470](https://github.com/kaz9120/hidoko/commit/101e470b5c0da71c7cb12a57d085280f5461e755))
+
 ## [0.12.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.11.0...hidoko-id-v0.12.0) (2026-12-30)
 
 
