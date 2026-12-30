@@ -1,5 +1,12 @@
 # hidoko-id
 
+## [0.14.1](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.14.0...hidoko-id-v0.14.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **hidoko-id:** アカウント設定がスマホの幅で崩れないようにする ([#405](https://github.com/kaz9120/hidoko/issues/405)) ([809a021](https://github.com/kaz9120/hidoko/commit/809a0218b3a4e081e83ab5d0475ac3ca7dafee1e))
+
 ## [0.14.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.13.0...hidoko-id-v0.14.0) (2026-12-30)
 
 
