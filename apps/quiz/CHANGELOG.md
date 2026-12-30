@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.4.0...quiz-v1.5.0) (2026-12-30)
+
+
+### Features
+
+* **quiz:** AI アシスタントが成績を分析し、学習の相談に乗れる MCP を足す ([#404](https://github.com/kaz9120/hidoko/issues/404)) ([a70b9e4](https://github.com/kaz9120/hidoko/commit/a70b9e4b68b358a4c23ff81073674c00a693d176))
+
 ## [1.4.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.3.0...quiz-v1.4.0) (2026-12-30)
 
 
