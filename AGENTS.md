@@ -124,7 +124,7 @@ feat(snapcrop): クロップ画像を Cmd/Ctrl+C でクリップボードへコ�
 fix(snapcrop): favicon をライト用 mark-cream に差し替え
 ```
 
-`scope` は workspace 名（`snapcrop`、`shinra` など）。リポジトリ全体に及ぶときは省く。
+`scope` は workspace 名（`snapcrop`、`quiz` など）。リポジトリ全体に及ぶときは省く。
 
 ## バージョン運用ルール
 

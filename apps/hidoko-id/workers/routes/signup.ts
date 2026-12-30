@@ -1,91 +1,128 @@
-import { sendVerificationEmail } from "../email";
-import { hashPassword } from "../password";
+import { audit } from "../audit";
+import { serializeHostCookie } from "../cookies";
+import { sendAccountExistsEmail, sendVerificationEmail } from "../email";
+import { hashPassword, isAcceptablePassword } from "../password";
+import {
+	allowAccount,
+	allowClient,
+	allowMail,
+	tooManyRequests,
+} from "../rate-limit";
 import { newId, now, randomToken, sha256Hex } from "../tokens";
 import type { Env } from "../types";
-import { jsonError, jsonOk, readJson } from "./helpers";
-
-const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
+import {
+	baseUrlOf,
+	inBackground,
+	jsonError,
+	jsonOk,
+	parseEmail,
+	readJson,
+	str,
+} from "./helpers";
+import { SIGNUP_COOKIE, signupBinding, VERIFY_TTL_MS } from "./verify";
 
 interface SignupBody {
-	email?: string;
-	password?: string;
-	termsAccepted?: boolean;
+	email: string;
+	password: string;
+	termsAccepted: boolean;
 }
 
+/**
+ * POST /api/signup
+ * 登録済みのメールアドレスでも画面には同じ応答を返し、本人の受信箱にだけ知らせる。
+ *
+ * 未確認のままのアカウントは、後から来たサインアップがパスワードごと上書きする。他人の
+ * メールアドレスを先に押さえても本人の登録を妨げられないようにするため。上書きした側の
+ * パスワードが勝手に有効にならないことは、/verify 側の照合で守る。
+ */
 export async function handleSignup(
 	request: Request,
 	env: Env,
+	ctx: ExecutionContext,
 ): Promise<Response> {
-	if (request.method !== "POST") {
-		return jsonError(405, "method not allowed");
-	}
-
 	const body = await readJson<SignupBody>(request);
 	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
 
-	const email = (body.email ?? "").trim().toLowerCase();
-	const password = body.password ?? "";
-	if (!isEmailLike(email)) {
+	const email = parseEmail(body.email);
+	const password = str(body.password);
+	if (!email) {
 		return jsonError(400, "メールアドレスの形式が正しくない", "invalid_email");
 	}
-	if (!validatePassword(password)) {
+	if (!isAcceptablePassword(password)) {
 		return jsonError(
 			400,
 			"パスワードは英数字を含む 12 文字以上が必要",
 			"invalid_password",
 		);
 	}
-	if (!body.termsAccepted) {
+	if (body.termsAccepted !== true) {
 		return jsonError(400, "利用規約への同意が必要", "terms_required");
 	}
-
-	const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?")
-		.bind(email)
-		.first<{ id: string }>();
-	if (existing) {
-		return jsonError(409, "このメールは既に使われている", "email_taken");
+	if (!(await allowClient(env, request)) || !(await allowAccount(env, email))) {
+		return tooManyRequests();
 	}
 
-	const userId = newId();
 	const passwordHash = await hashPassword(password);
-	const t = now();
-	await env.DB.prepare(
-		"INSERT INTO users (id, email, email_verified, password_hash, created_at, updated_at) VALUES (?, ?, 0, ?, ?, ?)",
-	)
-		.bind(userId, email, passwordHash, t, t)
-		.run();
-
 	const verifyToken = randomToken();
 	const tokenHash = await sha256Hex(verifyToken);
-	await env.DB.prepare(
-		"INSERT INTO email_verification_tokens (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-	)
-		.bind(tokenHash, userId, t, t + VERIFY_TTL_MS)
-		.run();
+	const t = now();
 
-	const baseUrl = env.PUBLIC_BASE_URL || new URL(request.url).origin;
-	const verifyUrl = `${baseUrl}/verify?token=${encodeURIComponent(verifyToken)}`;
+	// パスワードの上書きと古いトークンの破棄を同じトランザクションで行う。分けると、
+	// 古いリンクが新しいパスワードを有効にしてしまう隙間ができる。
+	const [upserted] = await env.DB.batch<{ id: string }>([
+		env.DB.prepare(
+			`INSERT INTO users (id, email, email_verified, password_hash, created_at, updated_at)
+			 VALUES (?, ?, 0, ?, ?, ?)
+			 ON CONFLICT (email) DO UPDATE
+			 SET password_hash = excluded.password_hash, updated_at = excluded.updated_at
+			 WHERE users.email_verified = 0
+			 RETURNING id`,
+		).bind(newId(), email, passwordHash, t, t),
+		env.DB.prepare(
+			`DELETE FROM email_verification_tokens
+			 WHERE user_id IN (SELECT id FROM users WHERE email = ? AND email_verified = 0)`,
+		).bind(email),
+		env.DB.prepare(
+			`INSERT INTO email_verification_tokens (token_hash, user_id, created_at, expires_at)
+			 SELECT ?, id, ?, ? FROM users WHERE email = ? AND email_verified = 0`,
+		).bind(tokenHash, t, t + VERIFY_TTL_MS, email),
+	]);
+	const userId = upserted?.results[0]?.id;
+	if (userId) audit("signup", { userId });
 
-	const sendResult = await sendVerificationEmail(env, {
-		to: email,
-		verifyUrl,
-	});
+	const baseUrl = baseUrlOf(env, request);
+	const devVerifyUrl = await inBackground(
+		env,
+		ctx,
+		"signup email",
+		async () => {
+			if (!(await allowMail(env, email))) return undefined;
+			if (!userId) {
+				await sendAccountExistsEmail(env, {
+					to: email,
+					signinUrl: `${baseUrl}/signin`,
+				});
+				return undefined;
+			}
+			const sent = await sendVerificationEmail(env, {
+				to: email,
+				verifyUrl: `${baseUrl}/verify?token=${encodeURIComponent(verifyToken)}`,
+			});
+			return sent.devUrl;
+		},
+	);
 
-	return jsonOk({
-		email,
-		// dev で sender 未設定なら確認 URL を返してそのまま踏めるようにする
-		...(sendResult.devUrl ? { devVerifyUrl: sendResult.devUrl } : {}),
-	});
-}
-
-function isEmailLike(email: string): boolean {
-	// 厳密ではないが、`a@b.c` 程度の形は通す。最終的には MX 確認は別で。
-	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function validatePassword(password: string): boolean {
-	if (password.length < 12) return false;
-	if (!/[A-Za-z]/.test(password)) return false;
-	if (!/\d/.test(password)) return false;
-	return true;
+	return jsonOk(
+		{ email, ...(devVerifyUrl ? { devVerifyUrl } : {}) },
+		{
+			headers: {
+				"Set-Cookie": serializeHostCookie(
+					request,
+					SIGNUP_COOKIE,
+					await signupBinding(verifyToken),
+					VERIFY_TTL_MS / 1000,
+				),
+			},
+		},
+	);
 }

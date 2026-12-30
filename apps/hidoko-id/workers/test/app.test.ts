@@ -1,0 +1,418 @@
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { hashPassword, needsRehash, verifyPassword } from "../password";
+import { clientKey } from "../rate-limit";
+import { APP_ORIGIN, Browser, codeOf, ORIGIN, TestApp } from "./harness";
+
+const EMAIL = "owner@example.com";
+const PASSWORD = "correct horse 1";
+const ATTACKER_PASSWORD = "attacker pass 1";
+const SESSION = "__Host-hidoko_session";
+const HOUR = 60 * 60 * 1000;
+
+let app: TestApp;
+let owner: Browser;
+let attacker: Browser;
+let logs: ReturnType<typeof spyOn>[];
+
+beforeEach(() => {
+	app = new TestApp();
+	owner = new Browser(app);
+	attacker = new Browser(app);
+	logs = [spyOn(console, "log"), spyOn(console, "error")].map((s) =>
+		s.mockImplementation(() => {}),
+	);
+});
+afterEach(() => {
+	for (const s of logs) s.mockRestore();
+});
+
+async function createOwner(): Promise<void> {
+	await owner.signup(EMAIL, PASSWORD);
+	await owner.get(app.lastLink());
+	expect((await owner.signin(EMAIL, PASSWORD)).status).toBe(200);
+}
+
+describe("サインアップとメール確認", () => {
+	test("同じブラウザでリンクを開くと、そのパスワードでサインインできる", async () => {
+		await owner.signup(EMAIL, PASSWORD);
+		const res = await owner.get(app.lastLink());
+		expect(res.headers.get("location")).toContain("/signin?");
+		await owner.signin(EMAIL, PASSWORD);
+		expect((await owner.get("/api/me")).status).toBe(200);
+	});
+
+	test("確認が済むまでセッションは発行しない", async () => {
+		await owner.signup(EMAIL, PASSWORD);
+		await owner.signin(EMAIL, PASSWORD);
+		expect(owner.cookies.has(SESSION)).toBe(false);
+	});
+
+	test("他人が先に登録していても、本人がリンクを開くだけでは他人のパスワードは有効にならない", async () => {
+		await attacker.signup(EMAIL, ATTACKER_PASSWORD);
+		const res = await owner.get(app.lastLink());
+		const location = new URL(res.headers.get("location") ?? "");
+		expect(location.pathname).toBe("/verify-email/password");
+		expect(app.user(EMAIL)?.email_verified).toBe(0);
+
+		const token = location.searchParams.get("token");
+		await owner.send("/api/verify/confirm", { token, password: PASSWORD });
+		expect((await attacker.signin(EMAIL, ATTACKER_PASSWORD)).status).toBe(401);
+		expect((await owner.signin(EMAIL, PASSWORD)).status).toBe(200);
+	});
+
+	test("本人の登録後に他人が上書きし、本人が再送しても、他人のパスワードは有効にならない", async () => {
+		await owner.signup(EMAIL, PASSWORD);
+		const firstLink = app.lastLink();
+		await attacker.signup(EMAIL, ATTACKER_PASSWORD);
+		expect((await owner.get(firstLink)).headers.get("location")).toContain(
+			"expired=1",
+		);
+		await owner.send("/api/verify/resend", { email: EMAIL });
+		await owner.get(app.lastLink());
+		expect(app.user(EMAIL)?.email_verified).toBe(0);
+	});
+
+	test("登録済みのメールでも応答は変えず、本人にだけ知らせる", async () => {
+		await createOwner();
+		const before = app.user(EMAIL);
+		const known = await attacker.signup(EMAIL, ATTACKER_PASSWORD);
+		expect(app.mails.at(-1)?.subject).toBe("アカウントはすでに登録済み");
+		const unknown = await attacker.signup("new@example.com", PASSWORD);
+		expect(known.status).toBe(unknown.status);
+		expect(Object.keys(await known.json())).toEqual(
+			Object.keys(await unknown.json()),
+		);
+		expect(app.user(EMAIL)?.password_hash).toBe(before?.password_hash ?? "");
+	});
+
+	test("確認リンクは 1 回しか使えない", async () => {
+		await owner.signup(EMAIL, PASSWORD);
+		const link = app.lastLink();
+		await owner.get(link);
+		expect((await owner.get(link)).headers.get("location")).toContain(
+			"expired=1",
+		);
+	});
+});
+
+describe("セッション", () => {
+	beforeEach(createOwner);
+
+	test("cookie は他のサブドメインに渡らない属性で発行する", async () => {
+		const res = await owner.signin(EMAIL, PASSWORD);
+		const cookie = res.headers.get("set-cookie") ?? "";
+		expect(cookie).toStartWith(`${SESSION}=`);
+		for (const attr of ["HttpOnly", "Secure", "Path=/", "SameSite=Lax"]) {
+			expect(cookie).toContain(attr);
+		}
+		expect(cookie).not.toContain("Domain");
+	});
+
+	test("cookie の値をそのまま DB に残さない", () => {
+		const row = app.db.query("SELECT id FROM sessions").get() as { id: string };
+		expect(row.id).not.toBe(owner.cookies.get(SESSION));
+	});
+
+	test("サインインし直すと前のセッションは無効になる", async () => {
+		const old = owner.cookies.get(SESSION) ?? "";
+		await owner.signin(EMAIL, PASSWORD);
+		attacker.cookies.set(SESSION, old);
+		expect((await attacker.get("/api/me")).status).toBe(401);
+	});
+
+	test("サインアウトするとサーバー側でも無効になる", async () => {
+		const old = owner.cookies.get(SESSION) ?? "";
+		await owner.send("/api/signout", {});
+		attacker.cookies.set(SESSION, old);
+		expect((await attacker.get("/api/me")).status).toBe(401);
+	});
+
+	test("他人のセッションは失効させられない", async () => {
+		await attacker.signup("other@example.com", ATTACKER_PASSWORD);
+		await attacker.get(app.lastLink());
+		await attacker.signin("other@example.com", ATTACKER_PASSWORD);
+		const { sessions } = (await (await owner.get("/api/sessions")).json()) as {
+			sessions: { id: string }[];
+		};
+		const res = await attacker.send(
+			`/api/sessions/${sessions[0]?.id}/revoke`,
+			{},
+		);
+		expect(res.status).toBe(404);
+		expect((await owner.get("/api/me")).status).toBe(200);
+	});
+
+	test("期限切れのセッションとトークンを定期的に消す", async () => {
+		app.db.exec("UPDATE sessions SET expires_at = 1");
+		app.db.exec("UPDATE email_verification_tokens SET expires_at = 1");
+		await app.runCron();
+		for (const table of ["sessions", "email_verification_tokens"]) {
+			expect(app.db.query(`SELECT * FROM ${table}`).all()).toEqual([]);
+		}
+	});
+});
+
+describe("パスワードの再設定", () => {
+	beforeEach(createOwner);
+
+	test("再設定すると、既存のセッションはすべて無効になる", async () => {
+		await attacker.send("/api/reset/request", { email: EMAIL });
+		const token = new URL(app.lastLink()).searchParams.get("token");
+		const password = "brand new pass 2";
+		const body = { token, password };
+		expect((await attacker.send("/api/reset/confirm", body)).status).toBe(200);
+		expect((await owner.get("/api/me")).status).toBe(401);
+		expect((await owner.signin(EMAIL, password)).status).toBe(200);
+		expect((await attacker.send("/api/reset/confirm", body)).status).toBe(410);
+	});
+
+	test("アカウントがなくても応答は同じで、メールは送らない", async () => {
+		const sent = app.mails.length;
+		const email = "nobody@example.com";
+		const res = await attacker.send("/api/reset/request", { email });
+		expect(JSON.parse(await res.text())).toEqual({ ok: true, email });
+		expect(app.mails.length).toBe(sent);
+	});
+
+	test("リンクは 1 時間で失効する", async () => {
+		await owner.send("/api/reset/request", { email: EMAIL });
+		const row = app.db
+			.query("SELECT expires_at - created_at AS ttl FROM password_reset_tokens")
+			.get() as { ttl: number };
+		expect(row.ttl).toBe(HOUR);
+	});
+});
+
+describe("重要な操作の前の再認証", () => {
+	beforeEach(createOwner);
+
+	test("サインインから時間が経つと、メール変更と削除はサインインし直すまでできない", async () => {
+		app.ageSessions(HOUR);
+		const change = { newEmail: "new@example.com" };
+		const remove = { confirmEmail: EMAIL };
+		expect(await codeOf(await owner.send("/api/account/email", change))).toBe(
+			"reauth_required",
+		);
+		expect(
+			await codeOf(await owner.send("/api/account", remove, "DELETE")),
+		).toBe("reauth_required");
+
+		await owner.signin(EMAIL, PASSWORD);
+		expect((await owner.send("/api/account/email", change)).status).toBe(200);
+		expect((await owner.send("/api/account", remove, "DELETE")).status).toBe(
+			200,
+		);
+		expect(app.user(EMAIL)).toBeNull();
+	});
+
+	test("メールを変えると、旧メールに届いた再設定リンクは使えなくなる", async () => {
+		await owner.send("/api/reset/request", { email: EMAIL });
+		const token = new URL(app.lastLink()).searchParams.get("token");
+		await owner.send("/api/account/email", { newEmail: "new@example.com" });
+		const link = app.mails.at(-2)?.text.match(/https:\S+/)?.[0] ?? "";
+		await owner.get(link);
+		expect(app.user("new@example.com")).not.toBeNull();
+		const res = await attacker.send("/api/reset/confirm", {
+			token,
+			password: ATTACKER_PASSWORD,
+		});
+		expect(res.status).toBe(410);
+	});
+});
+
+describe("Google でのサインイン", () => {
+	let fetchSpy: ReturnType<typeof spyOn>;
+	let tokenRequest: URLSearchParams;
+	let claims: Record<string, unknown>;
+
+	beforeEach(() => {
+		claims = {
+			iss: "https://accounts.google.com",
+			aud: "client-id",
+			sub: "google-1",
+			email: EMAIL,
+			email_verified: true,
+			hd: "example.com",
+			exp: Math.floor(Date.now() / 1000) + 600,
+		};
+		fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (
+			_url: string,
+			init: RequestInit,
+		) => {
+			tokenRequest = init.body as URLSearchParams;
+			const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
+			return Response.json({ id_token: `h.${payload}.s` });
+		}) as unknown as typeof fetch);
+	});
+	afterEach(() => fetchSpy.mockRestore());
+
+	async function start(browser: Browser, returnTo = ""): Promise<string> {
+		const res = await browser.get(
+			`/oauth/start/google?return_to=${encodeURIComponent(returnTo)}`,
+		);
+		const params = new URL(res.headers.get("location") ?? "").searchParams;
+		claims.nonce ??= params.get("nonce");
+		expect(params.get("code_challenge_method")).toBe("S256");
+		return `/oauth/callback/google?code=c&state=${params.get("state")}`;
+	}
+
+	async function errorOf(res: Response): Promise<string | null> {
+		const url = new URL(res.headers.get("location") ?? "", ORIGIN);
+		return url.searchParams.get("oauth_error");
+	}
+
+	test("サインインでき、PKCE の検証値を送る", async () => {
+		const res = await owner.get(await start(owner, "/account/sessions"));
+		expect(res.headers.get("location")).toBe("/account/sessions");
+		expect(tokenRequest.get("code_verifier")).toHaveLength(43);
+		expect((await owner.get("/api/me")).status).toBe(200);
+	});
+
+	test("始めたのと別のブラウザに戻ってきたら断る", async () => {
+		const callback = await start(attacker);
+		expect(await errorOf(await owner.get(callback))).toBe("state_expired");
+		expect(owner.cookies.has(SESSION)).toBe(false);
+	});
+
+	test("未確認のアカウントに紐付けるときは、設定済みのパスワードを捨てる", async () => {
+		await attacker.signup(EMAIL, ATTACKER_PASSWORD);
+		await owner.get(await start(owner));
+		expect((await owner.get("/api/me")).status).toBe(200);
+		expect((await attacker.signin(EMAIL, ATTACKER_PASSWORD)).status).toBe(401);
+	});
+
+	test("確認済みのアカウントには、Google が持ち主を保証できるメールだけ紐付ける", async () => {
+		await createOwner();
+		delete claims.hd;
+		expect(await errorOf(await attacker.get(await start(attacker)))).toBe(
+			"link_requires_password",
+		);
+		delete claims.nonce;
+		claims.hd = "example.com";
+		await attacker.get(await start(attacker));
+		expect((await attacker.get("/api/me")).status).toBe(200);
+	});
+
+	test.each([
+		["iss", "https://evil.example", "invalid_issuer"],
+		["aud", "other-client", "invalid_audience"],
+		["exp", 1, "id_token_expired"],
+		["nonce", "other", "nonce_mismatch"],
+		["email_verified", false, "email_not_verified"],
+	])("%s が正しくない id_token は断る", async (key, value, error) => {
+		claims[key] = value;
+		expect(await errorOf(await owner.get(await start(owner)))).toBe(error);
+		expect(owner.cookies.has(SESSION)).toBe(false);
+	});
+});
+
+describe("リクエストの検査", () => {
+	beforeEach(createOwner);
+
+	test.each([
+		["別のサブドメインから", { "sec-fetch-site": "same-site" }],
+		["別のサイトから", { origin: "https://evil.example" }],
+		["送信元が分からない", {}],
+	])("%s の変更操作は断る", async (_name, headers) => {
+		const res = await owner.request("/api/signout", {
+			method: "POST",
+			headers,
+		});
+		expect(res.status).toBe(403);
+		expect((await owner.get("/api/me")).status).toBe(200);
+	});
+
+	test("JSON を装った Content-Type は受け付けない", async () => {
+		const res = await owner.request("/api/signin", {
+			method: "POST",
+			headers: {
+				"sec-fetch-site": "same-origin",
+				"content-type": "text/plain; application/json",
+			},
+			body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+		});
+		expect(await codeOf(res)).toBe("bad_json");
+	});
+
+	test("文字列でない値を送っても落ちない", async () => {
+		const res = await owner.send("/api/signin", {
+			email: { a: 1 },
+			password: 1,
+		});
+		expect(res.status).toBe(400);
+	});
+
+	test("回数制限を超えると 429 を返し、パスワードは確かめない", async () => {
+		app.exhausted.add("RL_ACCOUNT");
+		const res = await attacker.signin(EMAIL, PASSWORD);
+		expect(res.status).toBe(429);
+		expect(res.headers.get("retry-after")).toBe("60");
+	});
+
+	test("存在しない API は画面ではなく 404 を返す", async () => {
+		expect((await owner.get("/api/nope")).status).toBe(404);
+		expect((await owner.get("/api/constructor")).status).toBe(404);
+		expect((await owner.get("/api/signin")).status).toBe(405);
+	});
+});
+
+describe("サインイン後の戻り先", () => {
+	beforeEach(createOwner);
+
+	test.each([
+		["/account/credentials", "/account/credentials"],
+		[
+			`${APP_ORIGIN}/x`,
+			`/oauth/return?next=${encodeURIComponent(`${APP_ORIGIN}/x`)}`,
+		],
+		["https://evil.example/", "/"],
+		[`${APP_ORIGIN}.evil.example/`, "/"],
+		["//evil.example/", "/"],
+		["/\\evil.example/", "/"],
+		["javascript:alert(1)", "/"],
+	])("%s は %s へ送る", async (returnTo, expected) => {
+		const res = await owner.signin(EMAIL, PASSWORD, returnTo);
+		expect(((await res.json()) as { redirectTo: string }).redirectTo).toBe(
+			expected,
+		);
+	});
+
+	test("中継画面を、任意のサイトへの踏み台にできない", async () => {
+		const evil = await owner.get("/oauth/return?next=https://evil.example/");
+		expect(evil.headers.get("location")).toBe(`${ORIGIN}/signin`);
+		const ok = await owner.get(`/oauth/return?next=${APP_ORIGIN}/`);
+		expect(ok.status).toBe(200);
+	});
+});
+
+test("画面には、script の nonce と一致する CSP などのヘッダを付ける", async () => {
+	const res = await owner.get("/signin");
+	const csp = res.headers.get("content-security-policy") ?? "";
+	const nonce = csp.match(/'nonce-([^']+)'/)?.[1];
+	expect(await res.text()).toContain(`<script nonce="${nonce}">`);
+	expect(csp).toContain("frame-ancestors 'none'");
+	expect(res.headers.get("cache-control")).toBe("no-store, no-transform");
+	expect(res.headers.get("etag")).toBeNull();
+	expect(res.headers.get("strict-transport-security")).toContain("max-age=");
+	expect(res.headers.get("referrer-policy")).toBe("same-origin");
+});
+
+test("古いパラメータのハッシュも検証でき、作り直しの対象になる", async () => {
+	const current = await hashPassword(PASSWORD);
+	expect(await verifyPassword(PASSWORD, current)).toBe(true);
+	expect(await verifyPassword("wrong", current)).toBe(false);
+	expect(needsRehash(current)).toBe(false);
+	// p = 1 だった頃の @noble/hashes で作った値
+	const legacy =
+		"scrypt$32768$8$1$gcLrCX0e7MbhlsePmTEAug$Hko5JcnAG83xOYN37bHhNZbDhOtJhCmugLi8yF-d8VY";
+	expect(await verifyPassword(PASSWORD, legacy)).toBe(true);
+	expect(needsRehash(legacy)).toBe(true);
+});
+
+test("IPv6 は /64 でまとめて数える", () => {
+	const key = (ip: string) =>
+		clientKey(new Request(ORIGIN, { headers: { "cf-connecting-ip": ip } }));
+	expect(key("203.0.113.7")).toBe("203.0.113.7");
+	expect(key("2001:db8:1:2:3:4:5:6")).toBe("2001:db8:1:2");
+	expect(key("2001:db8::1")).toBe("2001:db8:0:0");
+});

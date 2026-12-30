@@ -22,7 +22,7 @@ const question: Question = {
  * @summary 設問と選択肢
  */
 const meta = {
-	title: "shinra/QuestionCard",
+	title: "quiz/QuestionCard",
 	component: QuestionCard,
 	args: {
 		question,

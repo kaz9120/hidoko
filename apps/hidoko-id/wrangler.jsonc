@@ -2,7 +2,15 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "hidoko-id",
 	"compatibility_date": "2026-05-06",
+	// nodejs_compat は、scrypt を node:crypto のネイティブ実装で動かすため。
+	// global_fetch_strictly_public は、OAuth クライアントの情報を取りに行く fetch を
+	// 公開インターネットだけに向け、同じゾーンの内側へ届かせないため（SSRF 対策）。
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	"main": "./workers/app.ts",
+	// 本番の D1 とメール送信につながるので、id.y-kaz.com 以外の入口は作らない。
+	// workers.dev や preview URL は、ゾーンに設定した WAF も通らない。
+	"workers_dev": false,
+	"preview_urls": false,
 	"assets": {
 		"directory": "./build/client",
 		"binding": "ASSETS",
@@ -25,6 +33,41 @@
 			"migrations_dir": "migrations"
 		}
 	],
+	// OAuth のトークンと許可の記録。workers-oauth-provider がハッシュと暗号化をして書く。
+	// id を書かないと、デプロイのときに wrangler が名前空間を作り、以後はそれを使い続ける。
+	"kv_namespaces": [{ "binding": "OAUTH_KV" }],
+	// 期限切れのセッションとトークンの掃除。毎日 3:17（日本時間）。
+	"triggers": {
+		"crons": ["17 18 * * *"]
+	},
+	// 総当たりやメールの連打を鈍らせる回数制限。拠点ごとの概算で数える。
+	"ratelimits": [
+		// 1 つの IP（IPv6 は /64）からの、認証に関わる操作
+		{
+			"name": "RL_IP",
+			"namespace_id": "912001",
+			"simple": { "limit": 30, "period": 60 }
+		},
+		// 1 つのアカウントへの、パスワードの試行とサインアップ
+		{
+			"name": "RL_ACCOUNT",
+			"namespace_id": "912002",
+			"simple": { "limit": 10, "period": 60 }
+		},
+		// 1 つの宛先へのメール送信
+		{
+			"name": "RL_MAIL",
+			"namespace_id": "912003",
+			"simple": { "limit": 3, "period": 60 }
+		},
+		// 1 つの IP からの、トークンの発行と更新。MCP クライアントは多くの利用者の分を
+		// 同じサーバーから送ってくるので、緩めにする
+		{
+			"name": "RL_TOKEN",
+			"namespace_id": "912004",
+			"simple": { "limit": 300, "period": 60 }
+		}
+	],
 	// Cloudflare Email Service の送信バインディング。送信元アドレスは
 	// `no-reply@id.y-kaz.com`。ドメインの onboarding と SPF/DKIM の検証は
 	// Cloudflare ダッシュボード / `wrangler email sending enable id.y-kaz.com`
@@ -44,10 +87,10 @@
 		// ?return_to= の検証に使うファーストパーティオリジン許可リスト。
 		// origin 単位の完全一致でしか通さない。
 		"FIRST_PARTY_ORIGINS": "https://y-kaz.com,https://snapcrop.y-kaz.com,https://note-ogp.y-kaz.com",
-		// セッション cookie の Domain 属性。すべての first-party アプリで
-		// hidoko_session を共有するために親ドメインを指定する。
-		"SESSION_COOKIE_DOMAIN": ".y-kaz.com",
-		// 検証メール内リンクを組み立てるベース URL。
+		// OAuth のトークンを使えるアプリ。`表示名=resource` をカンマ区切りで並べる。
+		// トークンは 1 つの resource にだけ通用し、他のアプリでは使えない。
+		"OAUTH_RESOURCES": "note カバー画像=https://note-ogp.y-kaz.com/mcp",
+		// 検証メール内リンクを組み立てるベース URL。OAuth の issuer も兼ねる。
 		"PUBLIC_BASE_URL": "https://id.y-kaz.com",
 		// 本番では sender が設定済みなので dev fallback を切る。
 		"EMAIL_DEV_LOG": "false",

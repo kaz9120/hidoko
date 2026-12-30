@@ -4,6 +4,8 @@ import { Link, useSearchParams } from "react-router";
 import { AuthButton } from "~/components/auth-button";
 import { LogoMark } from "~/components/logo-mark";
 import { Mark } from "~/components/mark";
+import { ApiError, resendVerification } from "~/lib/auth-api";
+import { safeDevUrl } from "~/lib/dev-url";
 
 export function meta() {
 	return [
@@ -11,6 +13,8 @@ export function meta() {
 		{ name: "robots", content: "noindex,nofollow" },
 	];
 }
+
+const RESEND_COOLDOWN_SEC = 60;
 
 // MX ベースで受信箱への直リンクを推測する。Gmail / iCloud / Outlook のみ対応。
 function inboxUrl(email: string): string | null {
@@ -31,16 +35,40 @@ function inboxUrl(email: string): string | null {
 }
 
 export default function VerifyEmailRoute() {
-	const [params] = useSearchParams();
+	const [params, setParams] = useSearchParams();
 	const email = params.get("email") ?? "";
-	const devVerifyUrl = params.get("dev_verify_url");
+	const devVerifyUrl = safeDevUrl(params.get("dev_verify_url"), "/verify");
 
-	const [resendCooldown, setResendCooldown] = useState(30);
+	const [resendCooldown, setResendCooldown] = useState(RESEND_COOLDOWN_SEC);
+	const [resending, setResending] = useState(false);
+	const [error, setError] = useState<string | null>(null);
 	useEffect(() => {
 		if (resendCooldown <= 0) return;
 		const id = window.setTimeout(() => setResendCooldown((s) => s - 1), 1000);
 		return () => window.clearTimeout(id);
 	}, [resendCooldown]);
+
+	async function onResend() {
+		setError(null);
+		setResending(true);
+		try {
+			const res = await resendVerification({ email });
+			if (res.devVerifyUrl) {
+				const next = new URLSearchParams(params);
+				next.set("dev_verify_url", res.devVerifyUrl);
+				setParams(next, { replace: true });
+			}
+			setResendCooldown(RESEND_COOLDOWN_SEC);
+		} catch (err) {
+			setError(
+				err instanceof ApiError
+					? err.message
+					: "再送できなかった。時間をおいてやり直す",
+			);
+		} finally {
+			setResending(false);
+		}
+	}
 
 	const inbox = inboxUrl(email);
 
@@ -86,10 +114,16 @@ export default function VerifyEmailRoute() {
 							受信箱を開く
 						</AuthButton>
 					) : null}
-					<AuthButton size="sm" variant="ghost" disabled={resendCooldown > 0}>
+					<AuthButton
+						size="sm"
+						variant="ghost"
+						onClick={onResend}
+						disabled={resending || resendCooldown > 0 || !email}
+					>
 						{resendCooldown > 0 ? `再送（${resendCooldown}秒後）` : "再送する"}
 					</AuthButton>
 				</div>
+				{error ? <p className="mt-3 text-[12px] text-danger">{error}</p> : null}
 
 				<p className="mt-6 font-mono text-[11px] tracking-[0.1em] text-fg-subtle">
 					違うメールで作成{" "}

@@ -83,6 +83,19 @@ export function signin(req: SigninRequest): Promise<SigninResponse> {
 	return postJson<SigninResponse>("/api/signin", req);
 }
 
+export function verifyConfirm(req: {
+	token: string;
+	password: string;
+}): Promise<{ ok: true; email: string }> {
+	return postJson("/api/verify/confirm", req);
+}
+
+export function resendVerification(req: {
+	email: string;
+}): Promise<SignupResponse> {
+	return postJson("/api/verify/resend", req);
+}
+
 export interface ResetRequestBody {
 	email: string;
 }
@@ -113,4 +126,29 @@ export function resetConfirm(
 	req: ResetConfirmBody,
 ): Promise<ResetConfirmResponse> {
 	return postJson<ResetConfirmResponse>("/api/reset/confirm", req);
+}
+
+export interface Consent {
+	handle: string;
+	clientName: string;
+	clientDomain: string | null;
+	redirectHost: string;
+	redirectIsLoopback: boolean;
+	scopes: string[];
+	appName: string;
+	account: { id: string; email: string };
+}
+
+export function beginConsent(
+	query: string,
+): Promise<{ redirectTo?: string; consent?: Consent }> {
+	return postJson("/api/oauth/consent", { query });
+}
+
+export function decideConsent(req: {
+	handle: string;
+	accountId: string;
+	approve: boolean;
+}): Promise<{ redirectTo: string }> {
+	return postJson("/api/oauth/consent/decide", req);
 }

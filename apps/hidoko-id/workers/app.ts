@@ -1,9 +1,14 @@
 // hidoko-id の Worker エントリ。
-// /api/* と /verify は Worker で完結させ、それ以外は ASSETS（SPA）にフォールスルー。
-// 次スライスで /oauth/{authorize,token,register} を @cloudflare/workers-oauth-provider に
-// 渡すため、ここで OAuth ハンドラを差し込むポイントを残してある。
+// /api/* と、メールや Google から戻ってくる経路は Worker で完結させ、それ以外は
+// ASSETS（SPA）にフォールスルーする。
+// OAuth のトークンの発行と /.well-known/* は @cloudflare/workers-oauth-provider に渡す。
 
+import { audit } from "./audit";
+import { purgeExpired } from "./cleanup";
+import { AUTHORIZE_PATH, oauthServer, TOKEN_PATH } from "./oauth/server";
 import { handleGoogleCallback, handleGoogleStart } from "./oidc/google";
+import { allowTokenClient } from "./rate-limit";
+import { isAllowedReturnTo } from "./return-to";
 import {
 	handleChangePassword,
 	handleDeleteAccount,
@@ -14,91 +19,145 @@ import {
 	handleRevokeSession,
 	handleUpdateProfile,
 } from "./routes/account";
+import { baseUrlOf, jsonError } from "./routes/helpers";
+import {
+	handleAuthorize,
+	handleBeginConsent,
+	handleDecideConsent,
+	handleListConnections,
+	handleRevokeConnection,
+} from "./routes/oauth";
 import { handleResetConfirm, handleResetRequest } from "./routes/reset";
 import { handleSignin } from "./routes/signin";
 import { handleSignout } from "./routes/signout";
 import { handleSignup } from "./routes/signup";
-import { handleVerify } from "./routes/verify";
+import {
+	handleVerify,
+	handleVerifyConfirm,
+	handleVerifyResend,
+} from "./routes/verify";
 import { handleVerifyEmailChange } from "./routes/verify-email-change";
+import { isSameOriginRequest, secureResponse } from "./security";
 import type { Env } from "./types";
 
-export default {
-	async fetch(request: Request, env: Env): Promise<Response> {
-		const url = new URL(request.url);
-		const path = url.pathname;
+export { Identity } from "./oauth/identity";
 
-		try {
-			// ここから 6 経路（#215 影響範囲）はメソッド判定を handler 側に寄せ、path 一致だけで
-			// dispatch する。誤メソッドは handler が 405 を返す（path はあるが method が違う
-			// リクエストが SPA フォールスルーで HTML を返してしまうのを避ける）。残りの経路は
-			// path+method 判定のままで、別途 follow-up。
-			if (path === "/api/signup") {
-				return await handleSignup(request, env);
-			}
-			if (path === "/api/signin") {
-				return await handleSignin(request, env);
-			}
-			if (path === "/api/signout") {
-				return await handleSignout(request, env);
-			}
-			if (path === "/api/reset/request") {
-				return await handleResetRequest(request, env);
-			}
-			if (path === "/api/reset/confirm") {
-				return await handleResetConfirm(request, env);
-			}
-			if (path === "/verify") {
-				return await handleVerify(request, env);
-			}
-			if (path === "/oauth/start/google" && request.method === "GET") {
-				return await handleGoogleStart(request, env);
-			}
-			if (path === "/oauth/callback/google" && request.method === "GET") {
-				return await handleGoogleCallback(request, env);
-			}
-			if (path === "/api/me" && request.method === "GET") {
-				return await handleMe(request, env);
-			}
-			if (path === "/api/sessions" && request.method === "GET") {
-				return await handleListSessions(request, env);
-			}
-			if (path === "/api/sessions/revoke-others" && request.method === "POST") {
-				return await handleRevokeOtherSessions(request, env);
-			}
-			// /api/sessions/:id/revoke
-			const revokeMatch = path.match(/^\/api\/sessions\/([^/]+)\/revoke$/);
-			if (revokeMatch && request.method === "POST") {
-				return await handleRevokeSession(request, env, revokeMatch[1]);
-			}
-			if (path === "/api/account" && request.method === "PATCH") {
-				return await handleUpdateProfile(request, env);
-			}
-			if (path === "/api/account/password" && request.method === "POST") {
-				return await handleChangePassword(request, env);
-			}
-			if (path === "/api/account/email" && request.method === "POST") {
-				return await handleRequestEmailChange(request, env);
-			}
-			if (path === "/api/account" && request.method === "DELETE") {
-				return await handleDeleteAccount(request, env);
-			}
-			if (path === "/verify-email-change" && request.method === "GET") {
-				return await handleVerifyEmailChange(request, env);
-			}
+type Handler = (
+	request: Request,
+	env: Env,
+	ctx: ExecutionContext,
+) => Promise<Response>;
 
-			// 次スライスの予約地：/oauth/{authorize,token,register} と /.well-known/* を
-			// @cloudflare/workers-oauth-provider が掴むようにここで分岐する。
+const ROUTES: Record<string, Record<string, Handler>> = {
+	"/api/signup": { POST: handleSignup },
+	"/api/signin": { POST: handleSignin },
+	"/api/signout": { POST: handleSignout },
+	"/api/reset/request": { POST: handleResetRequest },
+	"/api/reset/confirm": { POST: handleResetConfirm },
+	"/api/verify/confirm": { POST: handleVerifyConfirm },
+	"/api/verify/resend": { POST: handleVerifyResend },
+	"/api/me": { GET: handleMe },
+	"/api/sessions": { GET: handleListSessions },
+	"/api/sessions/revoke-others": { POST: handleRevokeOtherSessions },
+	"/api/account": { PATCH: handleUpdateProfile, DELETE: handleDeleteAccount },
+	"/api/account/password": { POST: handleChangePassword },
+	"/api/account/email": { POST: handleRequestEmailChange },
+	"/api/connections": { GET: handleListConnections },
+	"/api/oauth/consent": { POST: handleBeginConsent },
+	"/api/oauth/consent/decide": { POST: handleDecideConsent },
+	"/verify": { GET: handleVerify },
+	"/verify-email-change": { GET: handleVerifyEmailChange },
+	"/oauth/start/google": { GET: handleGoogleStart },
+	"/oauth/callback/google": { GET: handleGoogleCallback },
+};
 
-			return env.ASSETS.fetch(request);
-		} catch (err) {
-			console.error("[hidoko-id] unhandled error", err);
-			return new Response(
-				JSON.stringify({ ok: false, error: "internal error" }),
-				{
-					status: 500,
-					headers: { "Content-Type": "application/json; charset=utf-8" },
-				},
+function methodsFor(path: string): Record<string, Handler> | undefined {
+	if (Object.hasOwn(ROUTES, path)) return ROUTES[path];
+	const sessionId = path.match(/^\/api\/sessions\/([^/]+)\/revoke$/)?.[1];
+	if (sessionId) {
+		return { POST: (req, env) => handleRevokeSession(req, env, sessionId) };
+	}
+	const grantId = path.match(/^\/api\/connections\/([^/]+)\/revoke$/)?.[1];
+	if (grantId) {
+		return { POST: (req, env) => handleRevokeConnection(req, env, grantId) };
+	}
+	return undefined;
+}
+
+async function route(
+	request: Request,
+	env: Env,
+	ctx: ExecutionContext,
+): Promise<Response> {
+	const url = new URL(request.url);
+	const path = url.pathname;
+
+	// クライアントのサーバーや他サイトの画面から呼ばれる経路。cookie を使わず、PKCE と
+	// トークンで守られているので、同一オリジンの検査の前に通す。
+	if (path === TOKEN_PATH || path.startsWith("/.well-known/")) {
+		if (path === TOKEN_PATH && !(await allowTokenClient(env, request))) {
+			return Response.json(
+				{ error: "temporarily_unavailable" },
+				{ status: 429, headers: { "Retry-After": "60" } },
 			);
 		}
+		const issuer = baseUrlOf(env, request);
+		return oauthServer(env, issuer).fetch(request, env, ctx);
+	}
+
+	const isRead = request.method === "GET" || request.method === "HEAD";
+	if (!isRead && !isSameOriginRequest(request, env)) {
+		audit("cross_site_blocked", { path });
+		return jsonError(403, "このサイトの画面から操作する", "cross_site");
+	}
+
+	const methods = methodsFor(path);
+	if (methods) {
+		const handler = Object.hasOwn(methods, request.method)
+			? methods[request.method]
+			: undefined;
+		if (handler) return handler(request, env, ctx);
+		return jsonError(405, "method not allowed", "method_not_allowed", {
+			headers: { Allow: Object.keys(methods).join(", ") },
+		});
+	}
+	if (path.startsWith("/api/")) return jsonError(404, "not found", "not_found");
+
+	if (path === AUTHORIZE_PATH && isRead) {
+		const res = await handleAuthorize(request, env);
+		if (res) return res;
+	}
+
+	// この画面は `next` へ自動で遷移する。許可していない行き先のまま表示すると、
+	// 任意のサイトへ飛ばす踏み台になる。
+	if (
+		path === "/oauth/return" &&
+		!isAllowedReturnTo(env, url.searchParams.get("next"))
+	) {
+		return Response.redirect(new URL("/signin", url).href, 302);
+	}
+
+	// HTML はリクエストごとに nonce を差し込むので、304 を返させない。
+	const headers = new Headers(request.headers);
+	if (!path.startsWith("/assets/")) {
+		headers.delete("if-none-match");
+		headers.delete("if-modified-since");
+	}
+	return env.ASSETS.fetch(new Request(request, { headers }));
+}
+
+export default {
+	async fetch(request, env, ctx): Promise<Response> {
+		let res: Response;
+		try {
+			res = await route(request, env, ctx);
+		} catch (err) {
+			console.error("[hidoko-id] unhandled error", err);
+			res = jsonError(500, "internal error");
+		}
+		return secureResponse(request, res);
+	},
+	async scheduled(_controller, env): Promise<void> {
+		await purgeExpired(env);
 	},
 } satisfies ExportedHandler<Env>;

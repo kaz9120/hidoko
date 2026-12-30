@@ -25,6 +25,15 @@ export async function sha256Hex(input: string): Promise<string> {
 	return toHex(new Uint8Array(buf));
 }
 
+/** SHA-256 の base64url 表記。PKCE の code_challenge に使う。 */
+export async function base64UrlSha256(input: string): Promise<string> {
+	const buf = await crypto.subtle.digest(
+		"SHA-256",
+		new TextEncoder().encode(input),
+	);
+	return toBase64Url(new Uint8Array(buf));
+}
+
 /** UUID v4。ID 列に使う。Workers の crypto.randomUUID は標準で使える。 */
 export function newId(): string {
 	return crypto.randomUUID();
