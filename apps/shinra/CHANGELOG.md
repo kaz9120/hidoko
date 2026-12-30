@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/kaz9120/hidoko/compare/shinra-v1.2.0...shinra-v1.3.0) (2026-12-30)
+
+
+### Features
+
+* **shinra:** 名前を「教養クイズ」に変え、quiz.y-kaz.com へ移す ([#390](https://github.com/kaz9120/hidoko/issues/390)) ([c2bc56c](https://github.com/kaz9120/hidoko/commit/c2bc56c0501afe10da962c90c62490aa119afd6f))
+
 ## [1.2.0](https://github.com/kaz9120/hidoko/compare/shinra-v1.1.0...shinra-v1.2.0) (2026-12-25)
 
 
