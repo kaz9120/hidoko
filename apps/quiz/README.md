@@ -1,4 +1,4 @@
-# shinra
+# quiz
 
 知識検定の対策用の4択問題集。画面での名前は「教養クイズ」。本番は https://quiz.y-kaz.com/ 。
 
@@ -13,15 +13,15 @@
 ## 開発
 
 ```sh
-bun --filter shinra dev                # ローカル開発サーバ
-bun --filter shinra test               # 出題、復習、予想得点のテスト
-bun --filter shinra verify:questions   # 問題データを Wikipedia と照合する
-bun --filter shinra deploy             # Cloudflare Workers にデプロイ
+bun --filter quiz dev                # ローカル開発サーバ
+bun --filter quiz test               # 出題、復習、予想得点のテスト
+bun --filter quiz verify:questions   # 問題データを Wikipedia と照合する
+bun --filter quiz deploy             # Cloudflare Workers にデプロイ
 ```
 
 ## 問題を追加・修正する
 
-作り方のルールと手順は [shinra-questions スキル](../../.claude/skills/shinra-questions/SKILL.md) にある。Claude Code には「カルチャーの時事を100問足して」のように頼めばよい。
+作り方のルールと手順は [quiz-questions スキル](../../.claude/skills/quiz-questions/SKILL.md) にある。Claude Code には「カルチャーの時事を100問足して」のように頼めばよい。
 
 問題は [app/data/questions](app/data/questions) に、ジャンルごとの JSON で置く。
 
