@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.6.0...quiz-v1.7.0) (2026-12-30)
+
+
+### Features
+
+* **quiz:** 成績を教養の通知表と挑戦状で人に見せられるようにする ([#413](https://github.com/kaz9120/hidoko/issues/413)) ([be4ed19](https://github.com/kaz9120/hidoko/commit/be4ed19ca4702a5a5dc57850042d31c6a8d65c3c))
+
 ## [1.6.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.5.0...quiz-v1.6.0) (2026-12-30)
 
 
