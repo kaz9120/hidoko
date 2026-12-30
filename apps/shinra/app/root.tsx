@@ -1,5 +1,5 @@
 import { AgentationDebugGate, Analytics } from "app-kit";
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import {
 	isRouteErrorResponse,
 	Links,
@@ -8,10 +8,16 @@ import {
 	Scripts,
 	ScrollRestoration,
 } from "react-router";
-import { restoreTheme, Toaster, TooltipProvider } from "takibi-design-system";
+import {
+	restoreTheme,
+	Toaster,
+	TooltipProvider,
+	toast,
+} from "takibi-design-system";
 import faviconUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import type { Route } from "./+types/root";
 import "./globals.css";
+import { handoverScript, receiveHandover } from "./lib/handover";
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "icon", type: "image/svg+xml", href: faviconUrl },
@@ -31,6 +37,9 @@ export const links: Route.LinksFunction = () => [
 // 描く前に、保存した夜と昼の設定を当てる。Takibi の useThemePreference と同じキーを読む
 const restoreThemeScript = `try{var p=localStorage.getItem("takibi-theme"),l=p==="light"||(p==="system"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.dataset.theme=l?"light":"dark"}catch(e){}`;
 
+// 画面が保存した値を読む前に取り込む
+const handedOver = receiveHandover();
+
 export function Layout({ children }: { children: React.ReactNode }) {
 	return (
 		// 描く前のスクリプトが data-theme を当てるので、prerender の HTML と差分が出る
@@ -41,6 +50,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 					name="viewport"
 					content="width=device-width, initial-scale=1, viewport-fit=cover"
 				/>
+				{/* 前の URL から移る。受け取った成績を計測タグが読む前に URL から外すので、先頭に置く */}
+				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: 固定の短いスクリプト */}
+				<script dangerouslySetInnerHTML={{ __html: handoverScript }} />
 				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: 描く前にテーマを当てる、固定の短いスクリプト */}
 				<script dangerouslySetInnerHTML={{ __html: restoreThemeScript }} />
 				<meta name="theme-color" content="#13110e" />
@@ -65,6 +77,9 @@ export default function App() {
 	// React が prerender の HTML を引き継ぐと、描く前に当てた data-theme が外れるので、引き継いだあとに当て直す
 	// 描く前に当て直す。useEffect だと、昼の利用者に夜の画面が 1 フレーム出る
 	useLayoutEffect(() => restoreTheme(), []);
+	useEffect(() => {
+		if (handedOver) toast.add({ title: "これまでの成績を引き継ぎました" });
+	}, []);
 	return (
 		<TooltipProvider>
 			<Outlet />

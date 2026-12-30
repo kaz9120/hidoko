@@ -1,6 +1,6 @@
 {
-	"name": "森羅ドリル",
-	"short_name": "森羅ドリル",
+	"name": "教養クイズ",
+	"short_name": "教養クイズ",
 	"start_url": "/",
 	"display": "standalone",
 	"background_color": "#13110e",

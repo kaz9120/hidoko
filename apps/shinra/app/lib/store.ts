@@ -75,6 +75,7 @@ function createStore<T>(key: string, initial: T, parse: (value: unknown) => T) {
 const isObject = (v: unknown): v is Record<string, unknown> =>
 	typeof v === "object" && v !== null;
 
+// 画面に出ない名前なので、URL とアプリの名前を変えてもキーは変えない。変えると成績が消えたように見える
 export const progressStore = createStore<Progress>(
 	"hidoko-shinra:progress:v1",
 	EMPTY_PROGRESS,
