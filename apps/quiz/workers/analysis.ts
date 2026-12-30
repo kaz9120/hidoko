@@ -265,6 +265,7 @@ export function reviews(state: StudyState, now: number, origin: string) {
 export async function missedQuestions(
 	state: StudyState,
 	now: number,
+	origin: string,
 	{ limit, onlyDue, ...scope }: Scope & { limit: number; onlyDue: boolean },
 ) {
 	const missed = recordsOf(state)
@@ -291,7 +292,14 @@ export async function missedQuestions(
 				genre: genre.name,
 				topic: genre.topics[q.topic],
 				question: q.question,
-				...(q.image ? { image: q.image.alt } : {}),
+				...(q.image
+					? {
+							image: {
+								description: q.image.alt,
+								url: `${origin}/images/${q.id}.webp`,
+							},
+						}
+					: {}),
 				answer: q.answer,
 				distractors: q.distractors,
 				explanation: q.explanation,

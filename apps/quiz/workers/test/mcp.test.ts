@@ -247,6 +247,16 @@ describe("分析", () => {
 		expect(due.questions).toHaveLength(1);
 	});
 
+	test("画像の問題には、答えを明かさない説明と画像の URL を添える", async () => {
+		await study([answer("geo-history-321", false)]);
+		const { call } = await connect("mcp-a");
+		const { questions } = await call("get_missed_questions");
+		expect(questions[0].image).toEqual({
+			description: expect.any(String),
+			url: `${ORIGIN}/images/geo-history-321.webp`,
+		});
+	});
+
 	test("ない分野や、範囲の外の数は断る", async () => {
 		const { call } = await connect("mcp-a");
 		expect(call("get_missed_questions", { genre: "x" })).rejects.toThrow();

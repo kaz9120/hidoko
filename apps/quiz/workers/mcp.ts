@@ -150,7 +150,8 @@ function createServer(env: Env, userId: string) {
 			}),
 			annotations: READ_ONLY,
 		},
-		async (args) => json(await missedQuestions(await load(), Date.now(), args)),
+		async (args) =>
+			json(await missedQuestions(await load(), Date.now(), origin, args)),
 	);
 
 	return server;
