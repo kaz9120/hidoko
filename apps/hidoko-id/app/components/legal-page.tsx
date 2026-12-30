@@ -1,0 +1,55 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { LogoMark } from "~/components/logo-mark";
+
+/** 利用規約とプライバシーポリシーの枠 */
+export function LegalPage({
+	title,
+	updated,
+	children,
+}: {
+	title: string;
+	updated: string;
+	children: ReactNode;
+}) {
+	return (
+		<main className="min-h-dvh bg-surface px-6 py-10 text-fg">
+			<div className="mx-auto flex max-w-prose flex-col gap-8">
+				<Link aria-label="アカウント" className="self-start" to="/">
+					<LogoMark size={22} title="アカウント" />
+				</Link>
+				<header className="space-y-2">
+					<h1 className="font-semibold text-2xl text-fg-strong">{title}</h1>
+					<p className="text-fg-muted text-sm">{updated}</p>
+				</header>
+				{children}
+			</div>
+		</main>
+	);
+}
+
+export function LegalSection({
+	title,
+	children,
+}: {
+	title: string;
+	children: ReactNode;
+}) {
+	return (
+		<section className="space-y-3 text-base">
+			<h2 className="font-semibold text-fg-strong text-lg">{title}</h2>
+			{children}
+		</section>
+	);
+}
+
+export const ContactLink = () => (
+	<a
+		className="text-brand underline underline-offset-4 hover:text-brand-hover"
+		href="https://x.com/kyamamoto9120"
+		rel="noreferrer"
+		target="_blank"
+	>
+		X（@kyamamoto9120）
+	</a>
+);

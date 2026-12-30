@@ -43,7 +43,9 @@ Cloudflare の機能は、回数制限に Rate Limiting binding、期限切れ�
 2. アプリの Worker に、この Worker の `Identity` への Service Binding を足す。`"services": [{ "binding": "IDENTITY", "service": "hidoko-id", "entrypoint": "Identity" }]`
 3. アプリの Worker で `OAuthResourceServer` を使い、`validateToken: (env) => env.IDENTITY.validateToken` を渡す。トークンが有効なら、利用者の ID と許可された範囲の情報が届く。
 
-アプリの画面からログインさせるときは、アプリの Worker が OAuth クライアントになる。クライアントの情報を `https://<app>.y-kaz.com/oauth/client.json` のように自分のオリジンで公開し、戻り先も同じオリジンにする。オリジンが `FIRST_PARTY_ORIGINS` にあれば、同意画面は出ない。
+アプリの画面からログインさせるときは、アプリの Worker が OAuth クライアントになる。クライアントの情報を `https://<app>.y-kaz.com/oauth/client.json` のように自分のオリジンで公開し、戻り先も同じオリジンにする。オリジンが `FIRST_PARTY_ORIGINS` にあれば、同意画面は出ない。手本は [教養クイズ](../quiz/README.md) にある。
+
+アプリが利用者のデータを持つときは、`Identity` の `userExists` で定期的に確かめ、アカウントが削除されていたら消す。預かる情報が増えたら、`/privacy` の文も直す。
 
 ## 開発
 

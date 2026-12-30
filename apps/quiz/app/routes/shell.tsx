@@ -6,6 +6,7 @@ import {
 	TargetIcon,
 } from "lucide-react";
 import { Link, NavLink, Outlet } from "react-router";
+import { AccountLink } from "~/components/account-link";
 import { ThemeToggle } from "~/components/theme-toggle";
 import { SITE_NAME } from "~/lib/site";
 import packageJson from "../../package.json";
@@ -26,7 +27,8 @@ export default function Shell() {
 				<Link className="font-semibold text-base text-fg-strong" to="/">
 					{SITE_NAME}
 				</Link>
-				<div className="ml-auto">
+				<div className="ml-auto flex items-center gap-1">
+					<AccountLink />
 					<ThemeToggle />
 				</div>
 			</header>

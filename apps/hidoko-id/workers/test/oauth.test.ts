@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { validateAccessToken } from "../oauth/identity";
+import { Identity, validateAccessToken } from "../oauth/identity";
 import { base64UrlSha256 } from "../tokens";
 import {
 	APP_ORIGIN,
@@ -410,6 +410,21 @@ describe("取り消し", () => {
 			password: "another horse 2",
 		});
 		expect(await validate(access_token)).toBeNull();
+	});
+
+	test("2 台目の端末をつないでも、1 台目は切れない", async () => {
+		const first = await connect();
+		const second = await connect();
+		expect(await validate(first.access_token)).not.toBeNull();
+		expect(await validate(second.access_token)).not.toBeNull();
+	});
+
+	test("アプリは、アカウントが削除されたかを確かめられる", async () => {
+		const identity = new Identity({} as never, app.env);
+		const id = app.user(EMAIL)?.id ?? "";
+		expect(await identity.userExists(id)).toBe(true);
+		await owner.send("/api/account", { confirmEmail: EMAIL }, "DELETE");
+		expect(await identity.userExists(id)).toBe(false);
 	});
 
 	test("パスワードの変更で、つないだアプリも切れる", async () => {

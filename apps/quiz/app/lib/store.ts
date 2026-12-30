@@ -7,7 +7,11 @@ import type { QuizSession } from "./quiz";
  * localStorage に置く値を、画面の間で共有する小さなストア。
  * prerender と hydration の間は initial を返し、終わってから保存した値に切り替わる。
  */
-function createStore<T>(key: string, initial: T, parse: (value: unknown) => T) {
+export function createStore<T>(
+	key: string,
+	initial: T,
+	parse: (value: unknown) => T,
+) {
 	const listeners = new Set<() => void>();
 	let cache: { raw: string | null; value: T } | undefined;
 

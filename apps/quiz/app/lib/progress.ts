@@ -27,7 +27,16 @@ export interface SessionSummary {
 	correct: number;
 }
 
-export type QuizMode = "plan" | "quick" | "train" | "weak" | "review" | "mock";
+export const QUIZ_MODES = [
+	"plan",
+	"quick",
+	"train",
+	"weak",
+	"review",
+	"mock",
+] as const;
+
+export type QuizMode = (typeof QUIZ_MODES)[number];
 
 export interface Progress {
 	records: Record<string, AnswerRecord>;
@@ -51,9 +60,12 @@ export function applyAnswer(
 	questionId: string,
 	isCorrect: boolean,
 	now: number,
+	/** 解いた日。日付は端末の時刻で決まるので、サーバーでは端末から届いた値を渡す */
+	key = dayKey(now),
 ): Progress {
 	const prev = progress.records[questionId];
-	const key = dayKey(now);
+	// 通信できなかった端末の解答は遅れて届く。古い解答で、復習の予定を戻さない
+	const isLatest = !prev || now >= prev.lastAt;
 	const day = progress.days?.[key];
 	return {
 		...progress,
@@ -69,10 +81,14 @@ export function applyAnswer(
 			[questionId]: {
 				seen: (prev?.seen ?? 0) + 1,
 				correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
-				streak: isCorrect ? (prev?.streak ?? 0) + 1 : 0,
+				streak: !isLatest
+					? prev.streak
+					: isCorrect
+						? (prev?.streak ?? 0) + 1
+						: 0,
 				missed: (prev?.missed ?? false) || !isCorrect,
 				first: prev ? firstTryCorrect(prev) : isCorrect,
-				lastAt: now,
+				lastAt: isLatest ? now : prev.lastAt,
 			},
 		},
 	};
@@ -83,15 +99,58 @@ export const addSession = (
 	session: SessionSummary,
 ): Progress => ({
 	...progress,
-	sessions: [session, ...progress.sessions].slice(0, MAX_SESSIONS),
+	sessions: [session, ...progress.sessions]
+		.sort((a, b) => b.at - a.at)
+		.slice(0, MAX_SESSIONS),
 });
 
-export const toggleBookmark = (progress: Progress, id: string): Progress => ({
+export const setBookmark = (
+	progress: Progress,
+	id: string,
+	on: boolean,
+): Progress => ({
 	...progress,
-	bookmarks: progress.bookmarks.includes(id)
-		? progress.bookmarks.filter((b) => b !== id)
-		: [id, ...progress.bookmarks],
+	bookmarks: [
+		...(on ? [id] : []),
+		...progress.bookmarks.filter((b) => b !== id),
+	],
 });
+
+/** 別々に解いた 2 つの成績を足し合わせる。どちらの記録も消えない */
+export function mergeProgress(a: Progress, b: Progress): Progress {
+	const records = { ...a.records };
+	for (const [id, y] of Object.entries(b.records)) {
+		const x = records[id];
+		if (!x) {
+			records[id] = y;
+			continue;
+		}
+		const [older, newer] = x.lastAt <= y.lastAt ? [x, y] : [y, x];
+		records[id] = {
+			seen: x.seen + y.seen,
+			correct: x.correct + y.correct,
+			streak: newer.streak,
+			missed: x.missed || y.missed,
+			first: firstTryCorrect(older),
+			lastAt: newer.lastAt,
+		};
+	}
+	const days = { ...a.days };
+	for (const [key, day] of Object.entries(b.days ?? {})) {
+		days[key] = {
+			seen: (days[key]?.seen ?? 0) + day.seen,
+			correct: (days[key]?.correct ?? 0) + day.correct,
+		};
+	}
+	return {
+		records,
+		sessions: [...a.sessions, ...b.sessions]
+			.sort((x, y) => y.at - x.at)
+			.slice(0, MAX_SESSIONS),
+		bookmarks: [...new Set([...a.bookmarks, ...b.bookmarks])],
+		days,
+	};
+}
 
 /** 初めて解いたときに正解したか。古い記録では、一度も間違えていなければ正解とみなす */
 export const firstTryCorrect = (record: AnswerRecord) =>

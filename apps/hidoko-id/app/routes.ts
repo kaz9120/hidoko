@@ -20,6 +20,8 @@ export default [
 		route("sessions", "routes/account.sessions.tsx"),
 		route("danger", "routes/account.danger.tsx"),
 	]),
+	route("terms", "routes/terms.tsx"),
+	route("privacy", "routes/privacy.tsx"),
 	// 注：/verify?token=… は workers/app.ts が掴むので SPA route には載せない。
 	// 同意画面。サインイン済みで同意が要るときだけ、Worker がここへ通す。
 	route("oauth/authorize", "routes/oauth.authorize.tsx"),

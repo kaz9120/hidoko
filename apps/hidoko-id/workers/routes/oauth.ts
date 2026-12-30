@@ -86,6 +86,8 @@ async function authorize(
 			clientDomain: clientDomain ?? null,
 		} satisfies GrantMetadata,
 		props: { userId: user.id } satisfies GrantProps,
+		// 同じアプリに 2 台目の端末からログインしても、1 台目を切らない。
+		revokeExistingGrants: false,
 	});
 	audit("oauth_authorized", {
 		userId: user.id,

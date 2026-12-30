@@ -15,11 +15,9 @@ import {
 	ToggleGroupItem,
 } from "takibi-design-system";
 import { percent, ShareBar } from "~/components/share-bar";
-import { DEFAULT_GOAL } from "~/lib/coach";
 import { EXAM_GENRES, type ExamGenreId, GENRES, genreById } from "~/lib/genres";
 import {
 	accuracy,
-	EMPTY_PROGRESS,
 	type Progress,
 	tally,
 	topicPriorities,
@@ -27,7 +25,8 @@ import {
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { MODE_LABELS } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
-import { goalStore, progressStore, sessionStore } from "~/lib/store";
+import { progressStore, sessionStore } from "~/lib/store";
+import { commit, syncStore } from "~/lib/sync";
 import {
 	examShare,
 	formTrends,
@@ -177,6 +176,7 @@ function History({ progress }: { progress: Progress }) {
 }
 
 function ResetButton() {
+	const signedIn = syncStore.use().owner !== undefined;
 	return (
 		<AlertDialog>
 			<AlertDialogTrigger
@@ -188,7 +188,9 @@ function ResetButton() {
 				<AlertDialogHeader>
 					<AlertDialogTitle>記録をすべて消しますか</AlertDialogTitle>
 					<AlertDialogDescription>
-						成績、目標、復習の予定、あとで見る問題が消えます。元に戻せません。
+						成績、目標、復習の予定、あとで見る問題が
+						{signedIn && "、アカウントとログイン中のほかの端末からも"}
+						消えます。元に戻せません。
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
@@ -197,9 +199,8 @@ function ResetButton() {
 					</AlertDialogClose>
 					<AlertDialogClose
 						onClick={() => {
-							progressStore.set(EMPTY_PROGRESS);
+							commit({ type: "reset" });
 							sessionStore.set(undefined);
-							goalStore.set(DEFAULT_GOAL);
 						}}
 						render={<Button variant="danger" />}
 					>
