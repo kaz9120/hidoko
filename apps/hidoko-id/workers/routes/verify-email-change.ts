@@ -1,3 +1,4 @@
+import { audit } from "../audit";
 import { now, sha256Hex } from "../tokens";
 import type { Env } from "../types";
 
@@ -38,11 +39,16 @@ export async function handleVerifyEmailChange(
 
 	// 一意制約に引っかかったら（その間に別ユーザーがそのメールを取った）失敗扱い。
 	try {
-		await env.DB.prepare(
-			"UPDATE users SET email = ?, email_verified = 1, updated_at = ? WHERE id = ?",
-		)
-			.bind(claimed.new_email, t, claimed.user_id)
-			.run();
+		await env.DB.batch([
+			env.DB.prepare(
+				"UPDATE users SET email = ?, email_verified = 1, updated_at = ? WHERE id = ?",
+			).bind(claimed.new_email, t, claimed.user_id),
+			// 旧メールに届いている再設定リンクを使えなくする。
+			env.DB.prepare(
+				"DELETE FROM password_reset_tokens WHERE user_id = ?",
+			).bind(claimed.user_id),
+		]);
+		audit("email_changed", { userId: claimed.user_id });
 	} catch (err) {
 		console.error("[hidoko-id] email change apply failed", err);
 		return Response.redirect(

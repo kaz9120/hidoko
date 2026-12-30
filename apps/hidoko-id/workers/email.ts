@@ -24,6 +24,7 @@ interface EmailChangeNoticeEmail {
 const FROM_ADDRESS = "no-reply@id.y-kaz.com";
 const SUBJECT = "アカウント確認のご案内";
 const PASSWORD_RESET_SUBJECT = "アカウントパスワードの再設定";
+const ACCOUNT_EXISTS_SUBJECT = "アカウントはすでに登録済み";
 const EMAIL_CHANGE_SUBJECT = "メールアドレス変更の確認";
 const EMAIL_CHANGE_NOTICE_SUBJECT = "メールアドレス変更の申請";
 
@@ -110,7 +111,7 @@ function passwordResetText(resetUrl: string): string {
 		"パスワード再設定の申請を受け付けた。",
 		"",
 		"以下のリンクを開くと、新しいパスワードを設定できる。",
-		"リンクは 24 時間で失効する。",
+		"リンクは 1 時間で失効する。",
 		"",
 		resetUrl,
 		"",
@@ -125,11 +126,49 @@ function passwordResetHtml(resetUrl: string): string {
 		"<!doctype html>",
 		'<html lang="ja"><body>',
 		"<p>パスワード再設定の申請を受け付けた。</p>",
-		"<p>以下のリンクを開くと、新しいパスワードを設定できる。リンクは 24 時間で失効する。</p>",
+		"<p>以下のリンクを開くと、新しいパスワードを設定できる。リンクは 1 時間で失効する。</p>",
 		`<p><a href="${safeUrl}">${safeUrl}</a></p>`,
 		"<p>このメールに心当たりがない場合は、無視して問題ない。申請者がそのまま諦めれば、パスワードは変わらないまま。</p>",
 		"</body></html>",
 	].join("\n");
+}
+
+/**
+ * 登録済みのメールアドレスで再びサインアップされたときの案内。画面では登録済みだと
+ * 明かさない代わりに、本人の受信箱にだけ知らせる。
+ */
+export async function sendAccountExistsEmail(
+	env: Env,
+	mail: { to: string; signinUrl: string },
+): Promise<void> {
+	if (env.EMAIL_DEV_LOG === "true") {
+		console.warn("[hidoko-id] EMAIL_DEV_LOG=true: 登録済みの案内", mail);
+		return;
+	}
+	const url = escapeHtml(mail.signinUrl);
+	await env.EMAIL.send({
+		to: mail.to,
+		from: FROM_ADDRESS,
+		subject: ACCOUNT_EXISTS_SUBJECT,
+		text: [
+			"このメールアドレスでアカウント作成のリクエストを受け付けた。",
+			"アカウントはすでにあるので、新しくは作っていない。",
+			"",
+			"サインインはこちら。パスワードを忘れたときも、ここから再設定できる。",
+			mail.signinUrl,
+			"",
+			"このメールに心当たりがない場合は、無視して問題ない。",
+		].join("\n"),
+		html: [
+			"<!doctype html>",
+			'<html lang="ja"><body>',
+			"<p>このメールアドレスでアカウント作成のリクエストを受け付けた。アカウントはすでにあるので、新しくは作っていない。</p>",
+			"<p>サインインはこちら。パスワードを忘れたときも、ここから再設定できる。</p>",
+			`<p><a href="${url}">${url}</a></p>`,
+			"<p>このメールに心当たりがない場合は、無視して問題ない。</p>",
+			"</body></html>",
+		].join("\n"),
+	});
 }
 
 /**

@@ -5,6 +5,7 @@ export default [
 	route("signin", "routes/signin.tsx"),
 	route("signup", "routes/signup.tsx"),
 	route("verify-email", "routes/verify-email.tsx"),
+	route("verify-email/password", "routes/verify-email.password.tsx"),
 	// パスワード再設定の 4 ステップ。route 単位の独立画面で flat に並べる。
 	route("reset", "routes/reset.tsx"),
 	route("reset/sent", "routes/reset.sent.tsx"),

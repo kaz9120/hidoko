@@ -1,7 +1,8 @@
-import { newId, now, sha256Hex } from "./tokens";
+import { readHostCookie, serializeHostCookie } from "./cookies";
+import { now, randomToken, sha256Hex } from "./tokens";
 import type { Env } from "./types";
 
-export const SESSION_COOKIE = "hidoko_session";
+const SESSION_COOKIE = "hidoko_session";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 日
 
 export interface SessionUser {
@@ -10,27 +11,27 @@ export interface SessionUser {
 	emailVerified: boolean;
 	displayName: string | null;
 	avatarUrl: string | null;
+	/** このセッションでサインインした時刻。重要な操作の前に再認証が要るかの判定に使う。 */
+	authenticatedAt: number;
 }
 
 interface SessionRow {
 	id: string;
 	user_id: string;
+	created_at: number;
 	expires_at: number;
 }
 
 /**
  * リクエストから user_agent と IP を取り出す（保存時の追加情報用）。
- * Cloudflare 経由なら CF-Connecting-IP が真の IP。dev のみ X-Forwarded-For 等にフォールバック。
+ * IP は Cloudflare が付ける CF-Connecting-IP だけを使う（X-Forwarded-For は詐称できる）。
  */
 function extractClientMeta(request: Request): {
 	userAgent: string | null;
 	ip: string | null;
 } {
 	const userAgent = request.headers.get("user-agent") || null;
-	const ip =
-		request.headers.get("cf-connecting-ip") ||
-		request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-		null;
+	const ip = request.headers.get("cf-connecting-ip") || null;
 	return { userAgent, ip };
 }
 
@@ -41,70 +42,44 @@ function extractClientMeta(request: Request): {
 export async function createSession(
 	env: Env,
 	userId: string,
-	request?: Request,
-): Promise<{ token: string; cookie: string }> {
-	const token = `${newId()}.${crypto.randomUUID().replace(/-/g, "")}`;
-	const id = await sha256Hex(token);
+	request: Request,
+): Promise<{ cookie: string }> {
+	// サインインし直したら前のセッションは捨てる。
+	await destroySession(env, readSessionToken(request));
+
+	const token = randomToken();
+	const id = await sessionIdOf(token);
 	const t = now();
 	const expiresAt = t + SESSION_TTL_MS;
-	const meta = request
-		? extractClientMeta(request)
-		: { userAgent: null, ip: null };
+	const meta = extractClientMeta(request);
 	await env.DB.prepare(
 		"INSERT INTO sessions (id, user_id, created_at, expires_at, user_agent, ip, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
 	)
 		.bind(id, userId, t, expiresAt, meta.userAgent, meta.ip, t)
 		.run();
-	const cookie = serializeSessionCookie(env, token, expiresAt);
-	return { token, cookie };
+	return {
+		cookie: serializeHostCookie(
+			request,
+			SESSION_COOKIE,
+			token,
+			Math.floor(SESSION_TTL_MS / 1000),
+		),
+	};
 }
 
 /** セッション cookie を消すための `Set-Cookie` 値。 */
-export function clearSessionCookie(env: Env): string {
-	return serializeSessionCookie(env, "", 0, true);
-}
-
-function serializeSessionCookie(
-	env: Env,
-	value: string,
-	expiresAt: number,
-	clear = false,
-): string {
-	const parts = [
-		`${SESSION_COOKIE}=${value}`,
-		"Path=/",
-		"HttpOnly",
-		"SameSite=Lax",
-	];
-	if (env.SESSION_COOKIE_DOMAIN) {
-		parts.push(`Domain=${env.SESSION_COOKIE_DOMAIN}`);
-	}
-	// 本番（https）でだけ Secure を付ける。dev は SESSION_COOKIE_DOMAIN が空なので Secure も外す。
-	if (env.SESSION_COOKIE_DOMAIN) {
-		parts.push("Secure");
-	}
-	if (clear) {
-		parts.push("Max-Age=0");
-	} else {
-		const maxAge = Math.max(1, Math.floor((expiresAt - now()) / 1000));
-		parts.push(`Max-Age=${maxAge}`);
-	}
-	return parts.join("; ");
+export function clearSessionCookie(request: Request): string {
+	return serializeHostCookie(request, SESSION_COOKIE, "", 0);
 }
 
 /** Cookie ヘッダから session token を取り出す。 */
 export function readSessionToken(request: Request): string | null {
-	const cookie = request.headers.get("cookie");
-	if (!cookie) return null;
-	for (const part of cookie.split(";")) {
-		const eq = part.indexOf("=");
-		if (eq < 0) continue;
-		const k = part.slice(0, eq).trim();
-		if (k !== SESSION_COOKIE) continue;
-		const v = part.slice(eq + 1).trim();
-		return v || null;
-	}
-	return null;
+	return readHostCookie(request, SESSION_COOKIE);
+}
+
+// "v2:" は、親ドメイン（.y-kaz.com）で配っていた頃のトークンを通さないための印。
+function sessionIdOf(token: string): Promise<string> {
+	return sha256Hex(`v2:${token}`);
 }
 
 /**
@@ -117,9 +92,9 @@ export async function loadSession(
 	token: string | null,
 ): Promise<SessionUser | null> {
 	if (!token) return null;
-	const id = await sha256Hex(token);
+	const id = await sessionIdOf(token);
 	const row = await env.DB.prepare(
-		"SELECT id, user_id, expires_at, last_seen_at FROM sessions WHERE id = ?",
+		"SELECT id, user_id, created_at, expires_at, last_seen_at FROM sessions WHERE id = ?",
 	)
 		.bind(id)
 		.first<SessionRow & { last_seen_at: number | null }>();
@@ -154,6 +129,7 @@ export async function loadSession(
 		emailVerified: user.email_verified === 1,
 		displayName: user.display_name,
 		avatarUrl: user.avatar_url,
+		authenticatedAt: row.created_at,
 	};
 }
 
@@ -162,7 +138,7 @@ export async function currentSessionId(
 	token: string | null,
 ): Promise<string | null> {
 	if (!token) return null;
-	return sha256Hex(token);
+	return sessionIdOf(token);
 }
 
 /** セッションを失効させる（サインアウト）。 */
@@ -171,6 +147,6 @@ export async function destroySession(
 	token: string | null,
 ): Promise<void> {
 	if (!token) return;
-	const id = await sha256Hex(token);
+	const id = await sessionIdOf(token);
 	await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(id).run();
 }
