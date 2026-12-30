@@ -16,6 +16,7 @@
 import { useEffect } from "react";
 import { toast } from "takibi-design-system";
 import { useSnapcrop } from "~/contexts/snapcrop-context";
+import { isInputTarget } from "~/lib/input-target";
 import { STYLE_PRESET_ORDER, STYLE_PRESETS } from "~/lib/style-presets";
 
 export function useStylePresetShortcuts() {
@@ -25,15 +26,7 @@ export function useStylePresetShortcuts() {
 		if (!image) return;
 		const onKey = (event: KeyboardEvent) => {
 			if (event.metaKey || event.ctrlKey || event.altKey) return;
-			const target = event.target;
-			if (
-				target instanceof HTMLElement &&
-				(target.tagName === "INPUT" ||
-					target.tagName === "TEXTAREA" ||
-					target.isContentEditable)
-			) {
-				return;
-			}
+			if (isInputTarget(event.target)) return;
 			// "1" / "2" / "3" / "4" を STYLE_PRESET_ORDER のインデックスに対応させる
 			const index = "1234".indexOf(event.key);
 			if (index < 0) return;

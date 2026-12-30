@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useSnapcrop } from "~/contexts/snapcrop-context";
+import { isInputTarget } from "~/lib/input-target";
 
 /**
  * クロップ確定の Enter ショートカット。
@@ -38,14 +39,4 @@ export function useCropShortcuts() {
 		document.addEventListener("keydown", handler);
 		return () => document.removeEventListener("keydown", handler);
 	}, []);
-}
-
-function isInputTarget(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	return (
-		target.tagName === "INPUT" ||
-		target.tagName === "TEXTAREA" ||
-		target.tagName === "SELECT" ||
-		target.isContentEditable
-	);
 }

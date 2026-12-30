@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useSnapcrop } from "~/contexts/snapcrop-context";
+import { isInputTarget } from "~/lib/input-target";
 import { moveText } from "~/lib/text-engine";
 
 /**
@@ -109,15 +110,6 @@ export function useTextShortcuts() {
 		document.addEventListener("keydown", handler);
 		return () => document.removeEventListener("keydown", handler);
 	}, [engineHandleRef]);
-}
-
-function isInputTarget(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	return (
-		target.tagName === "INPUT" ||
-		target.tagName === "TEXTAREA" ||
-		target.isContentEditable
-	);
 }
 
 function parseArrowKey(key: string): { dx: number; dy: number } | null {

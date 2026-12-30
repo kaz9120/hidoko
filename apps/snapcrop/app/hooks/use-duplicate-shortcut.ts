@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useSnapcrop } from "~/contexts/snapcrop-context";
 import { useDuplicateAnnotation } from "~/hooks/use-duplicate-annotation";
 import type { AnnotationHit, AnnotationLists } from "~/lib/annotation-hit-test";
+import { isInputTarget } from "~/lib/input-target";
 
 /**
  * ⌘/Ctrl + D — 選択中の注釈を種別 (矩形 / 矢印 / テキスト / マーカー) を
@@ -66,13 +67,4 @@ export function useDuplicateShortcut() {
 		document.addEventListener("keydown", handler);
 		return () => document.removeEventListener("keydown", handler);
 	}, []);
-}
-
-function isInputTarget(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	return (
-		target.tagName === "INPUT" ||
-		target.tagName === "TEXTAREA" ||
-		target.isContentEditable
-	);
 }

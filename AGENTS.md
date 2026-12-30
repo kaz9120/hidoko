@@ -48,7 +48,7 @@ Hidoko で開発するときのルール。コードや設定を読めば分か�
 | Lint / Format | [Biome](https://biomejs.dev) |
 | CI / 自動マージ | GitHub Actions（[ci.yml](.github/workflows/ci.yml)） |
 | コードレビュー | CodeRabbit（設定は [.coderabbit.yaml](.coderabbit.yaml)） |
-| デプロイ | Cloudflare Workers Builds（PR ごとに preview URL を自動コメント） |
+| デプロイ | Cloudflare Workers Builds（PR ごとに preview URL を自動コメント。hidoko-id は安全のため止めてある） |
 | デザインシステム | [Takibi Design System](https://design-system.y-kaz.com)（npm の `takibi-design-system`） |
 | コンポーネントカタログ | [Storybook](https://storybook.js.org) v10 (`apps/storybook` に集約) |
 | VRT | [reg-suit](https://github.com/reg-viz/reg-suit) + `@storybook/test-runner` （PR コメントで差分通知） |

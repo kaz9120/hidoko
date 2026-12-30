@@ -12,6 +12,7 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "takibi-design-system";
+import { isInputTarget } from "~/lib/input-target";
 import { isApplePlatform } from "~/lib/platform";
 
 type Shortcut = {
@@ -130,15 +131,7 @@ export function HelpDialog() {
 			if (event.key !== "?") return;
 			if (event.isComposing || event.keyCode === 229) return;
 			if (event.metaKey || event.ctrlKey || event.altKey) return;
-			const target = event.target;
-			if (
-				target instanceof HTMLElement &&
-				(target.tagName === "INPUT" ||
-					target.tagName === "TEXTAREA" ||
-					target.isContentEditable)
-			) {
-				return;
-			}
+			if (isInputTarget(event.target)) return;
 			event.preventDefault();
 			setOpen(true);
 		};

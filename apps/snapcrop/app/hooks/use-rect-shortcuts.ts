@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useSnapcrop } from "~/contexts/snapcrop-context";
+import { isInputTarget } from "~/lib/input-target";
 import { clampRectInImage, MIN_RECT_SIZE } from "~/lib/rect-engine";
 
 /**
@@ -177,15 +178,6 @@ export function useRectShortcuts() {
 		document.addEventListener("keydown", handler);
 		return () => document.removeEventListener("keydown", handler);
 	}, [engineHandleRef, arrowHandleRef, textHandleRef, highlightHandleRef]);
-}
-
-function isInputTarget(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	return (
-		target.tagName === "INPUT" ||
-		target.tagName === "TEXTAREA" ||
-		target.isContentEditable
-	);
 }
 
 function parseArrow(key: string): { dx: number; dy: number } | null {

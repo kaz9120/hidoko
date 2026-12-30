@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useSnapcrop } from "~/contexts/snapcrop-context";
 import { useZOrderActions } from "~/hooks/use-z-order";
+import { isInputTarget } from "~/lib/input-target";
 
 /**
  * 注釈の重なり順を変えるショートカット (#105):
@@ -55,13 +56,4 @@ export function useZOrderShortcuts() {
 		document.addEventListener("keydown", handler);
 		return () => document.removeEventListener("keydown", handler);
 	}, []);
-}
-
-function isInputTarget(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	return (
-		target.tagName === "INPUT" ||
-		target.tagName === "TEXTAREA" ||
-		target.isContentEditable
-	);
 }

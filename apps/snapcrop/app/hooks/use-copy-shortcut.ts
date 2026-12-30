@@ -4,6 +4,7 @@ import type { ArrowAnnotation } from "~/lib/arrow-engine";
 import { writeImageToClipboard } from "~/lib/clipboard";
 import type { HighlightAnnotation } from "~/lib/highlight-engine";
 import { getCroppedBlob } from "~/lib/image-export";
+import { isInputTarget } from "~/lib/input-target";
 import type { RectAnnotation } from "~/lib/rect-engine";
 import type { TextAnnotation } from "~/lib/text-engine";
 
@@ -85,15 +86,7 @@ export function useCopyShortcut({
 			}
 
 			// 入力欄上は通常のコピーを優先
-			const target = event.target;
-			if (
-				target instanceof HTMLElement &&
-				(target.tagName === "INPUT" ||
-					target.tagName === "TEXTAREA" ||
-					target.isContentEditable)
-			) {
-				return;
-			}
+			if (isInputTarget(event.target)) return;
 
 			// テキスト選択中は通常のコピーを優先
 			if (window.getSelection()?.toString()) {
