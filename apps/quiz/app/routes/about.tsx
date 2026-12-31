@@ -79,6 +79,9 @@ function Japanese() {
 					からいつでも切れます。
 				</p>
 				<p>
+					問題の難しさを知るために、解いた問題、正解したかどうか、初めて解いたかどうかを、ログインしていなくてもサーバーに送ります。残すのは問題ごとに全員分を足した数だけで、誰の解答かは記録しません。そのため、成績の記録を消しても、この数からは引かれません。
+				</p>
+				<p>
 					記事はWikipedia、書体はGoogle
 					Fontsから読み込み、アプリはCloudflareで配信しています。それぞれの事業者に、IPアドレスなどの接続の情報が送られます。
 				</p>
@@ -189,6 +192,13 @@ function English() {
 						“Connected apps” in your account settings
 					</Link>
 					.
+				</p>
+				<p>
+					To learn how hard each question is, the app sends the server which
+					questions you answered, whether you got them right, and whether it was
+					your first try, even when you are not logged in. Only totals for each
+					question across all users are kept, not who answered. This also means
+					that deleting your records does not lower these totals.
 				</p>
 				<p>
 					Articles are loaded from Wikipedia, fonts are loaded from Google

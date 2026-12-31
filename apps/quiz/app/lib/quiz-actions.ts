@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "takibi-design-system";
+import { countAnswer, sendAnswers } from "./answer-stats";
 import type { Change } from "./changes";
 import { dayKey } from "./exam";
 import { useCopy, useLocalePath } from "./locale";
 import { QUESTION_INDEX } from "./question-index";
-import { loadedQuestion, loadQuestions } from "./questions";
+import { loadedQuestion, loadQuestions, type Question } from "./questions";
 import {
 	chooseOption,
 	createSession,
@@ -88,17 +89,12 @@ export function useStartQuiz() {
 	return { start, pending };
 }
 
-const answerOf = (
-	questionId: string,
-	correct: boolean,
-	at: number,
-): Change => ({
-	type: "answer",
-	questionId,
-	correct,
-	at,
-	day: dayKey(at),
-});
+/** 成績への変更を作り、全員の正答率にも数える。初めてかを見るので、commit の前に呼ぶ */
+function answerOf(question: Question, correct: boolean, at: number): Change {
+	const { id } = question;
+	countAnswer(question, correct, !progressStore.get().records[id]);
+	return { type: "answer", questionId: id, correct, at, day: dayKey(at) };
+}
 
 export function answerCurrent(chosen: string | null) {
 	const session = sessionStore.get();
@@ -108,7 +104,7 @@ export function answerCurrent(chosen: string | null) {
 		if (item.chosen !== undefined) return;
 		const question = loadedQuestion(item.questionId);
 		if (question) {
-			commit(answerOf(question.id, chosen === question.answer, Date.now()));
+			commit(answerOf(question, chosen === question.answer, Date.now()));
 		}
 	}
 	sessionStore.set(chooseOption(session, chosen));
@@ -132,7 +128,7 @@ export function finishQuiz() {
 	});
 	commit(
 		...(revealsAtEnd(session)
-			? graded.map((g) => answerOf(g.question.id, g.correct, now))
+			? graded.map((g) => answerOf(g.question, g.correct, now))
 			: []),
 		{
 			type: "session",
@@ -145,4 +141,5 @@ export function finishQuiz() {
 		},
 	);
 	sessionStore.set({ ...session, finishedAt: now });
+	sendAnswers();
 }

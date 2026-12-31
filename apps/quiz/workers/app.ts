@@ -2,6 +2,7 @@
 
 import type { Locale } from "app-kit/copy";
 import { basePath, localePath } from "app-kit/locale";
+import { MAX_ANSWERS, parseAnswerStat } from "../app/lib/answer-stats";
 import { MAX_CHANGES, parseChange } from "../app/lib/changes";
 import { parseReport, reportQuery } from "../app/lib/report";
 import { REPORT_IMAGE, shareMeta } from "../app/lib/share-meta";
@@ -16,6 +17,7 @@ import {
 	randomToken,
 	sha256,
 } from "./oauth";
+import { addAnswers } from "./question-stats";
 import { drawReportImage } from "./report-image";
 import type { Env } from "./types";
 
@@ -27,6 +29,7 @@ const SESSION_COOKIE = "__Host-session";
 const LOGIN_COOKIE = "__Host-login";
 const LOGIN_SECONDS = 10 * 60;
 const MAX_BODY_BYTES = 2_000_000;
+const MAX_ANSWERS_BYTES = 64_000;
 
 type Handler = (request: Request, env: Env) => Promise<Response>;
 
@@ -39,6 +42,7 @@ const ROUTES: Record<string, Handler> = {
 	"GET /api/me": handleMe,
 	"POST /api/sync": handleSync,
 	"POST /api/signout": handleSignOut,
+	"POST /api/answers": handleAnswers,
 };
 
 const cookie = (name: string, value: string, maxAge: number) =>
@@ -171,6 +175,29 @@ async function handleSync(request: Request, env: Env): Promise<Response> {
 	return Response.json(result, { headers: auth.headers });
 }
 
+/** POST /api/answers — 問題ごとの全員の数に足す。cookie は見ず、誰の解答かは残さない */
+async function handleAnswers(request: Request, env: Env): Promise<Response> {
+	const text = await request.text();
+	if (text.length > MAX_ANSWERS_BYTES) return error(413, "too_large");
+	let body: { answers?: unknown };
+	try {
+		body = JSON.parse(text) ?? {};
+	} catch {
+		return error(400, "invalid_body");
+	}
+	if (!Array.isArray(body.answers) || body.answers.length > MAX_ANSWERS) {
+		return error(400, "invalid_body");
+	}
+	const answers = body.answers.flatMap((a) => parseAnswerStat(a) ?? []);
+	if (answers.length > 0) {
+		if (!(await allow(env.RL_ANSWERS, request, answers.length))) {
+			return error(429, "rate_limited");
+		}
+		await addAnswers(env, answers);
+	}
+	return new Response(null, { status: 204 });
+}
+
 /** POST /api/signout */
 async function handleSignOut(request: Request, env: Env): Promise<Response> {
 	const token = readCookie(request, SESSION_COOKIE);
@@ -273,10 +300,15 @@ function isSameOrigin(request: Request, env: Env): boolean {
 	return request.headers.get("origin") === env.PUBLIC_ORIGIN;
 }
 
-async function allowClient(request: Request, env: Env): Promise<boolean> {
+/** 1 つの IP からの回数が、制限に収まっているか */
+async function allow(
+	limiter: RateLimit,
+	request: Request,
+	delta = 1,
+): Promise<boolean> {
 	try {
 		const key = request.headers.get("cf-connecting-ip") ?? "unknown";
-		return (await env.RL_CLIENT.limit({ key })).success;
+		return (await limiter.limit({ key, delta })).success;
 	} catch (err) {
 		// 制限の仕組みが落ちても、同期は止めない
 		console.error("[quiz] rate limiter failed", err);
@@ -300,7 +332,8 @@ async function route(
 	}
 	const imageLocale = REPORT_IMAGES.get(pathname);
 	if (imageLocale && ["GET", "HEAD"].includes(request.method)) {
-		if (!(await allowClient(request, env))) return error(429, "rate_limited");
+		if (!(await allow(env.RL_CLIENT, request)))
+			return error(429, "rate_limited");
 		return reportImage(request, env, ctx, imageLocale);
 	}
 	if (!isMcp && !Object.hasOwn(ROUTES, key)) {
@@ -312,7 +345,7 @@ async function route(
 	if (!isMcp && request.method !== "GET" && !isSameOrigin(request, env)) {
 		return error(403, "cross_site");
 	}
-	if (!(await allowClient(request, env))) return error(429, "rate_limited");
+	if (!(await allow(env.RL_CLIENT, request))) return error(429, "rate_limited");
 
 	let res: Response;
 	try {

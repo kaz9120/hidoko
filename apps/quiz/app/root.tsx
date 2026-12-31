@@ -18,6 +18,7 @@ import {
 import faviconUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import type { Route } from "./+types/root";
 import "./globals.css";
+import { startAnswerStats } from "./lib/answer-stats";
 import { handoverScript, receiveHandover } from "./lib/handover";
 import { useCopy, useLocale } from "./lib/locale";
 import { startSync } from "./lib/sync";
@@ -92,6 +93,7 @@ export default function App() {
 		if (handedOver) toast.add({ title: app.handedOver });
 	}, []);
 	useEffect(() => startSync(), []);
+	useEffect(() => startAnswerStats(), []);
 	return (
 		<TooltipProvider>
 			<Outlet />

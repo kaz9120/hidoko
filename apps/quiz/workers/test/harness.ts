@@ -1,5 +1,8 @@
 // Worker 全体を、メモリ上の Durable Object と、アカウントのサイトの代わりにつないで動かす土台。
 
+import { Database } from "bun:sqlite";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import app, { LoginSession, StudyData } from "../app";
 import type { Env } from "../types";
 
@@ -61,6 +64,19 @@ class FakeNamespace<T> {
 	};
 }
 
+/** D1 の API のうち、Worker が使う分だけを bun:sqlite に載せ替える。 */
+function fakeD1(db: Database) {
+	return {
+		prepare: (sql: string) => ({
+			bind: (...args: (string | number)[]) => ({
+				run: () => db.query(sql).run(...args),
+			}),
+		}),
+		batch: async (stmts: { run: () => unknown }[]) =>
+			db.transaction(() => stmts.map((s) => s.run()))(),
+	};
+}
+
 /** アカウントのサイト。認可コードの代わりに、メールアドレスをそのまま使う。 */
 class FakeIdSite {
 	users = new Set(["a@example.com", "b@example.com"]);
@@ -114,6 +130,13 @@ class FakeIdSite {
 export class TestApp {
 	idSite = new FakeIdSite();
 	limited = false;
+	/** 解答の数の制限に使われた、重みの合計 */
+	counted = 0;
+	stats = new Database(":memory:");
+	constructor() {
+		const dir = join(import.meta.dir, "../../migrations");
+		this.stats.run(readFileSync(join(dir, "0001_question_stats.sql"), "utf8"));
+	}
 	sessions = new FakeNamespace(
 		(ctx) => new LoginSession(ctx as never, this.env),
 	);
@@ -126,7 +149,15 @@ export class TestApp {
 		STUDY_DATA: this.study,
 		IDENTITY: this.idSite,
 		ID_SITE: this.idSite,
+		QUESTION_STATS: fakeD1(this.stats),
 		RL_CLIENT: { limit: async () => ({ success: !this.limited }) },
+		RL_ANSWERS: {
+			limit: async ({ delta }: { delta: number }) => {
+				const success = this.counted < 100;
+				if (success) this.counted += delta;
+				return { success };
+			},
+		},
 		PUBLIC_ORIGIN: ORIGIN,
 		ID_ORIGIN,
 		OAUTH_CLIENT_ID: "",
