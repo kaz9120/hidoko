@@ -9,7 +9,8 @@ type VarKeys =
 	| "OAUTH_RESOURCES"
 	| "PUBLIC_BASE_URL"
 	| "EMAIL_DEV_LOG"
-	| "GOOGLE_CLIENT_ID";
+	| "GOOGLE_CLIENT_ID"
+	| "TURNSTILE_SITE_KEY";
 
 export interface Env extends Omit<Cloudflare.Env, VarKeys> {
 	FIRST_PARTY_ORIGINS: string;
@@ -22,4 +23,7 @@ export interface Env extends Omit<Cloudflare.Env, VarKeys> {
 	// Google OIDC の client_secret。本番は `wrangler secret put GOOGLE_CLIENT_SECRET`、
 	// dev は `.dev.vars` に入れる。両方とも未設定だと OIDC start で 503 相当に倒す。
 	GOOGLE_CLIENT_SECRET: string;
+	// Turnstile のサイトキー（公開情報）とシークレット。片方でも空なら働かない。
+	TURNSTILE_SITE_KEY: string;
+	TURNSTILE_SECRET_KEY: string;
 }

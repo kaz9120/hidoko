@@ -9,6 +9,7 @@ import {
 	tooManyRequests,
 } from "../rate-limit";
 import { newId, now, randomToken, sha256Hex } from "../tokens";
+import { rejectBot } from "../turnstile";
 import type { Env } from "../types";
 import {
 	baseUrlOf,
@@ -25,6 +26,7 @@ interface SignupBody {
 	email: string;
 	password: string;
 	termsAccepted: boolean;
+	turnstileToken: string;
 }
 
 /**
@@ -61,6 +63,8 @@ export async function handleSignup(
 	if (!(await allowClient(env, request)) || !(await allowAccount(env, email))) {
 		return tooManyRequests();
 	}
+	const bot = await rejectBot(env, request, body.turnstileToken);
+	if (bot) return bot;
 
 	const passwordHash = await hashPassword(password);
 	const verifyToken = randomToken();

@@ -37,7 +37,7 @@ export default function ResetDoneRoute() {
 				<p className="mb-7 text-[13px] text-fg-muted leading-[1.75]">
 					パスワードを更新した。
 					<br />
-					安全のため、他端末と接続済みアプリを切った
+					安全のため、他端末と接続済みアプリを切り、パスキーを消した
 				</p>
 
 				<AuthButton

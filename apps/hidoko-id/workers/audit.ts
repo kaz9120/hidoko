@@ -9,6 +9,8 @@ export type AuditEvent =
 	| "signout"
 	| "google_linked"
 	| "google_link_refused"
+	| "passkey_added"
+	| "passkey_removed"
 	| "password_reset"
 	| "password_changed"
 	| "email_change_requested"
@@ -20,6 +22,7 @@ export type AuditEvent =
 	| "oauth_revoked"
 	| "oauth_error"
 	| "rate_limited"
+	| "bot_blocked"
 	| "cross_site_blocked";
 
 export function audit(

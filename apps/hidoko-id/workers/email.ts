@@ -223,6 +223,37 @@ export async function sendEmailChangeNotice(
 	return { sent: true };
 }
 
+/**
+ * パスキーが増えた、または消えたことを本人に知らせる。心当たりがなければ、乗っ取りに
+ * 気づいて締め出せるようにする。
+ */
+export async function sendPasskeyNotice(
+	env: Env,
+	mail: { to: string; name: string; change: "added" | "removed" },
+): Promise<void> {
+	if (env.EMAIL_DEV_LOG === "true") {
+		console.warn("[hidoko-id] EMAIL_DEV_LOG=true: パスキーの通知", mail);
+		return;
+	}
+	const change = mail.change === "added" ? "登録" : "削除";
+	const lines = [
+		`このアカウントのパスキー（${mail.name}）を${change}した。`,
+		"心当たりがない場合は、パスワードを再設定する。再設定すると、すべての端末からサインアウトし、登録済みのパスキーも消える。",
+	];
+	await env.EMAIL.send({
+		to: mail.to,
+		from: FROM_ADDRESS,
+		subject: `パスキーを${change}した`,
+		text: lines.join("\n\n"),
+		html: [
+			"<!doctype html>",
+			'<html lang="ja"><body>',
+			...lines.map((line) => `<p>${escapeHtml(line)}</p>`),
+			"</body></html>",
+		].join("\n"),
+	});
+}
+
 function emailChangeText(verifyUrl: string, currentEmail: string): string {
 	return [
 		`現在のメールアドレス（${currentEmail}）を、こちらのアドレスに変える申請を受け付けた。`,

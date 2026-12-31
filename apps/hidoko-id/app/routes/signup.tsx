@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Checkbox } from "takibi-design-system";
 import { AuthButton } from "~/components/auth-button";
@@ -7,8 +7,10 @@ import { AuthField, AuthInput } from "~/components/auth-input";
 import { GoogleGIcon } from "~/components/google-g-icon";
 import { LogoMark } from "~/components/logo-mark";
 import { Mark } from "~/components/mark";
+import { TurnstileSlot } from "~/components/turnstile-slot";
 import { ApiError, signup } from "~/lib/auth-api";
 import { checkPassword, passwordHint } from "~/lib/password";
+import { turnstileToken } from "~/lib/turnstile";
 
 export function meta() {
 	return [
@@ -32,6 +34,7 @@ export default function SignupRoute() {
 	const [password, setPassword] = useState("");
 	const [terms, setTerms] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
+	const turnstileRef = useRef<HTMLDivElement>(null);
 	const [error, setError] = useState<string | null>(
 		params.get("expired") === "1"
 			? "確認リンクの有効期限が切れたか、すでに使われた。もう一度作成する"
@@ -64,6 +67,7 @@ export default function SignupRoute() {
 				email,
 				password,
 				termsAccepted: terms,
+				turnstileToken: await turnstileToken(turnstileRef.current),
 			});
 			const next = new URLSearchParams({ email: res.email });
 			if (returnTo) next.set("return_to", returnTo);
@@ -178,6 +182,8 @@ export default function SignupRoute() {
 					に同意する
 				</span>
 			</label>
+
+			<TurnstileSlot ref={turnstileRef} />
 
 			<AuthButton
 				type="submit"

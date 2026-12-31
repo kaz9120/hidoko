@@ -4,6 +4,7 @@ import { revokeAllGrants } from "../oauth/server";
 import { hashPassword, isAcceptablePassword } from "../password";
 import { allowClient, allowMail, tooManyRequests } from "../rate-limit";
 import { now, randomToken, sha256Hex } from "../tokens";
+import { rejectBot } from "../turnstile";
 import type { Env } from "../types";
 import {
 	baseUrlOf,
@@ -16,6 +17,11 @@ import {
 } from "./helpers";
 
 const RESET_TTL_MS = 60 * 60 * 1000;
+
+interface EmailBody {
+	email: string;
+	turnstileToken: string;
+}
 
 interface ConfirmBody {
 	token: string;
@@ -32,12 +38,14 @@ export async function handleResetRequest(
 	env: Env,
 	ctx: ExecutionContext,
 ): Promise<Response> {
-	const body = await readJson<{ email: string }>(request);
+	const body = await readJson<EmailBody>(request);
 	const email = parseEmail(body?.email);
 	if (!email) {
 		return jsonError(400, "メールアドレスの形式が正しくない", "invalid_email");
 	}
 	if (!(await allowClient(env, request))) return tooManyRequests();
+	const bot = await rejectBot(env, request, body?.turnstileToken);
+	if (bot) return bot;
 
 	// アカウントの有無で応答時間が変わらないよう、探すところから裏で行う。
 	const baseUrl = baseUrlOf(env, request);
@@ -77,7 +85,7 @@ export async function handleResetRequest(
 /**
  * POST /api/reset/confirm
  * メール内リンクから渡されたトークンと新パスワードでパスワードを更新する。
- * 成功すると、念のためそのユーザーの既存セッションと、つないだアプリを全部切る。
+ * 成功すると、念のためそのユーザーの既存セッション、パスキー、つないだアプリを全部切る。
  */
 export async function handleResetConfirm(
 	request: Request,
@@ -131,6 +139,10 @@ export async function handleResetConfirm(
 			"UPDATE users SET password_hash = ?, email_verified = 1, updated_at = ? WHERE id = ?",
 		).bind(passwordHash, t, claimed.user_id),
 		env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(
+			claimed.user_id,
+		),
+		// 乗っ取った人が足したパスキーが、入り口として残らないようにする。
+		env.DB.prepare("DELETE FROM passkeys WHERE user_id = ?").bind(
 			claimed.user_id,
 		),
 	]);

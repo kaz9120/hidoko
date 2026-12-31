@@ -1,11 +1,13 @@
 import { ArrowLeft, MailCheck } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { AuthButton } from "~/components/auth-button";
 import { LogoMark } from "~/components/logo-mark";
 import { Mark } from "~/components/mark";
+import { TurnstileSlot } from "~/components/turnstile-slot";
 import { ApiError, resendVerification } from "~/lib/auth-api";
 import { safeDevUrl } from "~/lib/dev-url";
+import { turnstileToken } from "~/lib/turnstile";
 
 export function meta() {
 	return [
@@ -41,6 +43,7 @@ export default function VerifyEmailRoute() {
 
 	const [resendCooldown, setResendCooldown] = useState(RESEND_COOLDOWN_SEC);
 	const [resending, setResending] = useState(false);
+	const turnstileRef = useRef<HTMLDivElement>(null);
 	const [error, setError] = useState<string | null>(null);
 	useEffect(() => {
 		if (resendCooldown <= 0) return;
@@ -52,7 +55,10 @@ export default function VerifyEmailRoute() {
 		setError(null);
 		setResending(true);
 		try {
-			const res = await resendVerification({ email });
+			const res = await resendVerification({
+				email,
+				turnstileToken: await turnstileToken(turnstileRef.current),
+			});
 			if (res.devVerifyUrl) {
 				const next = new URLSearchParams(params);
 				next.set("dev_verify_url", res.devVerifyUrl);
@@ -122,6 +128,9 @@ export default function VerifyEmailRoute() {
 					>
 						{resendCooldown > 0 ? `再送（${resendCooldown}秒後）` : "再送する"}
 					</AuthButton>
+				</div>
+				<div className="mt-3">
+					<TurnstileSlot ref={turnstileRef} />
 				</div>
 				{error ? <p className="mt-3 text-[12px] text-danger">{error}</p> : null}
 

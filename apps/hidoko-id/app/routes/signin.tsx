@@ -1,5 +1,9 @@
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+	browserSupportsWebAuthnAutofill,
+	WebAuthnAbortService,
+} from "@simplewebauthn/browser";
+import { ArrowRight, ArrowUpRight, KeyRound } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { AuthButton } from "~/components/auth-button";
 import { AuthField, AuthInput } from "~/components/auth-input";
@@ -8,8 +12,16 @@ import { Embers } from "~/components/embers";
 import { GoogleGIcon } from "~/components/google-g-icon";
 import { LogoMark } from "~/components/logo-mark";
 import { Mark } from "~/components/mark";
+import { TurnstileSlot } from "~/components/turnstile-slot";
 import { ApiError, signin } from "~/lib/auth-api";
 import { oauthErrorMessage } from "~/lib/oauth-errors";
+import {
+	isPasskeyCanceled,
+	PasskeySignin,
+	passkeyErrorMessage,
+	supportsPasskeys,
+} from "~/lib/passkeys";
+import { turnstileToken } from "~/lib/turnstile";
 
 export function meta() {
 	return [
@@ -31,10 +43,13 @@ export default function SigninRoute() {
 	const [email, setEmail] = useState(initialEmail);
 	const [password, setPassword] = useState("");
 	const [submitting, setSubmitting] = useState(false);
+	const turnstileRef = useRef<HTMLDivElement>(null);
 	const [error, setError] = useState<string | null>(
 		oauthError ? oauthErrorMessage(oauthError) : null,
 	);
 	const [isWide, setIsWide] = useState(false);
+	const [canUsePasskey, setCanUsePasskey] = useState(false);
+	const passkey = useRef(new PasskeySignin());
 
 	const googleStartHref = returnTo
 		? `/oauth/start/google?return_to=${encodeURIComponent(returnTo)}`
@@ -48,6 +63,45 @@ export default function SigninRoute() {
 		return () => mql.removeEventListener("change", update);
 	}, []);
 
+	// 対応するブラウザでは、メールの入力欄の候補にパスキーを出しておく。
+	useEffect(() => {
+		setCanUsePasskey(supportsPasskeys());
+		let left = false;
+		async function offer() {
+			if (!(await browserSupportsWebAuthnAutofill()) || left) return;
+			const response = await passkey.current.choose(true);
+			if (left) return;
+			setSubmitting(true);
+			const res = await passkey.current.finish(response, returnTo);
+			window.location.href = res.redirectTo;
+		}
+		offer().catch((err) => {
+			// 候補を選ぶ前の失敗は、頼んでいない操作なので知らせない。
+			if (left || isPasskeyCanceled(err)) return;
+			if (err instanceof ApiError && err.code !== "rate_limited") {
+				setError(err.message);
+			}
+			setSubmitting(false);
+		});
+		return () => {
+			left = true;
+			WebAuthnAbortService.cancelCeremony();
+		};
+	}, [returnTo]);
+
+	async function onPasskey() {
+		setError(null);
+		setSubmitting(true);
+		try {
+			const response = await passkey.current.choose(false);
+			const res = await passkey.current.finish(response, returnTo);
+			window.location.href = res.redirectTo;
+		} catch (err) {
+			setError(passkeyErrorMessage(err, "パスキーでサインインできなかった"));
+			setSubmitting(false);
+		}
+	}
+
 	async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		setError(null);
@@ -56,6 +110,7 @@ export default function SigninRoute() {
 			const res = await signin({
 				email,
 				password,
+				turnstileToken: await turnstileToken(turnstileRef.current),
 				...(returnTo ? { returnTo } : {}),
 			});
 			window.location.href = res.redirectTo;
@@ -100,7 +155,7 @@ export default function SigninRoute() {
 					id="signin-email"
 					name="email"
 					type="email"
-					autoComplete="username"
+					autoComplete="username webauthn"
 					required
 					placeholder="name@example.com"
 					value={email}
@@ -134,6 +189,8 @@ export default function SigninRoute() {
 				/>
 			</AuthField>
 
+			<TurnstileSlot ref={turnstileRef} />
+
 			<AuthButton
 				type="submit"
 				variant="primary"
@@ -146,6 +203,19 @@ export default function SigninRoute() {
 			</AuthButton>
 
 			<Divider>または</Divider>
+
+			{canUsePasskey ? (
+				<AuthButton
+					type="button"
+					variant="secondary"
+					className="w-full gap-2.5"
+					disabled={submitting}
+					onClick={onPasskey}
+				>
+					<KeyRound aria-hidden className="size-4" />
+					パスキーでサインイン
+				</AuthButton>
+			) : null}
 
 			<AuthButton
 				type="button"
@@ -197,9 +267,6 @@ export default function SigninRoute() {
 					</span>
 				</div>
 				<div className="flex items-center gap-5 text-[13px] text-fg-subtle">
-					<Link to="/about" className="text-fg-muted hover:text-fg-strong">
-						使われている場所
-					</Link>
 					<Link
 						to={signupHref}
 						className="inline-flex items-center gap-1 font-medium text-brand hover:text-brand-hover"

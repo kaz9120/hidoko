@@ -9,6 +9,7 @@ import { allowAccount, allowClient, tooManyRequests } from "../rate-limit";
 import { resolveRedirect } from "../return-to";
 import { createSession } from "../session";
 import { now } from "../tokens";
+import { rejectBot } from "../turnstile";
 import type { Env } from "../types";
 import { jsonError, jsonOk, readJson, str } from "./helpers";
 
@@ -16,6 +17,7 @@ interface SigninBody {
 	email: string;
 	password: string;
 	returnTo: string;
+	turnstileToken: string;
 }
 
 export async function handleSignin(
@@ -33,6 +35,8 @@ export async function handleSignin(
 	if (!(await allowClient(env, request)) || !(await allowAccount(env, email))) {
 		return tooManyRequests();
 	}
+	const bot = await rejectBot(env, request, body.turnstileToken);
+	if (bot) return bot;
 
 	const user = await env.DB.prepare(
 		"SELECT id, email, email_verified, password_hash FROM users WHERE email = ?",

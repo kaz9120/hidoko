@@ -4,6 +4,7 @@ export interface SignupRequest {
 	email: string;
 	password: string;
 	termsAccepted: boolean;
+	turnstileToken?: string;
 }
 
 export interface SignupResponse {
@@ -17,6 +18,7 @@ export interface SigninRequest {
 	email: string;
 	password: string;
 	returnTo?: string;
+	turnstileToken?: string;
 }
 
 export interface SigninResponse {
@@ -41,7 +43,7 @@ export class ApiError extends Error {
 	}
 }
 
-async function postJson<T>(path: string, body: unknown): Promise<T> {
+export async function postJson<T>(path: string, body: unknown): Promise<T> {
 	const res = await fetch(path, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
@@ -92,12 +94,14 @@ export function verifyConfirm(req: {
 
 export function resendVerification(req: {
 	email: string;
+	turnstileToken?: string;
 }): Promise<SignupResponse> {
 	return postJson("/api/verify/resend", req);
 }
 
 export interface ResetRequestBody {
 	email: string;
+	turnstileToken?: string;
 }
 
 export interface ResetRequestResponse {
