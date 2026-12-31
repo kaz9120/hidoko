@@ -26,6 +26,7 @@ import { useSelectAllShortcut } from "~/hooks/use-select-all-shortcut";
 import { useStylePresetShortcuts } from "~/hooks/use-style-preset-shortcuts";
 import { useTextShortcuts } from "~/hooks/use-text-shortcuts";
 import { useZOrderShortcuts } from "~/hooks/use-z-order-shortcuts";
+import { useCopy } from "~/lib/locale";
 
 export function EditorCanvas() {
 	const {
@@ -41,6 +42,7 @@ export function EditorCanvas() {
 		texts,
 		highlights,
 	} = useSnapcrop();
+	const { save } = useCopy();
 	const isDragging = useFileDrop(loadImageFromBlob);
 	useClipboardPaste((blob) => void loadImageFromBlob(blob, "clipboard"));
 	useCopyShortcut({
@@ -53,11 +55,10 @@ export function EditorCanvas() {
 		arrows,
 		texts,
 		highlights,
-		onSuccess: () =>
-			toast.add({ title: "クリップボードにコピーしました", type: "success" }),
+		onSuccess: () => toast.add({ title: save.copied, type: "success" }),
 		onFailure: () =>
 			toast.add({
-				title: "クリップボードへのコピーに失敗しました",
+				title: save.copyFailed,
 				type: "danger",
 			}),
 	});
@@ -282,9 +283,10 @@ function parseDurationMs(raw: string, fallback: number): number {
 }
 
 function DropOverlay() {
+	const { open } = useCopy();
 	return (
 		<div className="pointer-events-none absolute inset-5 flex items-center justify-center rounded-xl border-2 border-brand border-dashed bg-brand/10">
-			<p className="font-medium text-fg text-lg">ここにドロップして差し替え</p>
+			<p className="font-medium text-fg text-lg">{open.dropToReplace}</p>
 		</div>
 	);
 }

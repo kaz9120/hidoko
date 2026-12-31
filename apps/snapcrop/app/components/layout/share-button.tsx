@@ -1,27 +1,28 @@
 import { Button } from "takibi-design-system";
 
-const APP_URL = "https://snapcrop.y-kaz.com/?ref=share";
-
-const SHARE_TEXT = `snapcrop — 撮って、書いて、すぐ共有
-${APP_URL}`;
+import { useCopy, useLocalePath } from "~/lib/locale";
+import { SITE_URL } from "~/lib/site";
 
 const TWEET_INTENT_URL = "https://twitter.com/intent/tweet";
 
 /**
  * X の web intent を新規タブで開くシェアチップ。事前入力テキストは
- * 「体験のシェア」構文 (本文に作者 mention、URL に ?ref=share) で固定。
+ * アプリ名と見出し、?ref=share の付いた URL。
  */
 export function ShareButton() {
+	const { site, save } = useCopy();
+	const path = useLocalePath();
 	const handleClick = () => {
+		const appUrl = new URL(`${path("/")}?ref=share`, SITE_URL).href;
 		const url = new URL(TWEET_INTENT_URL);
-		url.searchParams.set("text", SHARE_TEXT);
+		url.searchParams.set("text", `snapcrop — ${site.tagline}\n${appUrl}`);
 		window.open(url.toString(), "_blank", "noopener,noreferrer");
 	};
 
 	return (
 		<Button onClick={handleClick} size="sm" variant="secondary">
 			<XLogoIcon />
-			シェア
+			{save.share}
 		</Button>
 	);
 }

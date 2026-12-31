@@ -3,22 +3,17 @@ import {
 	PRIVACY_LAST_UPDATED,
 	PrivacyContent,
 } from "~/components/legal/privacy-content";
+import { useCopy } from "~/lib/locale";
+import { pageMeta } from "~/lib/site";
 
-export function meta() {
-	return [
-		{ title: "プライバシーポリシー | snapcrop" },
-		{ name: "description", content: "snapcrop のプライバシーポリシー" },
-		{ property: "og:title", content: "プライバシーポリシー | snapcrop" },
-		{ property: "og:description", content: "snapcrop のプライバシーポリシー" },
-		{ property: "og:type", content: "article" },
-		{ property: "og:site_name", content: "snapcrop" },
-		{ name: "twitter:card", content: "summary" },
-	];
-}
+export const meta = pageMeta(({ legal }) => legal.privacy);
 
 export default function Privacy() {
 	return (
-		<LegalPage lastUpdated={PRIVACY_LAST_UPDATED} title="プライバシーポリシー">
+		<LegalPage
+			lastUpdated={PRIVACY_LAST_UPDATED}
+			title={useCopy().legal.privacy}
+		>
 			<PrivacyContent />
 		</LegalPage>
 	);

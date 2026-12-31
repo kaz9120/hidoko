@@ -1,3 +1,4 @@
+import { fill } from "app-kit/copy";
 import {
 	CropIcon,
 	Grid3X3Icon,
@@ -25,7 +26,6 @@ import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
-	toast,
 } from "takibi-design-system";
 import {
 	type ActiveTool,
@@ -33,23 +33,23 @@ import {
 	useSnapcrop,
 } from "~/contexts/snapcrop-context";
 import { HIGHLIGHT_PRESET_COLORS } from "~/lib/highlight-engine";
+import { useCopy } from "~/lib/locale";
 import { PRESET_COLORS } from "~/lib/rect-engine";
-import { STYLE_PRESET_ORDER, STYLE_PRESETS } from "~/lib/style-presets";
+import { STYLE_PRESET_ORDER } from "~/lib/style-presets";
 
 type ToolDef = {
 	id: ActiveTool;
 	icon: typeof CropIcon;
-	label: string;
 	shortcut: string;
 };
 
 const TOOLS: ToolDef[] = [
-	{ id: "crop", icon: CropIcon, label: "クロップ", shortcut: "V" },
-	{ id: "rect", icon: SquareIcon, label: "矩形", shortcut: "R" },
-	{ id: "arrow", icon: MoveUpRightIcon, label: "矢印", shortcut: "A" },
-	{ id: "text", icon: TypeIcon, label: "テキスト", shortcut: "T" },
-	{ id: "highlight", icon: HighlighterIcon, label: "マーカー", shortcut: "H" },
-	{ id: "mosaic", icon: Grid3X3Icon, label: "モザイク", shortcut: "M" },
+	{ id: "crop", icon: CropIcon, shortcut: "V" },
+	{ id: "rect", icon: SquareIcon, shortcut: "R" },
+	{ id: "arrow", icon: MoveUpRightIcon, shortcut: "A" },
+	{ id: "text", icon: TypeIcon, shortcut: "T" },
+	{ id: "highlight", icon: HighlighterIcon, shortcut: "H" },
+	{ id: "mosaic", icon: Grid3X3Icon, shortcut: "M" },
 ];
 
 /**
@@ -82,26 +82,17 @@ export function ToolRail() {
 		setSharedFigureColor,
 		setMarkerColor,
 	} = useSnapcrop();
+	const { tools } = useCopy();
+	const styleLabel = fill(tools.style, { name: tools.styles[stylePreset] });
 
 	// 画像が未ロードのときは「ツール無効」を視覚で伝えるために透過 + 操作不可で
 	// 残す (確定仕様: snapcrop 新デザイン 最終版 / FinalEmpty)。Issue #148。
 	// 完全に return null すると EmptyHero と左端の空白が同居して落ち着かない。
 	const disabled = !image;
 
-	const handleStylePresetChange = (id: StylePresetId) => {
-		setStylePreset(id);
-		const preset = STYLE_PRESETS[id];
-		toast.add({
-			title: `スタイル: ${preset.label}`,
-			description: `${preset.hint} — 以降の図形に適用`,
-			type: "success",
-			timeout: 2200,
-		});
-	};
-
 	return (
 		<aside
-			aria-label="編集ツール"
+			aria-label={tools.label}
 			aria-disabled={disabled}
 			className={`flex w-12 shrink-0 flex-col items-center gap-1 border-line border-r bg-surface-raised py-2 transition-opacity ${
 				disabled ? "pointer-events-none opacity-40" : ""
@@ -109,13 +100,14 @@ export function ToolRail() {
 		>
 			{TOOLS.map((tool) => {
 				const Icon = tool.icon;
+				const label = `${tools[tool.id]} (${tool.shortcut})`;
 				const pressed = activeTool === tool.id;
 				return (
 					<Tooltip key={tool.id}>
 						<TooltipTrigger
 							render={
 								<Toggle
-									aria-label={`${tool.label} (${tool.shortcut})`}
+									aria-label={label}
 									className="size-10 px-0"
 									onPressedChange={(next) => {
 										if (next) setActiveTool(tool.id);
@@ -126,9 +118,7 @@ export function ToolRail() {
 						>
 							<Icon strokeWidth={1.75} />
 						</TooltipTrigger>
-						<TooltipContent side="right">
-							{tool.label} ({tool.shortcut})
-						</TooltipContent>
+						<TooltipContent side="right">{label}</TooltipContent>
 					</Tooltip>
 				);
 			})}
@@ -136,7 +126,6 @@ export function ToolRail() {
 			<span aria-hidden="true" className="my-3 h-px w-6 shrink-0 bg-line" />
 
 			{(() => {
-				const current = STYLE_PRESETS[stylePreset];
 				const CurrentIcon = STYLE_PRESET_ICONS[stylePreset];
 				return (
 					<Menu>
@@ -146,7 +135,7 @@ export function ToolRail() {
 									<MenuTrigger
 										render={
 											<Button
-												aria-label={`スタイル: ${current.label}`}
+												aria-label={styleLabel}
 												className="size-10 data-popup-open:bg-surface-hover data-popup-open:text-fg"
 												size="icon"
 												variant="ghost"
@@ -157,27 +146,21 @@ export function ToolRail() {
 							>
 								<CurrentIcon strokeWidth={1.75} />
 							</TooltipTrigger>
-							<TooltipContent side="right">
-								スタイル: {current.label}
-							</TooltipContent>
+							<TooltipContent side="right">{styleLabel}</TooltipContent>
 						</Tooltip>
 						<MenuContent side="right" align="start">
 							<MenuRadioGroup
 								value={stylePreset}
 								onValueChange={(value) =>
-									handleStylePresetChange(value as StylePresetId)
+									setStylePreset(value as StylePresetId)
 								}
 							>
 								{STYLE_PRESET_ORDER.map((id, i) => {
-									const preset = STYLE_PRESETS[id];
 									const Icon = STYLE_PRESET_ICONS[id];
 									return (
 										<MenuRadioItem closeOnClick key={id} value={id}>
 											<Icon strokeWidth={1.75} />
-											<span className="flex-1">{preset.label}</span>
-											<span className="text-fg-muted text-xs">
-												{preset.hint}
-											</span>
+											<span className="flex-1">{tools.styles[id]}</span>
 											<MenuShortcut>{i + 1}</MenuShortcut>
 										</MenuRadioItem>
 									);
@@ -198,7 +181,7 @@ export function ToolRail() {
 								render={
 									<button
 										type="button"
-										aria-label="色を変える"
+										aria-label={tools.color}
 										className="size-10 shrink-0 rounded-full border-2 border-line ring-offset-2 ring-offset-surface-raised transition-shadow hover:ring-2 hover:ring-brand/40"
 										style={{ backgroundColor: rectDefaults.color }}
 									/>
@@ -206,18 +189,18 @@ export function ToolRail() {
 							/>
 						}
 					/>
-					<TooltipContent side="right">注釈の色</TooltipContent>
+					<TooltipContent side="right">{tools.color}</TooltipContent>
 				</Tooltip>
 				<PopoverContent side="right" align="end" className="w-56 p-3">
 					<div className="flex flex-col gap-3">
 						<ColorRow
-							title="図形・文字"
+							title={tools.shapeColor}
 							value={rectDefaults.color}
 							colors={PRESET_COLORS}
 							onChange={setSharedFigureColor}
 						/>
 						<ColorRow
-							title="マーカー"
+							title={tools.highlight}
 							value={highlightDefaults.color}
 							colors={HIGHLIGHT_PRESET_COLORS}
 							onChange={setMarkerColor}
@@ -240,6 +223,7 @@ function ColorRow({
 	colors: readonly string[];
 	onChange: (color: string) => void;
 }) {
+	const { tools } = useCopy();
 	return (
 		<div className="flex flex-col gap-1.5">
 			<span className="font-mono text-xs uppercase tracking-[0.12em] text-fg-muted">
@@ -252,7 +236,7 @@ function ColorRow({
 						<button
 							key={c}
 							type="button"
-							aria-label={`色 ${c}`}
+							aria-label={fill(tools.colorValue, { value: c })}
 							onClick={() => onChange(c)}
 							className={`size-5 shrink-0 rounded-full border ring-offset-1 ring-offset-surface-overlay transition-all hover:scale-110 ${
 								active ? "ring-2 ring-fg" : "border-line"

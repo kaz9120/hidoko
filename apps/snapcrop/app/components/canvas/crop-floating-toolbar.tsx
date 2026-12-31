@@ -20,11 +20,13 @@ import {
 import { FloatingToolbar } from "~/components/canvas/floating-toolbar";
 import type { CropEngineHandle } from "~/hooks/use-crop-engine";
 import { type CropRect, MIN_CROP_SIZE } from "~/lib/crop-engine";
+import { useCopy } from "~/lib/locale";
 
 type AspectRatio = {
 	id: string;
-	label: string;
-	title: string;
+	/** 記号や言葉のボタンに添える名前 */
+	name?: "free" | "golden" | "silver";
+	label?: string;
 	/**
 	 * 横長を基準とした比率。null は自由選択 (NaN) を意味する。1 (正方形) と null
 	 * は portrait モードでも値が変わらないので effectiveRatio で特別扱いする。
@@ -33,14 +35,14 @@ type AspectRatio = {
 };
 
 const ASPECT_RATIOS: AspectRatio[] = [
-	{ id: "free", label: "自由", title: "自由選択", ratio: null },
-	{ id: "1:1", label: "1:1", title: "正方形", ratio: 1 },
-	{ id: "16:9", label: "16:9", title: "ワイド", ratio: 16 / 9 },
-	{ id: "4:3", label: "4:3", title: "クラシック", ratio: 4 / 3 },
-	{ id: "4:5", label: "4:5", title: "インスタ投稿", ratio: 4 / 5 },
-	{ id: "phi", label: "φ", title: "黄金比 (1.618:1)", ratio: 1.618 },
-	{ id: "sqrt2", label: "√2", title: "白銀比 (1.414:1)", ratio: Math.SQRT2 },
-	{ id: "3:2", label: "3:2", title: "写真", ratio: 3 / 2 },
+	{ id: "free", name: "free", ratio: null },
+	{ id: "1:1", label: "1:1", ratio: 1 },
+	{ id: "16:9", label: "16:9", ratio: 16 / 9 },
+	{ id: "4:3", label: "4:3", ratio: 4 / 3 },
+	{ id: "4:5", label: "4:5", ratio: 4 / 5 },
+	{ id: "phi", label: "φ", name: "golden", ratio: 1.618 },
+	{ id: "sqrt2", label: "√2", name: "silver", ratio: Math.SQRT2 },
+	{ id: "3:2", label: "3:2", ratio: 3 / 2 },
 ];
 
 function effectiveRatio(ratio: number | null, isPortrait: boolean): number {
@@ -82,6 +84,7 @@ export function CropFloatingToolbar({
 	onPortraitChange,
 	onCommit,
 }: Props) {
+	const { crop } = useCopy();
 	const cropWidth = Math.round(cropRect.width);
 	const cropHeight = Math.round(cropRect.height);
 
@@ -148,7 +151,7 @@ export function CropFloatingToolbar({
 	return (
 		<FloatingToolbar>
 			<ToggleGroup
-				aria-label="アスペクト比"
+				aria-label={crop.ratio}
 				onValueChange={(next) => handleAspectChange(next[0] ?? "")}
 				size="sm"
 				value={[aspectRatioId]}
@@ -157,28 +160,21 @@ export function CropFloatingToolbar({
 				{ASPECT_RATIOS.map((aspect) => (
 					<ToggleGroupItem
 						key={aspect.id}
-						title={aspect.title}
+						aria-label={aspect.name && crop[aspect.name]}
+						title={aspect.name && crop[aspect.name]}
 						value={aspect.id}
 					>
-						{aspect.label}
+						{aspect.label ?? crop.free}
 					</ToggleGroupItem>
 				))}
 			</ToggleGroup>
 
 			<Toggle
-				aria-label={
-					isPortrait
-						? "現在は縦向き、押すと横向きに切り替え"
-						: "現在は横向き、押すと縦向きに切り替え"
-				}
+				aria-label={crop.portrait}
 				onPressedChange={handleOrientationToggle}
 				pressed={isPortrait}
 				size="sm"
-				title={
-					isPortrait
-						? "現在は縦向き、押すと横向きに切り替え"
-						: "現在は横向き、押すと縦向きに切り替え"
-				}
+				title={crop.portrait}
 				variant="outline"
 			>
 				{isPortrait ? (
@@ -203,14 +199,9 @@ export function CropFloatingToolbar({
 			/>
 
 			<span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-line" />
-			<Button
-				aria-label="この範囲で切り取る"
-				onClick={onCommit}
-				size="sm"
-				title="この範囲で切り取る"
-			>
+			<Button onClick={onCommit} size="sm">
 				<CheckIcon strokeWidth={1.75} />
-				切り取る
+				{crop.apply}
 				<Kbd className="border-transparent bg-fg-on-brand/15 text-fg-on-brand/80">
 					⏎
 				</Kbd>
@@ -233,6 +224,7 @@ function NumberField({
 	value: number;
 	onCommit: (next: number) => void;
 }) {
+	const { crop } = useCopy();
 	const [draft, setDraft] = useState(String(value));
 	const ref = useRef<HTMLInputElement>(null);
 
@@ -266,7 +258,7 @@ function NumberField({
 
 	return (
 		<input
-			aria-label={axis === "w" ? "クロップ幅 (px)" : "クロップ高さ (px)"}
+			aria-label={axis === "w" ? crop.width : crop.height}
 			className="h-7 w-14 rounded-sm border border-line bg-surface-sunken/30 px-2 text-right font-mono text-fg text-xs outline-none focus-visible:border-focus focus-visible:ring-2 focus-visible:ring-focus/40 disabled:opacity-50"
 			inputMode="numeric"
 			onBlur={commit}

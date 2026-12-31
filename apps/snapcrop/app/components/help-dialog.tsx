@@ -1,5 +1,5 @@
-import { CircleHelpIcon, ExternalLinkIcon } from "lucide-react";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { CircleHelpIcon } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
 import {
 	Button,
 	Dialog,
@@ -12,18 +12,10 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "takibi-design-system";
+import type { Copy } from "~/copy";
 import { isInputTarget } from "~/lib/input-target";
+import { useCopy } from "~/lib/locale";
 import { isApplePlatform } from "~/lib/platform";
-
-type Shortcut = {
-	keys: readonly string[];
-	description: string;
-};
-
-type ShortcutSection = {
-	heading: string;
-	shortcuts: readonly Shortcut[];
-};
 
 /**
  * 実装済みショートカットの一覧。実体は各 hooks にある:
@@ -42,80 +34,69 @@ type ShortcutSection = {
  *   - それ以外   → use-rect-shortcuts.ts
  * ショートカットを追加・変更したら、この一覧も一緒に更新すること。
  */
-const SECTIONS: readonly ShortcutSection[] = [
-	{
-		heading: "画像",
-		shortcuts: [
-			{ keys: ["⌘", "V"], description: "クリップボードの画像を読み込む" },
-			{ keys: ["⌘", "C"], description: "選択範囲をコピーする" },
+const sections = (copy: Copy): [string, [string, string[]][]][] => {
+	const { shortcuts, open, header, save, tools, selection } = copy;
+	return [
+		[
+			shortcuts.image,
+			[
+				[open.paste, ["⌘", "V"]],
+				[save.copy, ["⌘", "C"]],
+				[header.undo, ["⌘", "Z"]],
+				[header.redo, ["⌘", "⇧", "Z"]],
+				[shortcuts.cropAll, ["⌘", "A"]],
+			],
 		],
-	},
-	{
-		heading: "編集",
-		shortcuts: [
-			{ keys: ["⌘", "Z"], description: "元に戻す" },
-			{ keys: ["⌘", "⇧", "Z"], description: "やり直す" },
-			{ keys: ["⌘", "A"], description: "選択範囲を画像全体に広げる" },
+		[
+			shortcuts.view,
+			[
+				[header.zoomFit, ["⌘", "0"]],
+				[shortcuts.actualSize, ["⌘", "1"]],
+				[shortcuts.pan, ["Space", shortcuts.drag]],
+			],
 		],
-	},
-	{
-		heading: "表示",
-		shortcuts: [
-			{ keys: ["⌘", "0"], description: "ウィンドウに合わせる" },
-			{ keys: ["⌘", "1"], description: "100% 表示にする" },
-			{ keys: ["Space"], description: "押しながらドラッグで表示位置を動かす" },
+		[
+			shortcuts.tools,
+			[
+				[tools.crop, ["V"]],
+				[tools.rect, ["R"]],
+				[tools.arrow, ["A"]],
+				[tools.text, ["T"]],
+				[tools.highlight, ["H"]],
+				[tools.mosaic, ["M"]],
+				[shortcuts.style, ["1–4"]],
+			],
 		],
-	},
-	{
-		heading: "ツール",
-		shortcuts: [
-			{ keys: ["V"], description: "クロップツールに切り替え" },
-			{ keys: ["R"], description: "矩形ツールに切り替え" },
-			{ keys: ["A"], description: "矢印ツールに切り替え" },
-			{ keys: ["T"], description: "テキストツールに切り替え" },
-			{ keys: ["H"], description: "マーカーツールに切り替え" },
-			{ keys: ["M"], description: "モザイクツールに切り替え" },
+		[
+			shortcuts.shapes,
+			[
+				[shortcuts.constrain, ["⇧", shortcuts.drag]],
+				[shortcuts.cancel, ["Esc"]],
+				[selection.delete, ["⌫"]],
+				[selection.duplicate, ["⌘", "D"]],
+				[shortcuts.duplicateDrag, ["⌥", shortcuts.drag]],
+				[selection.forward, ["]"]],
+				[selection.backward, ["["]],
+				[shortcuts.toFront, ["⌘", "]"]],
+				[shortcuts.toBack, ["⌘", "["]],
+				[shortcuts.move, ["↑↓←→"]],
+				[shortcuts.moveMore, ["⇧", "↑↓←→"]],
+				[shortcuts.resize, ["⌥", "↑↓←→"]],
+			],
 		],
-	},
-	{
-		heading: "描画",
-		shortcuts: [
-			{
-				keys: ["⇧"],
-				description: "押しながらドラッグで形を揃える (正方形 / 45° / 水平垂直)",
-			},
-		],
-	},
-	{
-		heading: "注釈",
-		shortcuts: [
-			{ keys: ["Esc"], description: "描画を破棄 / 選択を解除" },
-			{ keys: ["⌫"], description: "選択中の注釈を削除" },
-			{ keys: ["⌘", "D"], description: "選択中の注釈を複製" },
-			{ keys: ["⌥", "ドラッグ"], description: "注釈を複製してドラッグ" },
-			{ keys: ["]"], description: "選択中の注釈を前面へ" },
-			{ keys: ["["], description: "選択中の注釈を背面へ" },
-			{ keys: ["⌘", "]"], description: "最前面へ" },
-			{ keys: ["⌘", "["], description: "最背面へ" },
-			{ keys: ["↑↓←→"], description: "選択中の注釈を 1px 移動" },
-			{ keys: ["⇧", "↑↓←→"], description: "10px 移動" },
-			{ keys: ["⌥", "↑↓←→"], description: "矩形の右辺 / 下辺をリサイズ" },
-		],
-	},
-] as const;
+	];
+};
 
 /**
  * ヘッダ右クラスタのヘルプボタンと、それが開くショートカット一覧ダイアログ。
  * `?` キーでも開ける (use-rect-shortcuts.ts の先例に揃え、入力欄フォーカス中と
  * IME 入力中は反応しない)。閲覧専用で編集状態を持たないので、外タップ / Esc で
- * そのまま閉じてよい。末尾に作者リンクを並べる。
+ * そのまま閉じてよい。
  */
 export function HelpDialog() {
 	const [open, setOpen] = useState(false);
 	const [mounted, setMounted] = useState(false);
-	// 中で最初にフォーカスできるのは末尾の作者リンクなので、そのままだと開いた瞬間に
-	// いちばん下までスクロールされる。ダイアログ本体にフォーカスを置き、先頭から見せる
-	const contentRef = useRef<HTMLDivElement>(null);
+	const copy = useCopy();
 
 	useEffect(() => {
 		setMounted(true);
@@ -145,7 +126,7 @@ export function HelpDialog() {
 				<TooltipTrigger
 					render={
 						<Button
-							aria-label="ヘルプ (?)"
+							aria-label={`${copy.shortcuts.title} (?)`}
 							onClick={() => setOpen(true)}
 							size="icon"
 							variant="ghost"
@@ -154,37 +135,31 @@ export function HelpDialog() {
 				>
 					<CircleHelpIcon strokeWidth={1.75} />
 				</TooltipTrigger>
-				<TooltipContent>ヘルプ (?)</TooltipContent>
+				<TooltipContent>{copy.shortcuts.title} (?)</TooltipContent>
 			</Tooltip>
 
 			<Dialog onOpenChange={setOpen} open={open}>
-				<DialogContent
-					ref={contentRef}
-					initialFocus={contentRef}
-					className="max-h-[85dvh] max-w-xl overflow-y-auto"
-				>
+				<DialogContent className="max-h-[85dvh] max-w-xl overflow-y-auto">
 					<DialogHeader>
-						<DialogTitle>キーボードショートカット</DialogTitle>
+						<DialogTitle>{copy.shortcuts.title}</DialogTitle>
 					</DialogHeader>
 
 					<div className="flex flex-col gap-4">
-						{SECTIONS.map((section) => (
-							<section key={section.heading}>
+						{sections(copy).map(([heading, shortcuts]) => (
+							<section key={heading}>
 								<h3 className="mb-1.5 font-mono text-[11px] text-fg-muted tracking-[0.08em] uppercase">
-									{section.heading}
+									{heading}
 								</h3>
 								<dl className="flex flex-col">
-									{section.shortcuts.map((shortcut) => (
+									{shortcuts.map(([name, keys]) => (
 										<div
 											className="flex items-center justify-between gap-4 py-1"
-											key={shortcut.description}
+											key={name}
 										>
-											<dt className="text-fg text-sm">
-												{shortcut.description}
-											</dt>
+											<dt className="text-fg text-sm">{name}</dt>
 											<dd>
 												<KbdGroup>
-													{shortcut.keys.map((key, index) => (
+													{keys.map((key, index) => (
 														<Fragment key={key}>
 															{index > 0 && (
 																<span
@@ -205,19 +180,6 @@ export function HelpDialog() {
 							</section>
 						))}
 					</div>
-
-					<footer className="flex items-center gap-3 border-line border-t pt-3">
-						<span className="text-fg-muted text-xs">created by</span>
-						<a
-							className="inline-flex items-center gap-1 text-fg text-xs underline-offset-2 hover:underline"
-							href="https://x.com/kyamamoto9120"
-							rel="noreferrer"
-							target="_blank"
-						>
-							焚き火を愛するエンジニア
-							<ExternalLinkIcon aria-hidden="true" className="size-3" />
-						</a>
-					</footer>
 				</DialogContent>
 			</Dialog>
 		</>

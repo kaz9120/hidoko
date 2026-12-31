@@ -6,13 +6,12 @@ import {
 	Redo2Icon,
 	Undo2Icon,
 } from "lucide-react";
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import {
 	Button,
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
-	toast,
 } from "takibi-design-system";
 import logoCreamUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import logoDarkUrl from "takibi-design-system/assets/logo/mark-dark.svg?url";
@@ -22,15 +21,15 @@ import { ShareButton } from "~/components/layout/share-button";
 import { ZoomControl } from "~/components/layout/zoom-control";
 import { ThemeToggle } from "~/components/theme-toggle";
 import { useSnapcrop } from "~/contexts/snapcrop-context";
-import { readImageFromClipboard } from "~/lib/clipboard";
+import { useImageImport } from "~/hooks/use-image-import";
 import { isInputTarget } from "~/lib/input-target";
-import { captureScreen, isScreenCaptureSupported } from "~/lib/screen-capture";
+import { useCopy } from "~/lib/locale";
 
 export function SiteHeader() {
-	const { loadImageFromBlob, canUndo, canRedo, undo, redo } = useSnapcrop();
-	const [isCapturing, setIsCapturing] = useState(false);
-	const fileInputRef = useRef<HTMLInputElement>(null);
-	const screenshotSupported = isScreenCaptureSupported();
+	const { canUndo, canRedo, undo, redo } = useSnapcrop();
+	const { open, header } = useCopy();
+	const { canCapture, isCapturing, capture, paste, openFile, fileInput } =
+		useImageImport();
 
 	// Cmd/Ctrl+Z で undo、Cmd/Ctrl+Shift+Z または Cmd/Ctrl+Y で redo
 	useEffect(() => {
@@ -51,44 +50,6 @@ export function SiteHeader() {
 		document.addEventListener("keydown", handler);
 		return () => document.removeEventListener("keydown", handler);
 	}, [undo, redo]);
-
-	const handleScreenshot = async () => {
-		if (isCapturing) {
-			return;
-		}
-		setIsCapturing(true);
-		try {
-			const blob = await captureScreen();
-			if (blob) {
-				await loadImageFromBlob(blob, "screen-capture");
-			}
-		} finally {
-			setIsCapturing(false);
-		}
-	};
-
-	const handlePaste = async () => {
-		const blob = await readImageFromClipboard();
-		if (blob) {
-			await loadImageFromBlob(blob, "clipboard");
-		} else {
-			toast.add({
-				title: "クリップボードに画像が見つかりません",
-				type: "danger",
-			});
-		}
-	};
-
-	const handleFileButtonClick = () => fileInputRef.current?.click();
-
-	const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-		const file = event.target.files?.[0];
-		if (!file) {
-			return;
-		}
-		await loadImageFromBlob(file);
-		event.target.value = "";
-	};
 
 	return (
 		<header className="sticky top-0 z-30 flex flex-wrap items-center gap-2 border-line border-b bg-surface/95 px-3 py-2 backdrop-blur md:px-4">
@@ -112,34 +73,22 @@ export function SiteHeader() {
 			<Divider />
 
 			<TooltipIconButton
-				disabled={!screenshotSupported || isCapturing}
+				disabled={!canCapture || isCapturing}
 				icon={MonitorIcon}
-				label={
-					screenshotSupported
-						? isCapturing
-							? "キャプチャ中..."
-							: "スクリーンショット"
-						: "スクリーンショット (このブラウザでは利用不可)"
-				}
-				onClick={handleScreenshot}
+				label={canCapture ? open.capture : open.captureUnavailable}
+				onClick={capture}
 			/>
 			<TooltipIconButton
 				icon={ClipboardPasteIcon}
-				label="貼り付け (⌘V)"
-				onClick={handlePaste}
+				label={`${open.paste} (⌘V)`}
+				onClick={paste}
 			/>
 			<TooltipIconButton
 				icon={FolderOpenIcon}
-				label="ファイルを開く"
-				onClick={handleFileButtonClick}
+				label={open.file}
+				onClick={openFile}
 			/>
-			<input
-				accept="image/*"
-				className="hidden"
-				onChange={handleFileChange}
-				ref={fileInputRef}
-				type="file"
-			/>
+			{fileInput}
 
 			<Divider />
 
@@ -147,13 +96,13 @@ export function SiteHeader() {
 			<TooltipIconButton
 				disabled={!canUndo}
 				icon={Undo2Icon}
-				label="元に戻す (⌘Z)"
+				label={`${header.undo} (⌘Z)`}
 				onClick={undo}
 			/>
 			<TooltipIconButton
 				disabled={!canRedo}
 				icon={Redo2Icon}
-				label="やり直す (⌘⇧Z)"
+				label={`${header.redo} (⌘⇧Z)`}
 				onClick={redo}
 			/>
 

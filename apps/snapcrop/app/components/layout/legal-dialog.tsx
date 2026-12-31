@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { fill } from "app-kit/copy";
+import { type ReactNode, useRef } from "react";
 import {
 	Dialog,
 	DialogContent,
@@ -6,6 +7,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "takibi-design-system";
+import { useCopy } from "~/lib/locale";
 
 type Props = {
 	open: boolean;
@@ -29,16 +31,25 @@ export function LegalDialog({
 	lastUpdated,
 	children,
 }: Props) {
+	const { legal } = useCopy();
+	// 本文のリンクにフォーカスが移ると途中まで送られるので、本体に置いて先頭から見せる
+	const contentRef = useRef<HTMLDivElement>(null);
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="max-h-[85dvh] max-w-2xl overflow-y-auto">
+			<DialogContent
+				className="max-h-[85dvh] max-w-2xl overflow-y-auto"
+				initialFocus={contentRef}
+				ref={contentRef}
+			>
 				<DialogHeader>
 					<DialogTitle>{title}</DialogTitle>
 					<DialogDescription className="font-mono text-fg-subtle text-xs">
-						最終更新日: {lastUpdated}
+						{fill(legal.updated, { date: lastUpdated })}
 					</DialogDescription>
 				</DialogHeader>
-				<div className="space-y-8">{children}</div>
+				<div className="space-y-8" lang="ja">
+					{children}
+				</div>
 			</DialogContent>
 		</Dialog>
 	);

@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MemoryRouter } from "react-router";
 import { TooltipProvider } from "takibi-design-system";
 import { NoteOgpEditor } from "./note-ogp-editor";
 
@@ -8,8 +7,6 @@ import { NoteOgpEditor } from "./note-ogp-editor";
  * プレビュー、右に入力パネルの 2 カラム。md 未満ではプレビューとパネルを
  * 縦積みにして、ページ全体のスクロールで全操作に届くようにする。
  * 入力は localStorage (`hidoko-note-ogp:v4`) に保存される。
- * 最下段の SiteFooter が `<Link>` を含むので、story では MemoryRouter で
- * wrap する。
  *
  * @summary 1 画面まるごとのエディタ
  */
@@ -20,9 +17,7 @@ const meta = {
 	decorators: [
 		(Story) => (
 			<TooltipProvider>
-				<MemoryRouter>
-					<Story />
-				</MemoryRouter>
+				<Story />
 			</TooltipProvider>
 		),
 	],

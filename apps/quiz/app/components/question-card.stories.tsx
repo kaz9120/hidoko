@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { Question } from "~/lib/questions";
 import { QuestionCard } from "./question-card";
-import { withPage } from "./story-page";
 
 const question: Question = {
 	id: "geo-history-001",
@@ -25,7 +24,6 @@ const question: Question = {
 const meta = {
 	title: "quiz/QuestionCard",
 	component: QuestionCard,
-	decorators: [withPage],
 	args: {
 		question,
 		options: ["京都府", "奈良県", "大阪府", "滋賀県"],

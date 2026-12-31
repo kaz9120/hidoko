@@ -1,5 +1,6 @@
 import type { Preview } from "@storybook/react-vite";
 import { useEffect } from "react";
+import { MemoryRouter } from "react-router";
 import { setTheme, Toaster, TooltipProvider } from "takibi-design-system";
 
 import "../app/globals.css";
@@ -26,11 +27,16 @@ const preview: Preview = {
 			useEffect(() => {
 				setTheme(theme);
 			}, [theme]);
+			const { path = "/", frame } = context.parameters;
+			const story = <Story />;
 			return (
-				<TooltipProvider>
-					<Story />
-					<Toaster />
-				</TooltipProvider>
+				// 言語は URL で決まる。parameters.path を "/en/" にすると英語の画面になる
+				<MemoryRouter initialEntries={[path]}>
+					<TooltipProvider>
+						{frame ? <div className={frame}>{story}</div> : story}
+						<Toaster />
+					</TooltipProvider>
+				</MemoryRouter>
 			);
 		},
 	],

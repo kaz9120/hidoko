@@ -8,16 +8,16 @@ import {
 import { Toggle, ToggleGroup, ToggleGroupItem } from "takibi-design-system";
 import { FloatingToolbar } from "~/components/canvas/floating-toolbar";
 import { FloatingToolbarActions } from "~/components/canvas/floating-toolbar-actions";
+import { useCopy } from "~/lib/locale";
 import type { TextAlign, TextAnnotation } from "~/lib/text-engine";
 
 const ALIGN_OPTIONS: ReadonlyArray<{
 	id: TextAlign;
-	label: string;
 	icon: typeof AlignLeftIcon;
 }> = [
-	{ id: "left", label: "左寄せ", icon: AlignLeftIcon },
-	{ id: "center", label: "中央", icon: AlignCenterIcon },
-	{ id: "right", label: "右寄せ", icon: AlignRightIcon },
+	{ id: "left", icon: AlignLeftIcon },
+	{ id: "center", icon: AlignCenterIcon },
+	{ id: "right", icon: AlignRightIcon },
 ];
 
 type Props = {
@@ -51,10 +51,11 @@ export function TextFloatingToolbar({
 	onSendBackward,
 	onDelete,
 }: Props) {
+	const { selection } = useCopy();
 	return (
 		<FloatingToolbar>
 			<ToggleGroup
-				aria-label="寄せ"
+				aria-label={selection.align}
 				onValueChange={(next) => {
 					const value = next[0];
 					if (value) onAlignChange(value as TextAlign);
@@ -67,9 +68,9 @@ export function TextFloatingToolbar({
 					const Icon = opt.icon;
 					return (
 						<ToggleGroupItem
-							aria-label={opt.label}
+							aria-label={selection[opt.id]}
 							key={opt.id}
-							title={opt.label}
+							title={selection[opt.id]}
 							value={opt.id}
 						>
 							<Icon strokeWidth={1.75} />
@@ -79,7 +80,7 @@ export function TextFloatingToolbar({
 			</ToggleGroup>
 
 			<Toggle
-				aria-label="太字"
+				aria-label={selection.bold}
 				onPressedChange={onBoldToggle}
 				pressed={text.bold}
 				size="sm"
@@ -88,7 +89,7 @@ export function TextFloatingToolbar({
 				<BoldIcon strokeWidth={1.75} />
 			</Toggle>
 			<Toggle
-				aria-label="斜体"
+				aria-label={selection.italic}
 				onPressedChange={onItalicToggle}
 				pressed={text.italic}
 				size="sm"

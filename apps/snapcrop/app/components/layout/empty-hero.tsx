@@ -1,23 +1,22 @@
-import { MonitorIcon } from "lucide-react";
+import { FolderOpenIcon, MonitorIcon } from "lucide-react";
+import { Button } from "takibi-design-system";
 import logoCreamUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import logoDarkUrl from "takibi-design-system/assets/logo/mark-dark.svg?url";
+import { useImageImport } from "~/hooks/use-image-import";
+import { useCopy } from "~/lib/locale";
 import { useEmbers } from "~/lib/use-embers";
 
-const X_PROFILE_URL = "https://x.com/kyamamoto9120";
-
 /**
- * 画像未ロード時に editor 全面へ出すヒーロー。ロゴ + キャッチコピー +
- * ユースケース + スクショ撮影への導線 + created by 表記をまとめる。
- *
- * 主役は「スクリーンショットを撮る」体験。⌘V のショートカット表記は
- * 習熟ユーザー向けでノイズになるためファーストビューには出さず、
- * ヘルプダイアログで確認できるようにしている。
+ * 画像がまだないときに editor 全面へ出す画面。最初の一歩になる 2 つのボタンを置く。
  *
  * ドロップの実体 (document レベルの drop 監視) は useFileDrop 側にあり、
- * ここは isDragging を受けて点線枠と案内文を反応させるだけ。
+ * ここは isDragging を受けて点線枠と案内を変えるだけ。
  */
 export function EmptyHero({ isDragging }: { isDragging: boolean }) {
 	useEmbers();
+	const { site, open } = useCopy();
+	const { canCapture, isCapturing, capture, openFile, fileInput } =
+		useImageImport();
 	return (
 		<section className="snapcrop-hero-glow relative flex flex-1 items-center justify-center overflow-hidden p-5">
 			<takibi-embers density={28} wind="0" glow="off" />
@@ -40,44 +39,36 @@ export function EmptyHero({ isDragging }: { isDragging: boolean }) {
 						className="hidden size-16 light:block"
 						src={logoCreamUrl}
 					/>
-					<h2 className="font-bold text-2xl text-fg tracking-tight">
-						撮って、書いて、すぐ共有
+					<h2 className="text-balance break-keep font-bold text-2xl text-fg tracking-tight">
+						{site.tagline}
 					</h2>
-					{/* 見出しと併走するユースケース。snapcrop の典型動作と使い道を
-					    1 行で示す。「便利」のような評価語を避け、動詞で「何が起きるか」を出す。 */}
-					<p className="text-fg-muted text-sm">
-						矢印を 1 本足したスクショを、そのまま Slack へ
-					</p>
 				</div>
 
-				<div className="flex flex-col items-center gap-2">
-					{/* 主役: スクリーンショットを起点にした最初の一歩。MonitorIcon で
-					    「画面を撮る」体験を示し、isDragging で D&D 受け入れに切り替える。 */}
+				<div className="flex flex-col items-center gap-3">
+					<div className="flex flex-wrap justify-center gap-3">
+						{canCapture && (
+							<Button disabled={isCapturing} onClick={capture}>
+								<MonitorIcon strokeWidth={1.75} />
+								{open.capture}
+							</Button>
+						)}
+						<Button
+							onClick={openFile}
+							variant={canCapture ? "secondary" : "primary"}
+						>
+							<FolderOpenIcon strokeWidth={1.75} />
+							{open.file}
+						</Button>
+						{fileInput}
+					</div>
 					<p
-						className={`flex items-center gap-2 text-base transition-colors sm:text-lg ${
-							isDragging ? "text-brand" : "text-fg"
+						className={`text-sm transition-colors ${
+							isDragging ? "text-brand" : "text-fg-muted"
 						}`}
 					>
-						<MonitorIcon aria-hidden="true" size={20} strokeWidth={1.75} />
-						{isDragging
-							? "ここにドロップして取り込み"
-							: "画面を撮って、ここに貼る"}
-					</p>
-					{/* 補助: ファイル D&D も受け入れていることを小さく伝える。
-					    ショートカット表記 (⌘V) はヘルプダイアログに分離。 */}
-					<p className="text-fg-muted text-xs">
-						ファイルのドラッグ&ドロップも対応
+						{isDragging ? open.drop : open.orDrop}
 					</p>
 				</div>
-
-				<a
-					className="absolute bottom-4 text-fg-muted text-xs transition-colors hover:text-brand"
-					href={X_PROFILE_URL}
-					rel="noreferrer"
-					target="_blank"
-				>
-					created by 焚き火を愛するエンジニア
-				</a>
 			</div>
 		</section>
 	);

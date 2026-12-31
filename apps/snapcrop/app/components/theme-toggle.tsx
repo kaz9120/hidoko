@@ -7,6 +7,7 @@ import {
 	TooltipTrigger,
 	useThemePreference,
 } from "takibi-design-system";
+import { useCopy } from "~/lib/locale";
 
 /**
  * 夜と昼を切り替えるボタン。押すと反対のテーマにし、選んだ値を localStorage の
@@ -17,6 +18,7 @@ import {
  * 使ってボタンだけ自前で組む。
  */
 export function ThemeToggle() {
+	const { header } = useCopy();
 	const { theme, setPreference } = useThemePreference();
 	const [mounted, setMounted] = useState(false);
 
@@ -26,7 +28,7 @@ export function ThemeToggle() {
 
 	// prerender の HTML は夜で描かれている。hydration が終わるまでは夜として描き、差分を出さない
 	const isDark = !mounted || theme === "dark";
-	const label = isDark ? "昼にする" : "夜にする";
+	const label = isDark ? header.toLight : header.toDark;
 
 	return (
 		<Tooltip>

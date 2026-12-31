@@ -1,14 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { SnapcropProvider } from "~/contexts/snapcrop-context";
 import { EmptyHero } from "./empty-hero";
 
 /**
- * 画像未ロード時に editor 全面へ出すヒーロー。ロゴ + 1 行コピー
- * (「撮って、書いて、すぐ共有」)、キャプチャ / 貼り付けの
- * ショートカット案内、ドラッグ＆ドロップ対応の明示、created by 表記を載せる。
- *
- * ショートカット表記は Apple 系プラットフォームなら ⌘、それ以外なら
- * Win / Ctrl に出し分ける (Storybook では閲覧環境の表記になる)。
+ * 画像がまだないときに editor 全面へ出す画面。ロゴと見出しの下に、画面を撮る /
+ * 画像を開くの 2 つのボタンを置く。
  *
  * @summary 画像未ロード時の空状態ヒーロー
  */
@@ -20,9 +17,11 @@ const meta = {
 	},
 	decorators: [
 		(Story) => (
-			<div className="flex h-[480px] flex-col bg-surface-sunken">
-				<Story />
-			</div>
+			<SnapcropProvider>
+				<div className="flex h-[480px] flex-col bg-surface-sunken">
+					<Story />
+				</div>
+			</SnapcropProvider>
 		),
 	],
 } satisfies Meta<typeof EmptyHero>;
@@ -32,8 +31,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * 初期表示。点線枠の中央にロゴとコピーが立ち、その下にショートカット案内と
- * ドラッグ＆ドロップの案内、下端に created by 表記が並ぶ。
  * @summary 初期表示
  */
 export const Default: Story = {
@@ -44,11 +41,19 @@ export const Default: Story = {
 
 /**
  * ファイルをドラッグして枠に近づけた状態。点線枠が accent 色に染まり、
- * 案内文が「ここにドロップして取り込み」へ切り替わる。
+ * 案内がドロップを促す文に替わる。
  * @summary ドラッグ中
  */
 export const Dragging: Story = {
 	args: {
 		isDragging: true,
 	},
+};
+
+/** @summary 英語の画面 */
+export const English: Story = {
+	args: {
+		isDragging: false,
+	},
+	parameters: { path: "/en/" },
 };

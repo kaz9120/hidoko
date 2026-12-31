@@ -52,9 +52,6 @@ export type HighlightPresetParts = {
 
 export type StylePresetSpec = {
 	id: StylePresetId;
-	label: string;
-	/** ツールレールの tooltip / トーストで添える短い説明。 */
-	hint: string;
 	rect: RectPresetParts;
 	arrow: ArrowPresetParts;
 	highlight: HighlightPresetParts;
@@ -68,8 +65,6 @@ export type StylePresetSpec = {
 export const STYLE_PRESETS: Record<StylePresetId, StylePresetSpec> = {
 	clean: {
 		id: "clean",
-		label: "きっちり",
-		hint: "直線・塗り矢頭・薄めマーカー",
 		rect: { strokeStyle: "clean", thickness: "sm" },
 		arrow: {
 			style: "clean",
@@ -82,8 +77,6 @@ export const STYLE_PRESETS: Record<StylePresetId, StylePresetSpec> = {
 	},
 	sketch: {
 		id: "sketch",
-		label: "手書き",
-		hint: "ゆるい曲線・揺らぎ・少し濃いマーカー",
 		rect: { strokeStyle: "sketchy", thickness: "md" },
 		arrow: {
 			style: "sketchy",
@@ -96,8 +89,6 @@ export const STYLE_PRESETS: Record<StylePresetId, StylePresetSpec> = {
 	},
 	emphasis: {
 		id: "emphasis",
-		label: "強調",
-		hint: "太線・大きな矢頭・濃いマーカー",
 		rect: { strokeStyle: "clean", thickness: "lg" },
 		arrow: {
 			style: "clean",
@@ -110,8 +101,6 @@ export const STYLE_PRESETS: Record<StylePresetId, StylePresetSpec> = {
 	},
 	soft: {
 		id: "soft",
-		label: "やわらか",
-		hint: "中太・ゆるい曲線・丸めキャップ",
 		rect: { strokeStyle: "clean", thickness: "md" },
 		arrow: {
 			style: "clean",

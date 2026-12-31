@@ -2,6 +2,7 @@ import { CropIcon, Maximize2Icon } from "lucide-react";
 import { Button, Kbd } from "takibi-design-system";
 import { FloatingToolbar } from "~/components/canvas/floating-toolbar";
 import type { CropRect } from "~/lib/crop-engine";
+import { useCopy } from "~/lib/locale";
 
 type Props = {
 	/** 確定済みのクロップ範囲。寸法の表示に使う。 */
@@ -20,32 +21,21 @@ type Props = {
  * 並べて、切り取りが行き止まりでないことを見えるようにする。
  */
 export function CropCommittedToolbar({ crop, onEdit, onReset }: Props) {
+	const { crop: copy } = useCopy();
 	return (
 		<FloatingToolbar>
 			<span className="px-1 font-mono text-fg-muted text-xs">
 				{Math.round(crop.width)} × {Math.round(crop.height)}
 			</span>
 			<span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-line" />
-			<Button
-				aria-label="切り取り範囲を調整する"
-				onClick={onEdit}
-				size="sm"
-				title="切り取り範囲を調整する"
-				variant="secondary"
-			>
+			<Button onClick={onEdit} size="sm" variant="secondary">
 				<CropIcon strokeWidth={1.75} />
-				範囲を調整
+				{copy.adjust}
 				<Kbd>V</Kbd>
 			</Button>
-			<Button
-				aria-label="クロップを解除して画像全体に戻す"
-				onClick={onReset}
-				size="sm"
-				title="クロップを解除して画像全体に戻す"
-				variant="ghost"
-			>
+			<Button onClick={onReset} size="sm" variant="ghost">
 				<Maximize2Icon strokeWidth={1.75} />
-				全体に戻す
+				{copy.reset}
 			</Button>
 		</FloatingToolbar>
 	);

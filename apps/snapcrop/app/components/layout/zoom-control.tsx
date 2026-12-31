@@ -16,6 +16,7 @@ import {
 } from "takibi-design-system";
 import { ZOOM_STEP } from "~/components/canvas/viewport";
 import { useSnapcrop } from "~/contexts/snapcrop-context";
+import { useCopy } from "~/lib/locale";
 
 const ZOOM_PRESETS = [
 	{ label: "50%", zoom: 0.5 },
@@ -73,12 +74,13 @@ export function ZoomControlView({
 	onZoomPreset,
 	onFit,
 }: ZoomControlViewProps) {
+	const { header } = useCopy();
 	return (
 		<div className="flex items-center gap-1">
 			<ZoomIconButton
 				disabled={disabled}
 				icon={ZoomOutIcon}
-				label="縮小 (⌘−)"
+				label={`${header.zoomOut} (⌘−)`}
 				onClick={onZoomOut}
 			/>
 			<Menu>
@@ -89,7 +91,7 @@ export function ZoomControlView({
 								disabled={disabled}
 								render={
 									<Button
-										aria-label="ズーム倍率"
+										aria-label={header.zoomLevel}
 										className="w-14 px-1 font-mono text-xs tabular-nums"
 										size="sm"
 										variant="ghost"
@@ -100,7 +102,7 @@ export function ZoomControlView({
 					>
 						{Math.round(zoom * 100)}%
 					</TooltipTrigger>
-					<TooltipContent>ズーム倍率</TooltipContent>
+					<TooltipContent>{header.zoomLevel}</TooltipContent>
 				</Tooltip>
 				<MenuContent align="center">
 					{ZOOM_PRESETS.map((preset) => (
@@ -111,20 +113,20 @@ export function ZoomControlView({
 							{preset.label}
 						</MenuItem>
 					))}
-					<MenuItem onClick={onFit}>画面に合わせる</MenuItem>
+					<MenuItem onClick={onFit}>{header.zoomFit}</MenuItem>
 				</MenuContent>
 			</Menu>
 			<ZoomIconButton
 				disabled={disabled}
 				icon={ZoomInIcon}
-				label="拡大 (⌘+)"
+				label={`${header.zoomIn} (⌘+)`}
 				onClick={onZoomIn}
 			/>
 			<span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-line" />
 			<ZoomIconButton
 				disabled={disabled}
 				icon={MaximizeIcon}
-				label="画面に合わせる (⌘0)"
+				label={`${header.zoomFit} (⌘0)`}
 				onClick={onFit}
 			/>
 		</div>
