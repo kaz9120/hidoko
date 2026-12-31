@@ -1,5 +1,19 @@
 # hidoko-id
 
+## [0.17.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.16.0...hidoko-id-v0.17.0) (2026-12-31)
+
+
+### Features
+
+* **hidoko-id:** 文言を app/copy.ts にまとめ、減らして「です・ます」に直す ([#417](https://github.com/kaz9120/hidoko/issues/417)) ([8d58305](https://github.com/kaz9120/hidoko/commit/8d5830566943b8911576d3bd2e26c7a5e1483cd9))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * app-kit bumped to 1.1.0
+
 ## [0.16.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.15.0...hidoko-id-v0.16.0) (2026-12-31)
 
 

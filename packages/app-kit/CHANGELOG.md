@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/kaz9120/hidoko/compare/app-kit-v1.0.0...app-kit-v1.1.0) (2026-12-31)
+
+
+### Features
+
+* **hidoko-id:** 文言を app/copy.ts にまとめ、減らして「です・ます」に直す ([#417](https://github.com/kaz9120/hidoko/issues/417)) ([8d58305](https://github.com/kaz9120/hidoko/commit/8d5830566943b8911576d3bd2e26c7a5e1483cd9))
+
 ## 1.0.0 (2026-11-16)
 
 

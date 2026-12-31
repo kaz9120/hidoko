@@ -1,8 +1,8 @@
 {
-	"apps/hidoko-id": "0.16.0",
-	"apps/homepage": "0.4.0",
-	"apps/note-ogp": "0.17.1",
-	"apps/quiz": "1.7.0",
-	"apps/snapcrop": "0.22.1",
-	"packages/app-kit": "1.0.0"
+	"apps/hidoko-id": "0.17.0",
+	"apps/homepage": "0.4.1",
+	"apps/note-ogp": "0.17.2",
+	"apps/quiz": "1.7.1",
+	"apps/snapcrop": "0.22.2",
+	"packages/app-kit": "1.1.0"
 }
