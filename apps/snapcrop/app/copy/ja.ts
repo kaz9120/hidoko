@@ -156,6 +156,10 @@ export const ja: Translation<typeof en> = {
 		terms: "利用規約",
 		back: "snapcrop に戻る",
 		updated: "最終更新日: {date}",
+		// プライバシーポリシーの、外部サービスごとの表
+		recipient: "送信先",
+		sent: "送信される情報",
+		purpose: "利用目的",
 	},
 
 	error: {

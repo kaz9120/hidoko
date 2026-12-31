@@ -124,6 +124,9 @@ export const en = {
 		terms: "Terms of Use",
 		back: "Back to snapcrop",
 		updated: "Last updated: {date}",
+		recipient: "Recipient",
+		sent: "Information sent",
+		purpose: "Purpose",
 	},
 
 	error: {

@@ -15,8 +15,7 @@ export function LegalPage({
 }) {
 	const copy = useCopy();
 	return (
-		// 規約の文章は日本語だけなので、ほかの画面の言語によらず日本語と示す
-		<main lang="ja" className="min-h-dvh bg-surface px-6 py-10 text-fg">
+		<main className="min-h-dvh bg-surface px-6 py-10 text-fg">
 			<div className="mx-auto flex max-w-prose flex-col gap-8">
 				<Link aria-label={copy.common.site} className="self-start" to="/">
 					<LogoMark size={22} title={copy.common.site} />
@@ -46,13 +45,13 @@ export function LegalSection({
 	);
 }
 
-export const ContactLink = () => (
+export const ContactLink = ({ children }: { children: string }) => (
 	<a
 		className="text-brand underline underline-offset-4 hover:text-brand-hover"
 		href="https://x.com/kyamamoto9120"
 		rel="noreferrer"
 		target="_blank"
 	>
-		X（@kyamamoto9120）
+		{children}
 	</a>
 );
