@@ -1,0 +1,132 @@
+import { Component, type ReactNode, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import { CONFIG, MODE, SHOT, setMotionScale } from "./config";
+import { frameTexts, inspect } from "./inspect";
+import { Player, Presenter } from "./player";
+import { PublicPlayer } from "./public";
+import { StaticFrame } from "./scene";
+import type { TalkDef } from "./types";
+import "./base.css";
+
+declare global {
+	interface Window {
+		/** 撮影のブラウザ (workers/talks/capture.ts) が読む */
+		__stage?: {
+			ready: boolean;
+			talk: TalkInfo;
+			inspect: typeof inspect;
+			frameTexts: typeof frameTexts;
+		};
+	}
+}
+
+/** 撮影の準備ができたことを知らせる */
+function useReady() {
+	useEffect(() => {
+		document.fonts.ready.then(() =>
+			setTimeout(() => {
+				if (window.__stage) window.__stage.ready = true;
+			}, 500),
+		);
+	}, []);
+}
+
+function Shots({ talk }: { talk: TalkDef }) {
+	useReady();
+	const frames =
+		SHOT === "all"
+			? talk.scenes.flatMap((s, i) =>
+					[...Array(s.steps).keys()].map((step) => ({ i, step })),
+				)
+			: (() => {
+					const [id, step] = SHOT.split("/");
+					const i = Math.max(
+						0,
+						talk.scenes.findIndex((s) => s.id === id),
+					);
+					return [{ i, step: Number(step) || 0 }];
+				})();
+	return (
+		<div className="shots">
+			{frames.map(({ i, step }) => (
+				<div
+					key={`${i}-${step}`}
+					className="shot"
+					data-frame={`${talk.scenes[i].id}/${step}`}
+				>
+					<StaticFrame talk={talk} index={i} step={step} />
+				</div>
+			))}
+		</div>
+	);
+}
+
+/** シーンの中で起きたエラーを、白い画面にせずに見せる */
+class Guard extends Component<{
+	onError: (error: unknown) => void;
+	children: ReactNode;
+}> {
+	override state = { failed: false };
+	static getDerivedStateFromError() {
+		return { failed: true };
+	}
+	override componentDidCatch(error: unknown) {
+		queueMicrotask(() => this.props.onError(error));
+	}
+	override render() {
+		return this.state.failed ? null : this.props.children;
+	}
+}
+
+/** 撮影と、画面を置いているアプリに渡す、発表の情報 */
+export const talkInfo = (talk: TalkDef) => ({
+	title: talk.title,
+	description: talk.description ?? "",
+	slug: talk.slug ?? null,
+	date: talk.date ?? null,
+	event: talk.event?.name ?? null,
+	eventTitle: talk.event?.title ?? null,
+	speaker: talk.speaker ?? null,
+	affiliation: talk.affiliation ?? null,
+	scenes: talk.scenes.map((s) => ({
+		id: s.id,
+		title: s.title ?? s.id,
+		steps: s.steps,
+		notes: s.notes ?? [],
+	})),
+});
+export type TalkInfo = ReturnType<typeof talkInfo>;
+
+export function mount(talk: TalkDef, onError: (error: unknown) => void) {
+	setMotionScale((talk.theme.motion?.scale ?? 1) * (talk.tempo ?? 1));
+	document.title = talk.title;
+	document.body.dataset.mode = MODE;
+	window.__stage = { ready: false, talk: talkInfo(talk), inspect, frameTexts };
+	// 作品の画面が、題と日付を公開の欄に入れるのに使う
+	if (window.parent !== window)
+		window.parent.postMessage(
+			{ type: "stage:talk", talk: talkInfo(talk) },
+			"*",
+		);
+	const view =
+		MODE === "shot" ? (
+			<Shots talk={talk} />
+		) : CONFIG.view === "public" ? (
+			<PublicPlayer talk={talk} />
+		) : MODE === "presenter" ? (
+			<Presenter talk={talk} />
+		) : (
+			<Player talk={talk} />
+		);
+	const root = createRoot(document.getElementById("root") as HTMLElement);
+	root.render(
+		<Guard
+			onError={(error) => {
+				root.unmount();
+				onError(error);
+			}}
+		>
+			{view}
+		</Guard>,
+	);
+}

@@ -1,0 +1,33 @@
+// import の行き先の決め方。Worker の検査と、ブラウザで動かす部品（stage/player.tsx）が同じものを使う。
+
+/** `from` から見た相対パスを、作品の中のパスにする。外に出るなら null */
+export function resolvePath(from: string, spec: string): string | null {
+	const parts = from.split("/").slice(0, -1);
+	for (const part of spec.split("/")) {
+		if (part === "..") {
+			if (parts.pop() === undefined) return null;
+		} else if (part !== "." && part !== "") parts.push(part);
+	}
+	return parts.join("/");
+}
+
+const EXTENSIONS = [
+	"",
+	".tsx",
+	".ts",
+	".jsx",
+	".js",
+	"/index.tsx",
+	"/index.ts",
+];
+
+export function resolveImport(
+	from: string,
+	spec: string,
+	has: (path: string) => boolean,
+): string | null {
+	const base = resolvePath(from, spec.replace(/\?raw$/, ""));
+	if (base === null) return null;
+	const found = EXTENSIONS.find((ext) => has(base + ext));
+	return found === undefined ? null : base + found;
+}

@@ -25,7 +25,7 @@ function Japanese() {
 					<li>ログインした日時、IPアドレス、ブラウザの種類</li>
 					<li>つないだアプリと、許可した内容</li>
 					<li>
-						アプリの記録。教養クイズでは、成績、目標、復習の予定、あとで見る問題
+						アプリの記録。教養クイズでは、成績、目標、復習の予定、あとで見る問題。Hokuchiでは、記事とスライドの文章と画像
 					</li>
 				</ul>
 			</LegalSection>
@@ -89,7 +89,8 @@ function English() {
 					<li>The apps you connected and what you allowed them to do</li>
 					<li>
 						App data. For Kyoyo Quiz, this is your results, goals, review
-						schedule, and saved questions
+						schedule, and saved questions. For Hokuchi, this is the text and
+						images of your articles and slides
 					</li>
 				</ul>
 			</LegalSection>

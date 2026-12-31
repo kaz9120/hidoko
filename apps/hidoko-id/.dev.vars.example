@@ -23,7 +23,7 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 
 # OAuth のトークンを使えるアプリ（`表示名=resource` をカンマ区切り）。http は localhost だけ使える。
-OAUTH_RESOURCES=note-ogp=http://localhost:5174/mcp,quiz=http://localhost:8788/api,quiz=http://localhost:8788/mcp
+OAUTH_RESOURCES=note-ogp=http://localhost:5174/mcp,quiz=http://localhost:8788/api,quiz=http://localhost:8788/mcp,hokuchi=http://localhost:8790/api,hokuchi=http://localhost:8790/mcp
 
 # Turnstile。空なら働かない。試すときは Cloudflare が公開しているテスト用の鍵を入れる。
 # https://developers.cloudflare.com/turnstile/troubleshooting/testing/

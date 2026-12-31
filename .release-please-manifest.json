@@ -1,5 +1,6 @@
 {
 	"apps/hidoko-id": "0.22.2",
+	"apps/hokuchi": "0.0.0",
 	"apps/homepage": "0.6.2",
 	"apps/note-ogp": "0.22.2",
 	"apps/quiz": "1.17.1",

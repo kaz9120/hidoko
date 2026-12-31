@@ -7,7 +7,7 @@ body:
     attributes:
       label: 対象
       description: 影響する workspace
-      placeholder: snapcrop / homepage / note-ogp / quiz / hidoko-id / リポジトリ全体
+      placeholder: snapcrop / homepage / note-ogp / quiz / hokuchi / hidoko-id / リポジトリ全体
     validations:
       required: true
   - type: textarea

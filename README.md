@@ -24,20 +24,25 @@ hidoko/
 │   ├── homepage/          # y-kaz.com — 自己紹介とアウトプットのハブ
 │   ├── snapcrop/          # ブラウザで動く画像エディタ
 │   ├── note-ogp/          # note のアイキャッチ画像を作るテンプレートエディタ
-│   ├── quiz/            # 知識検定の対策用の問題集
+│   ├── quiz/              # 知識検定の対策用の問題集
+│   ├── hokuchi/           # AI アシスタントと記事やスライドを作る場所
 │   ├── hidoko-id/         # 各アプリ共通のサインイン
 │   └── storybook/         # 各アプリのストーリーを集めた Storybook
-└── packages/
-    ├── app-kit/           # 計測タグなど、見た目を持たない共通部品
-    └── login/             # アプリの Worker を hidoko-id へのログインにつなぐ部品
+├── packages/
+│   ├── app-kit/           # 計測タグなど、見た目を持たない共通部品
+│   └── login/             # アプリの Worker を hidoko-id へのログインにつなぐ部品
+└── plugins/
+    └── hokuchi/           # Hokuchi の接続と、書くための skill（Claude Code の plugin）
 ```
 
 - [apps/homepage](apps/homepage) — React Router 7 (SPA, prerender) + Cloudflare Workers。
 - [apps/snapcrop](apps/snapcrop) — React Router 7 + Cloudflare Workers。Storybook + reg-suit で VRT。
 - [apps/note-ogp](apps/note-ogp) — React Router 7 (SPA) + Cloudflare Workers (Static Assets)。html-to-image で OGP 画像を書き出す。
 - [apps/quiz](apps/quiz) — React Router 7 (SPA, prerender) + Cloudflare Workers (Static Assets)。解説の画面で Wikipedia の記事を読み込む。
+- [apps/hokuchi](apps/hokuchi) — React Router 7 (SPA) + Cloudflare Workers (D1 / R2 / Browser Run)。書くのは MCP でつないだ AI。
 - [packages/app-kit](packages/app-kit) — 計測タグ（GA4 / Clarity）などの、見た目を持たない共通部品。
 - [packages/login](packages/login) — アプリの Worker を hidoko-id へのログインにつなぐ共通部品。
+- [plugins/hokuchi](plugins/hokuchi) — `claude plugin marketplace add kaz9120/hidoko` で入る plugin。一覧は [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json)。
 
 見た目（トークン、コンポーネント、ロゴ、火の粉のアニメーション）は [Takibi Design System](https://design-system.y-kaz.com)（npm の `takibi-design-system`）を使う。
 
