@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.3](https://github.com/kaz9120/hidoko/compare/app-kit-v1.3.2...app-kit-v1.3.3) (2026-12-31)
+
+
+### Performance Improvements
+
+* 全アプリの表示と、クイズと ID 基盤の操作への反応を速くする ([#463](https://github.com/kaz9120/hidoko/issues/463)) ([b67877f](https://github.com/kaz9120/hidoko/commit/b67877f07b08fcfdcec00ea31394c9fdeb17615d))
+
 ## [1.3.2](https://github.com/kaz9120/hidoko/compare/app-kit-v1.3.1...app-kit-v1.3.2) (2026-12-31)
 
 
