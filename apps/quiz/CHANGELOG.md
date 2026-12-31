@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.8.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.7.2...quiz-v1.8.0) (2026-12-31)
+
+
+### Features
+
+* **quiz:** 画面を英語と日本語に対応させ、文言を一覧にまとめる ([#422](https://github.com/kaz9120/hidoko/issues/422)) ([64b0e0d](https://github.com/kaz9120/hidoko/commit/64b0e0d76ac40ddbb254c8afc72b5c61a403dc3b))
+
+
+### Bug Fixes
+
+* **hidoko-id:** ログイン画面の表示と送信の待ち時間を減らす ([#421](https://github.com/kaz9120/hidoko/issues/421)) ([97bd2f8](https://github.com/kaz9120/hidoko/commit/97bd2f85db6ac58fb6ba9e31335104ddc76857ca))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * app-kit bumped to 1.3.0
+
 ## [1.7.2](https://github.com/kaz9120/hidoko/compare/quiz-v1.7.1...quiz-v1.7.2) (2026-12-31)
 
 

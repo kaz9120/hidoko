@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.22.4](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.22.3...snapcrop-v0.22.4) (2026-12-31)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * app-kit bumped to 1.3.0
+
 ## [0.22.3](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.22.2...snapcrop-v0.22.3) (2026-12-31)
 
 
