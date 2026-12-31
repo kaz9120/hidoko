@@ -2,6 +2,11 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "hidoko-snapcrop",
 	"compatibility_date": "2026-05-06",
+	// 本番の入口は独自ドメインだけにする。workers.dev は PR のプレビューにだけ使う
+	"workers_dev": false,
+	"preview_urls": true,
+	// 空でも、この項目がないと wrangler preview が失敗する
+	"previews": {},
 	"assets": {
 		"directory": "./build/client",
 		"not_found_handling": "404-page"

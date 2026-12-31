@@ -141,7 +141,7 @@ describe("パスキーでのサインイン", () => {
 		const res = await signin(browser, device, {}, returnTo);
 		expect(await res.json()).toEqual({
 			ok: true,
-			redirectTo: `/oauth/return?${new URLSearchParams({ next: returnTo })}`,
+			redirectTo: returnTo,
 		});
 		const me = (await (await browser.get("/api/me")).json()) as {
 			user: { email: string };

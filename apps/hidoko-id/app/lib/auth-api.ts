@@ -26,7 +26,7 @@ export interface SigninRequest {
 
 export interface SigninResponse {
 	ok: true;
-	// signin 完了後の遷移先（/oauth/return?next=… か /signin?email=… のどちらか）。
+	// signin 完了後の遷移先。
 	redirectTo: string;
 }
 
