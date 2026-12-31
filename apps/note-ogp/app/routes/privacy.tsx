@@ -1,5 +1,5 @@
 import { LegalPage, LegalSection } from "~/components/layout/legal-page";
-import { useCopy } from "~/lib/locale";
+import { useCopy, useLocale } from "~/lib/locale";
 import { pageMeta } from "~/lib/site";
 
 export const meta = pageMeta(({ legal }) => legal.privacy);
@@ -8,6 +8,14 @@ export default function Privacy() {
 	const { legal } = useCopy();
 	return (
 		<LegalPage lastUpdated="2026-08-12" title={legal.privacy}>
+			{useLocale() === "ja" ? <Japanese /> : <English />}
+		</LegalPage>
+	);
+}
+
+function Japanese() {
+	return (
+		<>
 			<LegalSection heading="基本方針">
 				<p>
 					note カバー画像（以下「本サービス」）は、note のカバー画像（1280×670
@@ -30,7 +38,7 @@ export default function Privacy() {
 				</p>
 				<ul className="list-disc space-y-1 pl-5">
 					<li>エディタの入力内容（タイトル・号数・日付などのテキスト）</li>
-					<li>レイアウトと暗幕の選択</li>
+					<li>レイアウトと、写真を暗くする設定</li>
 					<li>アップロードした画像（サイズが大きい場合は保存されません）</li>
 				</ul>
 				<p>これらはブラウザのサイトデータ削除機能でいつでも削除できます。</p>
@@ -77,6 +85,94 @@ export default function Privacy() {
 					本ポリシーは予告なく改定することがあります。改定後の内容は本ページに掲載した時点で効力を持ちます。
 				</p>
 			</LegalSection>
-		</LegalPage>
+		</>
+	);
+}
+
+function English() {
+	return (
+		<>
+			<LegalSection heading="Basic policy">
+				<p>This is a translation. The Japanese version is the original.</p>
+				<p>
+					note Cover Image (the “Service”) is a tool for making note cover
+					images (1280×670 PNG) entirely in your browser. The operator
+					(@kyamamoto9120) does not aim to collect information about you, and
+					handles information only to the minimum extent needed to provide the
+					Service.
+				</p>
+			</LegalSection>
+
+			<LegalSection heading="Your text and images">
+				<p>
+					The text you enter (such as the title and issue number) and the images
+					you upload are processed entirely in your browser. The PNG is also
+					created in your browser, and none of this data is sent to the
+					operator’s servers or to third parties.
+				</p>
+			</LegalSection>
+
+			<LegalSection heading="Information stored in your browser">
+				<p>
+					So that you can pick up where you left off after reloading, the
+					Service saves the following in your browser’s localStorage. It is
+					stored only on your device and is not sent anywhere.
+				</p>
+				<ul className="list-disc space-y-1 pl-5">
+					<li>
+						What you enter in the editor (text such as the title, issue number,
+						and date)
+					</li>
+					<li>Your layout choice and the “Darken photo” setting</li>
+					<li>The image you uploaded (large images are not saved)</li>
+				</ul>
+				<p>
+					You can delete this at any time by clearing site data in your browser.
+				</p>
+			</LegalSection>
+
+			<LegalSection heading="External services">
+				<p>
+					The Service loads web fonts from Google Fonts. When a page is
+					displayed, your browser therefore sends a request, including your IP
+					address, to Google’s servers. See Google’s privacy policy for details.
+				</p>
+				<p>
+					The Service is hosted on Cloudflare. Cloudflare may record technical
+					access logs as part of delivering the Service, but the operator does
+					not use them to identify individuals.
+				</p>
+				<p>
+					The Service does not currently use analytics tools. If they are
+					introduced in the future, this policy will be updated.
+				</p>
+			</LegalSection>
+
+			<LegalSection heading="Cookies">
+				<p>The Service itself does not set or use cookies.</p>
+			</LegalSection>
+
+			<LegalSection heading="Contact">
+				<p>
+					For questions about this policy, contact{" "}
+					<a
+						className="text-brand underline underline-offset-2 hover:text-brand-hover"
+						href="https://x.com/kyamamoto9120"
+						rel="noreferrer"
+						target="_blank"
+					>
+						@kyamamoto9120
+					</a>{" "}
+					on X.
+				</p>
+			</LegalSection>
+
+			<LegalSection heading="Changes to this policy">
+				<p>
+					This policy may be changed without notice. Changes take effect when
+					they are posted on this page.
+				</p>
+			</LegalSection>
+		</>
 	);
 }

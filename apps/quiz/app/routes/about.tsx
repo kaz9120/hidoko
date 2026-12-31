@@ -1,14 +1,19 @@
 import type { ReactNode } from "react";
 import { Link } from "takibi-design-system";
+import { useLocale } from "~/lib/locale";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { pageMeta } from "~/lib/site";
 
 export const meta = pageMeta((copy) => ({ page: copy.shell.about }));
 
-/** 保存する情報の説明を含むので、文章は人が決めた日本語だけを出す */
+/** 原本は日本語で、英語はその訳。保存する情報の説明を含むので、どちらも人が決める */
 export default function About() {
+	return useLocale() === "ja" ? <Japanese /> : <English />;
+}
+
+function Japanese() {
 	return (
-		<div lang="ja" className="flex max-w-prose flex-col gap-8">
+		<div className="flex max-w-prose flex-col gap-8">
 			<h1 className="font-semibold text-2xl text-fg-strong">
 				このアプリについて
 			</h1>
@@ -76,6 +81,111 @@ export default function About() {
 				<p>
 					記事はWikipedia、書体はGoogle
 					Fontsから読み込み、アプリはCloudflareで配信しています。それぞれの事業者に、IPアドレスなどの接続の情報が送られます。
+				</p>
+			</Section>
+		</div>
+	);
+}
+
+function English() {
+	return (
+		<div className="flex max-w-prose flex-col gap-8">
+			<header className="space-y-3">
+				<h1 className="font-semibold text-2xl text-fg-strong">
+					About this app
+				</h1>
+				<p>This is a translation. The Japanese version is the original.</p>
+			</header>
+
+			<Section title="Not affiliated with Chishiki Kentei">
+				<p>
+					Kyoyo Quiz is an unofficial practice app made by an individual for
+					Chishiki Kentei, a general knowledge exam in Japan. It is not
+					affiliated with the exam’s organizer and does not include past
+					questions or images. The questions are in Japanese.
+				</p>
+			</Section>
+
+			<Section title="How the questions are made">
+				<p>
+					The {QUESTION_INDEX.length} questions were newly written with AI. They
+					follow the exam’s format (four choices, ten categories) and add
+					current events from 2026. Each question has a source article, a
+					program checks that the key words behind the answer appear in that
+					article, and another AI looks for mistakes. They have not all been
+					checked by a person, so some mistakes may remain.
+				</p>
+				<p>
+					If you find a mistake, please tell{" "}
+					<Link external href="https://x.com/kyamamoto9120">
+						@kyamamoto9120
+					</Link>{" "}
+					on X.
+				</p>
+			</Section>
+
+			<Section title="Wikipedia text and images">
+				<p>
+					The background reading shown with a question is loaded from Japanese
+					Wikipedia when you open it. The text is available under{" "}
+					<Link
+						external
+						href="https://creativecommons.org/licenses/by-sa/4.0/deed.en"
+					>
+						CC BY-SA 4.0
+					</Link>
+					. See the original article for the author and license of each image.
+				</p>
+			</Section>
+
+			<Section title="Images in questions">
+				<p>
+					Picture questions use resized images from Wikimedia Commons. The
+					author and license appear below the image after you answer.
+				</p>
+			</Section>
+
+			<Section title="Estimated score">
+				<p>
+					This is an estimate based on how often you got questions right the
+					first time in the app and the previous result you entered. The
+					questions here are not the same difficulty as the real exam, so your
+					actual score will differ.
+				</p>
+			</Section>
+
+			<Section title="Information we store">
+				<p>
+					When you are not logged in, your results, goals, review schedule, and
+					saved questions are stored only in your browser. They do not carry
+					over to other devices. You can delete them at any time from the Stats
+					screen.
+				</p>
+				<p>
+					When you log in, the same information is also stored on a server
+					(Cloudflare) and synced between devices logged in to the same account.
+					Your email address is also read so that the app can show which account
+					you are using. It is used only for this syncing and display, and for
+					passing data to the AI assistants described next. Deleting your
+					records from the Stats screen also deletes them from the server. If
+					you delete your account, the records on the server are deleted in
+					about a week.
+				</p>
+				<p>
+					If you connect an AI assistant such as Claude, it can read your
+					results, goals, review schedule, and the questions you got wrong. It
+					is connected only if you allow it on the permission screen. How the
+					information is handled after that is subject to each provider’s terms.
+					You can disconnect at any time from{" "}
+					<Link external href="https://id.y-kaz.com/account/apps">
+						“Connected apps” in your account settings
+					</Link>
+					.
+				</p>
+				<p>
+					Articles are loaded from Wikipedia, fonts are loaded from Google
+					Fonts, and the app is delivered by Cloudflare. Connection information
+					such as your IP address is sent to each of these providers.
 				</p>
 			</Section>
 		</div>

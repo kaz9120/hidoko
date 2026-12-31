@@ -38,9 +38,7 @@ export function LegalPage({
 				<p className="mt-2 font-mono text-fg-subtle text-xs">
 					{fill(legal.updated, { date: lastUpdated })}
 				</p>
-				<div className="mt-8 space-y-8" lang="ja">
-					{children}
-				</div>
+				<div className="mt-8 space-y-8">{children}</div>
 			</main>
 			<SiteFooter />
 		</div>

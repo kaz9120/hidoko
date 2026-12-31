@@ -1,4 +1,5 @@
 import { LegalSection } from "~/components/layout/legal-page";
+import { useLocale } from "~/lib/locale";
 
 export const TERMS_LAST_UPDATED = "2026-06-10";
 
@@ -8,6 +9,10 @@ export const TERMS_LAST_UPDATED = "2026-06-10";
  * wrap する。
  */
 export function TermsContent() {
+	return useLocale() === "ja" ? <Japanese /> : <English />;
+}
+
+function Japanese() {
 	return (
 		<>
 			<LegalSection heading="第1条（適用）">
@@ -53,6 +58,71 @@ export function TermsContent() {
 
 			<LegalSection heading="第7条（準拠法）">
 				<p>本規約の解釈にあたっては、日本法を準拠法とします。</p>
+			</LegalSection>
+		</>
+	);
+}
+
+function English() {
+	return (
+		<>
+			<LegalSection heading="1. Scope">
+				<p>This is a translation. The Japanese version is the original.</p>
+				<p>
+					These terms set out the conditions for using snapcrop (the “Service”),
+					an image editor provided free of charge by an individual,
+					@kyamamoto9120 (the “Operator”). By using the Service, you agree to
+					these terms.
+				</p>
+			</LegalSection>
+
+			<LegalSection heading="2. Prohibited conduct">
+				<p>You must not do any of the following when using the Service:</p>
+				<ul className="list-disc space-y-1 pl-5">
+					<li>Violate laws or public order and morals</li>
+					<li>
+						Edit or use images in ways that infringe the copyright, portrait
+						rights, privacy, or other rights of others
+					</li>
+					<li>Interfere with the operation of the Service</li>
+				</ul>
+			</LegalSection>
+
+			<LegalSection heading="3. Intellectual property">
+				<p>
+					Rights in the images you process with the Service belong to you or
+					their rightful owners, and you are responsible for how they are
+					handled. Copyright and other rights in the Service itself belong to
+					the Operator.
+				</p>
+			</LegalSection>
+
+			<LegalSection heading="4. No warranty and limitation of liability">
+				<p>
+					The Service is provided as is. The Operator makes no warranty as to
+					its operation, accuracy, or fitness for a particular purpose. The
+					Operator is not liable for any damage arising from the use of, or
+					inability to use, the Service, except in cases of the Operator’s
+					willful misconduct or gross negligence.
+				</p>
+			</LegalSection>
+
+			<LegalSection heading="5. Changes to and termination of the Service">
+				<p>
+					The Operator may change, suspend, or end the Service without prior
+					notice.
+				</p>
+			</LegalSection>
+
+			<LegalSection heading="6. Changes to these terms">
+				<p>
+					The Operator may change these terms as needed. Changes take effect
+					when they are posted on this page.
+				</p>
+			</LegalSection>
+
+			<LegalSection heading="7. Governing law">
+				<p>These terms are governed by the laws of Japan.</p>
 			</LegalSection>
 		</>
 	);
