@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/kaz9120/hidoko/compare/app-kit-v1.1.0...app-kit-v1.2.0) (2026-12-31)
+
+
+### Features
+
+* **hidoko-id:** 画面とメールを英語と日本語に対応させる ([#419](https://github.com/kaz9120/hidoko/issues/419)) ([6121834](https://github.com/kaz9120/hidoko/commit/6121834bd1e404b626cf92617d04a1c9c48b38d3))
+
 ## [1.1.0](https://github.com/kaz9120/hidoko/compare/app-kit-v1.0.0...app-kit-v1.1.0) (2026-12-31)
 
 
