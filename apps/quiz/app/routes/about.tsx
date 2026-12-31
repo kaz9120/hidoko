@@ -145,7 +145,7 @@ function English() {
 				</p>
 			</Section>
 
-			<Section title="Predicted score">
+			<Section title="Estimated score">
 				<p>
 					This is an estimate based on how often you got questions right the
 					first time in the app and the previous result you entered. The
