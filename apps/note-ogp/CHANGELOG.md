@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.22.2](https://github.com/kaz9120/hidoko/compare/note-ogp-v0.22.1...note-ogp-v0.22.2) (2026-12-31)
+
+
+### Performance Improvements
+
+* 全アプリの表示と、クイズと ID 基盤の操作への反応を速くする ([#463](https://github.com/kaz9120/hidoko/issues/463)) ([b67877f](https://github.com/kaz9120/hidoko/commit/b67877f07b08fcfdcec00ea31394c9fdeb17615d))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * app-kit bumped to 1.3.3
+
 ## [0.22.1](https://github.com/kaz9120/hidoko/compare/note-ogp-v0.22.0...note-ogp-v0.22.1) (2026-12-31)
 
 
