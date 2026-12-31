@@ -29,7 +29,7 @@ export default function PrivacyRoute() {
 			</LegalSection>
 			<LegalSection title="預ける先と、渡す相手">
 				<p>
-					情報の保存、配信、メールの送信にCloudflareを使っています。Googleでログインするときは、Googleと通信します。サーバーは日本の外にあることがあります。
+					情報の保存、配信、メールの送信、ボットかどうかの確認にCloudflareを使っています。Googleでログインするときは、Googleと通信します。サーバーは日本の外にあることがあります。
 				</p>
 				<p>
 					外部のアプリには、許可の画面で認めた範囲の情報だけを渡します。このほかには、法律で求められたときを除き、本人の同意なく第三者に渡しません。
