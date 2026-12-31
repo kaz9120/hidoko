@@ -15,35 +15,12 @@ import {
 import { AccountNav } from "~/components/account-nav";
 import { AuthButton } from "~/components/auth-button";
 import { LogoMark } from "~/components/logo-mark";
-import { Mark } from "~/components/mark";
+import { copy } from "~/copy";
 import { fetchMe, type MeResponse, signout } from "~/lib/account-api";
 import { ApiError } from "~/lib/auth-api";
+import { pageMeta } from "~/lib/page-meta";
 
-const EMAIL_CHANGE_BANNER: Record<
-	string,
-	{ tone: "moss" | "rust"; text: string }
-> = {
-	ok: { tone: "moss", text: "メールアドレスを変更した" },
-	expired: {
-		tone: "rust",
-		text: "確認リンクの有効期限が切れていた。やり直す",
-	},
-	taken: {
-		tone: "rust",
-		text: "そのメールは別のアカウントで使われている",
-	},
-	missing_token: {
-		tone: "rust",
-		text: "確認リンクの形式が不正",
-	},
-};
-
-export function meta() {
-	return [
-		{ title: "アカウント" },
-		{ name: "robots", content: "noindex,nofollow" },
-	];
-}
+export const meta = () => pageMeta();
 
 interface LoaderData {
 	user: MeResponse["user"];
@@ -70,16 +47,15 @@ export default function AccountLayout() {
 	const [signingOut, setSigningOut] = useState(false);
 	const [searchParams] = useSearchParams();
 	const emailChange = searchParams.get("email_change");
-	const emailChangeBanner = emailChange
-		? EMAIL_CHANGE_BANNER[emailChange]
-		: null;
+	// Worker の /verify-email-change が、結果を付けて戻してくる。
+	const changed = emailChange === "ok";
 
 	async function onSignout() {
 		setSigningOut(true);
 		try {
 			await signout();
 		} catch {
-			// サインアウト失敗時もとりあえず signin に戻す（cookie が残っていても
+			// ログアウト失敗時もとりあえず signin に戻す（cookie が残っていても
 			// SPA のキャッシュは消えるので実害は小さい）。
 		}
 		navigate("/signin");
@@ -90,9 +66,9 @@ export default function AccountLayout() {
 			<header className="border-b border-line px-5 py-5 md:px-8">
 				<div className="mx-auto flex max-w-[1080px] items-center justify-between">
 					<Link to="/account" className="flex items-center gap-3">
-						<LogoMark size={26} title="アカウント" />
+						<LogoMark size={26} title={copy.common.site} />
 						<span className="font-semibold text-[15px] text-fg-strong tracking-[-0.02em]">
-							アカウント
+							{copy.common.site}
 						</span>
 					</Link>
 					<div className="flex items-center gap-4 text-[13px]">
@@ -106,29 +82,32 @@ export default function AccountLayout() {
 							onClick={onSignout}
 						>
 							<LogOut aria-hidden className="size-3.5" />
-							{signingOut ? "サインアウト中…" : "サインアウト"}
+							{copy.common.logout}
 						</AuthButton>
 					</div>
 				</div>
 			</header>
 
-			{emailChangeBanner ? (
+			{emailChange ? (
 				<div className="mx-auto max-w-[1080px] px-5 pt-6 md:px-8">
 					<div
 						className={`rounded-md border px-3.5 py-2.5 text-[13px] ${
-							emailChangeBanner.tone === "moss"
+							changed
 								? "border-success/35 bg-success/14 text-success"
 								: "border-danger/35 bg-danger/14 text-danger"
 						}`}
 					>
-						{emailChangeBanner.text}
+						{changed
+							? copy.account.email.changed
+							: emailChange === "taken"
+								? copy.errors.email_taken
+								: copy.errors.token_expired}
 					</div>
 				</div>
 			) : null}
 
 			<div className="mx-auto grid max-w-[1080px] gap-7 px-5 py-6 md:grid-cols-[220px_1fr] md:gap-10 md:px-8 md:py-10">
 				<aside className="min-w-0 border-line-subtle max-md:border-b max-md:pb-3 md:border-r md:pr-6">
-					<Mark className="mb-3 px-3 text-[10px] max-md:hidden">設定</Mark>
 					<AccountNav />
 				</aside>
 				<section className="min-w-0">

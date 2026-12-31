@@ -20,22 +20,19 @@ export function jsonOk<T extends object>(
 	});
 }
 
+/** 画面に出す文は、SPA が `app/copy.ts` の errors からコードで引く。 */
 export function jsonError(
 	status: number,
-	error: string,
-	code?: string,
+	code: string,
 	init: JsonInit = {},
 ): Response {
-	return new Response(
-		JSON.stringify({ ok: false, error, ...(code ? { code } : {}) }),
-		{
-			status,
-			headers: mergeHeaders(
-				{ "Content-Type": "application/json; charset=utf-8" },
-				init.headers,
-			),
-		},
-	);
+	return new Response(JSON.stringify({ ok: false, code }), {
+		status,
+		headers: mergeHeaders(
+			{ "Content-Type": "application/json; charset=utf-8" },
+			init.headers,
+		),
+	});
 }
 
 const MAX_BODY_CHARS = 16 * 1024;

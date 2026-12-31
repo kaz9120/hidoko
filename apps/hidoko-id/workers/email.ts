@@ -1,136 +1,74 @@
+import { fill } from "app-kit/copy";
+import { copy } from "../app/copy";
 import type { Env } from "./types";
 
-interface VerificationEmail {
-	to: string;
-	verifyUrl: string;
-}
-
-interface PasswordResetEmail {
-	to: string;
-	resetUrl: string;
-}
-
-interface EmailChangeEmail {
-	to: string;
-	verifyUrl: string;
-	currentEmail: string;
-}
-
-interface EmailChangeNoticeEmail {
-	to: string;
-	newEmail: string;
-}
-
 const FROM_ADDRESS = "no-reply@id.y-kaz.com";
-const SUBJECT = "アカウント確認のご案内";
-const PASSWORD_RESET_SUBJECT = "アカウントパスワードの再設定";
-const ACCOUNT_EXISTS_SUBJECT = "アカウントはすでに登録済み";
-const EMAIL_CHANGE_SUBJECT = "メールアドレス変更の確認";
-const EMAIL_CHANGE_NOTICE_SUBJECT = "メールアドレス変更の申請";
+const { mail: text } = copy;
 
-/**
- * 本番では Cloudflare Email Service の send_email binding で送信する。
- * dev は EMAIL_DEV_LOG=true で console + SPA フォールバック（/verify-email
- * の DEV ONLY ブロックに検証 URL を返す）に切り替える。
- */
-export async function sendVerificationEmail(
-	env: Env,
-	mail: VerificationEmail,
-): Promise<{ sent: boolean; devUrl?: string }> {
-	if (env.EMAIL_DEV_LOG === "true") {
-		console.warn(
-			"[hidoko-id] EMAIL_DEV_LOG=true: 検証 URL を SPA に返してフォールバックする",
-			{ to: mail.to, verifyUrl: mail.verifyUrl },
-		);
-		return { sent: false, devUrl: mail.verifyUrl };
-	}
-
-	await env.EMAIL.send({
-		to: mail.to,
-		from: FROM_ADDRESS,
-		subject: SUBJECT,
-		text: verificationText(mail.verifyUrl),
-		html: verificationHtml(mail.verifyUrl),
-	});
-	return { sent: true };
-}
-
-function verificationText(verifyUrl: string): string {
-	return [
-		"アカウント作成リクエストを受け付けた。",
-		"",
-		"以下のリンクを開くと、メールアドレスの確認が完了する。",
-		"リンクは 24 時間で失効する。",
-		"",
-		verifyUrl,
-		"",
-		"このメールに心当たりがない場合は、無視して問題ない。",
-	].join("\n");
-}
-
-function verificationHtml(verifyUrl: string): string {
-	const safeUrl = escapeHtml(verifyUrl);
-	return [
-		"<!doctype html>",
-		'<html lang="ja"><body>',
-		"<p>アカウント作成リクエストを受け付けた。</p>",
-		"<p>以下のリンクを開くと、メールアドレスの確認が完了する。リンクは 24 時間で失効する。</p>",
-		`<p><a href="${safeUrl}">${safeUrl}</a></p>`,
-		"<p>このメールに心当たりがない場合は、無視して問題ない。</p>",
-		"</body></html>",
-	].join("\n");
+interface Mail {
+	to: string;
+	subject: string;
+	/** 1 つが 1 段落になる。 */
+	paragraphs: string[];
+	/** 最初の段落のあとに置くリンク。 */
+	url?: string;
 }
 
 /**
- * パスワード再設定リンクを送る。dev fallback の挙動は検証メールと同じ。
+ * 本番では Cloudflare Email Service の send_email binding で送信する。dev
+ * （EMAIL_DEV_LOG=true）では送らずに console へ出し、`devUrl` を返す。画面の DEV ONLY の
+ * 枠に出して、そのまま踏めるようにするため。
  */
-export async function sendPasswordResetEmail(
-	env: Env,
-	mail: PasswordResetEmail,
-): Promise<{ sent: boolean; devUrl?: string }> {
+async function send(env: Env, mail: Mail): Promise<{ devUrl?: string }> {
 	if (env.EMAIL_DEV_LOG === "true") {
-		console.warn(
-			"[hidoko-id] EMAIL_DEV_LOG=true: 再設定 URL を SPA に返してフォールバックする",
-			{ to: mail.to, resetUrl: mail.resetUrl },
-		);
-		return { sent: false, devUrl: mail.resetUrl };
+		console.warn("[hidoko-id] EMAIL_DEV_LOG=true: メールは送らない", mail);
+		return { devUrl: mail.url };
 	}
-
+	const [first = "", ...rest] = mail.paragraphs;
+	const link = mail.url ? [mail.url] : [];
+	const p = (line: string) => `<p>${escapeHtml(line)}</p>`;
 	await env.EMAIL.send({
 		to: mail.to,
 		from: FROM_ADDRESS,
-		subject: PASSWORD_RESET_SUBJECT,
-		text: passwordResetText(mail.resetUrl),
-		html: passwordResetHtml(mail.resetUrl),
+		subject: mail.subject,
+		text: [first, ...link, ...rest].join("\n\n"),
+		html: [
+			"<!doctype html>",
+			'<html lang="ja"><body>',
+			p(first),
+			...link.map((url) => {
+				const safe = escapeHtml(url);
+				return `<p><a href="${safe}">${safe}</a></p>`;
+			}),
+			...rest.map(p),
+			"</body></html>",
+		].join("\n"),
 	});
-	return { sent: true };
+	return {};
 }
 
-function passwordResetText(resetUrl: string): string {
-	return [
-		"パスワード再設定の申請を受け付けた。",
-		"",
-		"以下のリンクを開くと、新しいパスワードを設定できる。",
-		"リンクは 1 時間で失効する。",
-		"",
-		resetUrl,
-		"",
-		"このメールに心当たりがない場合は、無視して問題ない。",
-		"申請者がそのまま諦めれば、パスワードは変わらないまま。",
-	].join("\n");
+export function sendVerificationEmail(
+	env: Env,
+	{ to, verifyUrl }: { to: string; verifyUrl: string },
+) {
+	return send(env, {
+		to,
+		subject: text.verify.subject,
+		paragraphs: [text.verify.body, text.ignore],
+		url: verifyUrl,
+	});
 }
 
-function passwordResetHtml(resetUrl: string): string {
-	const safeUrl = escapeHtml(resetUrl);
-	return [
-		"<!doctype html>",
-		'<html lang="ja"><body>',
-		"<p>パスワード再設定の申請を受け付けた。</p>",
-		"<p>以下のリンクを開くと、新しいパスワードを設定できる。リンクは 1 時間で失効する。</p>",
-		`<p><a href="${safeUrl}">${safeUrl}</a></p>`,
-		"<p>このメールに心当たりがない場合は、無視して問題ない。申請者がそのまま諦めれば、パスワードは変わらないまま。</p>",
-		"</body></html>",
-	].join("\n");
+export function sendPasswordResetEmail(
+	env: Env,
+	{ to, resetUrl }: { to: string; resetUrl: string },
+) {
+	return send(env, {
+		to,
+		subject: text.reset.subject,
+		paragraphs: [text.reset.body, text.ignore],
+		url: resetUrl,
+	});
 }
 
 /**
@@ -139,35 +77,13 @@ function passwordResetHtml(resetUrl: string): string {
  */
 export async function sendAccountExistsEmail(
 	env: Env,
-	mail: { to: string; signinUrl: string },
+	{ to, signinUrl }: { to: string; signinUrl: string },
 ): Promise<void> {
-	if (env.EMAIL_DEV_LOG === "true") {
-		console.warn("[hidoko-id] EMAIL_DEV_LOG=true: 登録済みの案内", mail);
-		return;
-	}
-	const url = escapeHtml(mail.signinUrl);
-	await env.EMAIL.send({
-		to: mail.to,
-		from: FROM_ADDRESS,
-		subject: ACCOUNT_EXISTS_SUBJECT,
-		text: [
-			"このメールアドレスでアカウント作成のリクエストを受け付けた。",
-			"アカウントはすでにあるので、新しくは作っていない。",
-			"",
-			"サインインはこちら。パスワードを忘れたときも、ここから再設定できる。",
-			mail.signinUrl,
-			"",
-			"このメールに心当たりがない場合は、無視して問題ない。",
-		].join("\n"),
-		html: [
-			"<!doctype html>",
-			'<html lang="ja"><body>',
-			"<p>このメールアドレスでアカウント作成のリクエストを受け付けた。アカウントはすでにあるので、新しくは作っていない。</p>",
-			"<p>サインインはこちら。パスワードを忘れたときも、ここから再設定できる。</p>",
-			`<p><a href="${url}">${url}</a></p>`,
-			"<p>このメールに心当たりがない場合は、無視して問題ない。</p>",
-			"</body></html>",
-		].join("\n"),
+	await send(env, {
+		to,
+		subject: text.accountExists.subject,
+		paragraphs: [text.accountExists.body, text.ignore],
+		url: signinUrl,
 	});
 }
 
@@ -175,26 +91,23 @@ export async function sendAccountExistsEmail(
  * メールアドレス変更の確認リンクを「新しいメール」宛に送る。リンクを踏むと
  * users.email が新しい値に切り替わる。
  */
-export async function sendEmailChangeVerification(
+export function sendEmailChangeVerification(
 	env: Env,
-	mail: EmailChangeEmail,
-): Promise<{ sent: boolean; devUrl?: string }> {
-	if (env.EMAIL_DEV_LOG === "true") {
-		console.warn(
-			"[hidoko-id] EMAIL_DEV_LOG=true: メール変更 URL を SPA に返してフォールバックする",
-			{ to: mail.to, verifyUrl: mail.verifyUrl },
-		);
-		return { sent: false, devUrl: mail.verifyUrl };
-	}
-
-	await env.EMAIL.send({
-		to: mail.to,
-		from: FROM_ADDRESS,
-		subject: EMAIL_CHANGE_SUBJECT,
-		text: emailChangeText(mail.verifyUrl, mail.currentEmail),
-		html: emailChangeHtml(mail.verifyUrl, mail.currentEmail),
+	{
+		to,
+		verifyUrl,
+		currentEmail,
+	}: { to: string; verifyUrl: string; currentEmail: string },
+) {
+	return send(env, {
+		to,
+		subject: text.emailChange.subject,
+		paragraphs: [
+			fill(text.emailChange.body, { email: currentEmail }),
+			text.ignore,
+		],
+		url: verifyUrl,
 	});
-	return { sent: true };
 }
 
 /**
@@ -203,24 +116,16 @@ export async function sendEmailChangeVerification(
  */
 export async function sendEmailChangeNotice(
 	env: Env,
-	mail: EmailChangeNoticeEmail,
-): Promise<{ sent: boolean }> {
-	if (env.EMAIL_DEV_LOG === "true") {
-		console.warn(
-			"[hidoko-id] EMAIL_DEV_LOG=true: 旧メール通知を console に出すだけ",
-			{ to: mail.to, newEmail: mail.newEmail },
-		);
-		return { sent: false };
-	}
-
-	await env.EMAIL.send({
-		to: mail.to,
-		from: FROM_ADDRESS,
-		subject: EMAIL_CHANGE_NOTICE_SUBJECT,
-		text: emailChangeNoticeText(mail.newEmail),
-		html: emailChangeNoticeHtml(mail.newEmail),
+	{ to, newEmail }: { to: string; newEmail: string },
+): Promise<void> {
+	await send(env, {
+		to,
+		subject: text.emailChangeNotice.subject,
+		paragraphs: [
+			fill(text.emailChangeNotice.body, { email: newEmail }),
+			text.secure,
+		],
 	});
-	return { sent: true };
 }
 
 /**
@@ -229,78 +134,15 @@ export async function sendEmailChangeNotice(
  */
 export async function sendPasskeyNotice(
 	env: Env,
-	mail: { to: string; name: string; change: "added" | "removed" },
+	{ to, change }: { to: string; change: "added" | "removed" },
 ): Promise<void> {
-	if (env.EMAIL_DEV_LOG === "true") {
-		console.warn("[hidoko-id] EMAIL_DEV_LOG=true: パスキーの通知", mail);
-		return;
-	}
-	const change = mail.change === "added" ? "登録" : "削除";
-	const lines = [
-		`このアカウントのパスキー（${mail.name}）を${change}した。`,
-		"心当たりがない場合は、パスワードを再設定する。再設定すると、すべての端末からサインアウトし、登録済みのパスキーも消える。",
-	];
-	await env.EMAIL.send({
-		to: mail.to,
-		from: FROM_ADDRESS,
-		subject: `パスキーを${change}した`,
-		text: lines.join("\n\n"),
-		html: [
-			"<!doctype html>",
-			'<html lang="ja"><body>',
-			...lines.map((line) => `<p>${escapeHtml(line)}</p>`),
-			"</body></html>",
-		].join("\n"),
+	const { subject, body } =
+		change === "added" ? text.passkeyAdded : text.passkeyRemoved;
+	await send(env, {
+		to,
+		subject,
+		paragraphs: [body, text.secure],
 	});
-}
-
-function emailChangeText(verifyUrl: string, currentEmail: string): string {
-	return [
-		`現在のメールアドレス（${currentEmail}）を、こちらのアドレスに変える申請を受け付けた。`,
-		"",
-		"以下のリンクを開くと、新しいメールアドレスへの切り替えが完了する。",
-		"リンクは 24 時間で失効する。",
-		"",
-		verifyUrl,
-		"",
-		"このメールに心当たりがない場合は、無視して問題ない。",
-	].join("\n");
-}
-
-function emailChangeHtml(verifyUrl: string, currentEmail: string): string {
-	const safeUrl = escapeHtml(verifyUrl);
-	const safeCurrent = escapeHtml(currentEmail);
-	return [
-		"<!doctype html>",
-		'<html lang="ja"><body>',
-		`<p>現在のメールアドレス（${safeCurrent}）を、こちらのアドレスに変える申請を受け付けた。</p>`,
-		"<p>以下のリンクを開くと、新しいメールアドレスへの切り替えが完了する。リンクは 24 時間で失効する。</p>",
-		`<p><a href="${safeUrl}">${safeUrl}</a></p>`,
-		"<p>このメールに心当たりがない場合は、無視して問題ない。</p>",
-		"</body></html>",
-	].join("\n");
-}
-
-function emailChangeNoticeText(newEmail: string): string {
-	return [
-		`このアカウントのメールアドレスを ${newEmail} に変えたいという申請を受け付けた。`,
-		"",
-		"新しいメールアドレス宛に確認リンクを送った。リンクが踏まれるまで、このメールアドレスは有効。",
-		"",
-		"心当たりがない場合は、パスワードを再設定して他端末をすべてサインアウトする。",
-	].join("\n");
-}
-
-function emailChangeNoticeHtml(newEmail: string): string {
-	const safeNew = escapeHtml(newEmail);
-	return [
-		"<!doctype html>",
-		'<html lang="ja"><body>',
-		`<p>このアカウントのメールアドレスを ${safeNew} に変えたいという申請を受け付けた。</p>`,
-		"<p>新しいメールアドレス宛に確認リンクを送った。リンクが踏まれるまで、このメールアドレスは有効。</p>",
-		"<p>心当たりがない場合は、パスワードを再設定して他端末をすべてサインアウトする。</p>",
-		"</body></html>",
-	].join("\n");
 }
 
 function escapeHtml(value: string): string {

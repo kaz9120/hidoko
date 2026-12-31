@@ -1,6 +1,6 @@
 // /account 配下から呼ぶ /api/* のラッパ。401 を ApiError として bubble up する。
 
-import { ApiError } from "./auth-api";
+import { ApiError, readJsonOk } from "./auth-api";
 
 export interface MeResponse {
 	ok: true;
@@ -39,29 +39,6 @@ export function redirectForReauth(err: unknown, returnTo: string): boolean {
 	const params = new URLSearchParams({ return_to: returnTo, reauth: "1" });
 	window.location.href = `/signin?${params}`;
 	return true;
-}
-
-async function readJsonOk<T>(res: Response): Promise<T> {
-	const text = await res.text();
-	let parsed: unknown = null;
-	try {
-		parsed = text ? JSON.parse(text) : null;
-	} catch {
-		// fall through
-	}
-	const body = (parsed ?? {}) as {
-		ok?: boolean;
-		error?: string;
-		code?: string;
-	};
-	if (!res.ok || body.ok !== true) {
-		throw new ApiError(
-			res.status,
-			body.error ?? `HTTP ${res.status}`,
-			body.code,
-		);
-	}
-	return parsed as T;
 }
 
 export async function fetchMe(): Promise<MeResponse> {
@@ -141,7 +118,7 @@ export async function signout(): Promise<void> {
 		credentials: "same-origin",
 	});
 	if (!res.ok) {
-		throw new ApiError(res.status, "サインアウトに失敗");
+		throw new ApiError(res.status);
 	}
 }
 

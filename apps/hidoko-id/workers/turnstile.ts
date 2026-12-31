@@ -47,9 +47,5 @@ export async function rejectBot(
 	}
 	if (passed) return null;
 	audit("bot_blocked", { path: new URL(request.url).pathname });
-	return jsonError(
-		403,
-		"人の操作か確認できなかった。画面を読み込み直してやり直す",
-		"bot_check_failed",
-	);
+	return jsonError(403, "bot_check_failed");
 }

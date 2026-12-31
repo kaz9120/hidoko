@@ -91,14 +91,10 @@ export async function handleVerifyConfirm(
 	env: Env,
 ): Promise<Response> {
 	const body = await readJson<{ token: string; password: string }>(request);
-	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
+	if (!body) return jsonError(400, "bad_json");
 	const password = str(body.password);
 	if (!isAcceptablePassword(password)) {
-		return jsonError(
-			400,
-			"パスワードは英数字を含む 12 文字以上が必要",
-			"invalid_password",
-		);
+		return jsonError(400, "invalid_password");
 	}
 	if (!(await allowClient(env, request))) return tooManyRequests();
 
@@ -114,11 +110,7 @@ export async function handleVerifyConfirm(
 	]);
 	const user = verified?.results[0];
 	if (!user) {
-		return jsonError(
-			410,
-			"このリンクは使えない。最初からやり直す",
-			"token_expired",
-		);
+		return jsonError(410, "token_expired");
 	}
 	audit("email_verified", { userId: user.id });
 	return jsonOk({ email: user.email });
@@ -139,7 +131,7 @@ export async function handleVerifyResend(
 	);
 	const email = parseEmail(body?.email);
 	if (!email) {
-		return jsonError(400, "メールアドレスの形式が正しくない", "invalid_email");
+		return jsonError(400, "invalid_email");
 	}
 	if (!(await allowClient(env, request))) return tooManyRequests();
 	const bot = await rejectBot(env, request, body?.turnstileToken);

@@ -5,7 +5,8 @@
 	"type": "module",
 	"sideEffects": false,
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./copy": "./src/copy.tsx"
 	},
 	"dependencies": {
 		"agentation": "^3.0.2"

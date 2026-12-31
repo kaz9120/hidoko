@@ -10,6 +10,7 @@ import { Toaster, TooltipProvider } from "takibi-design-system";
 import faviconUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import type { Route } from "./+types/root";
 import "./globals.css";
+import { copy } from "~/copy";
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "icon", type: "image/svg+xml", href: faviconUrl },
@@ -54,25 +55,15 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-	let message = "エラーが発生しました";
-	let details = "予期しないエラーが発生しました。";
-	let stack: string | undefined;
-
-	if (isRouteErrorResponse(error)) {
-		message = error.status === 404 ? "404" : "エラー";
-		details =
-			error.status === 404
-				? "お探しのページは見つかりませんでした。"
-				: error.statusText || details;
-	} else if (import.meta.env.DEV && error && error instanceof Error) {
-		details = error.message;
-		stack = error.stack;
-	}
+	const notFound = isRouteErrorResponse(error) && error.status === 404;
+	const stack =
+		import.meta.env.DEV && error instanceof Error ? error.stack : undefined;
 
 	return (
 		<main className="mx-auto max-w-2xl px-6 pt-24 pb-16 text-fg">
-			<h1 className="font-semibold text-2xl text-fg-strong">{message}</h1>
-			<p className="mt-2 text-fg-muted">{details}</p>
+			<h1 className="font-semibold text-fg-strong text-lg">
+				{notFound ? copy.errors.page_not_found : copy.errors.default}
+			</h1>
 			{stack && (
 				<pre className="mt-4 w-full overflow-x-auto rounded-md bg-surface-overlay p-4 text-xs">
 					<code>{stack}</code>

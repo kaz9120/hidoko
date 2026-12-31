@@ -1,6 +1,7 @@
 import { type LoaderFunctionArgs, redirect } from "react-router";
 import { fetchMe } from "~/lib/account-api";
 import { ApiError } from "~/lib/auth-api";
+import { pageMeta } from "~/lib/page-meta";
 
 /**
  * トップに来た人を振り分ける:
@@ -29,12 +30,7 @@ export async function clientLoader({ request }: LoaderFunctionArgs) {
 	}
 }
 
-export function meta() {
-	return [
-		{ title: "アカウント" },
-		{ name: "robots", content: "noindex,nofollow" },
-	];
-}
+export const meta = () => pageMeta();
 
 export default function Home() {
 	return null;

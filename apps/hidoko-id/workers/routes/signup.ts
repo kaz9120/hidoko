@@ -43,22 +43,18 @@ export async function handleSignup(
 	ctx: ExecutionContext,
 ): Promise<Response> {
 	const body = await readJson<SignupBody>(request);
-	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
+	if (!body) return jsonError(400, "bad_json");
 
 	const email = parseEmail(body.email);
 	const password = str(body.password);
 	if (!email) {
-		return jsonError(400, "メールアドレスの形式が正しくない", "invalid_email");
+		return jsonError(400, "invalid_email");
 	}
 	if (!isAcceptablePassword(password)) {
-		return jsonError(
-			400,
-			"パスワードは英数字を含む 12 文字以上が必要",
-			"invalid_password",
-		);
+		return jsonError(400, "invalid_password");
 	}
 	if (body.termsAccepted !== true) {
-		return jsonError(400, "利用規約への同意が必要", "terms_required");
+		return jsonError(400, "terms_required");
 	}
 	if (!(await allowClient(env, request)) || !(await allowAccount(env, email))) {
 		return tooManyRequests();
