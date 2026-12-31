@@ -29,6 +29,8 @@
 			"/en/report/",
 			"/en/challenge",
 			"/en/challenge/",
+			"/og/report.png",
+			"/og/en/report.png",
 			"/api/*",
 			"/auth/*",
 			"/oauth/*",

@@ -4,16 +4,15 @@ import { fill, type Locale } from "app-kit/copy";
 import { type Copy, getCopy } from "../app/copy";
 import { CHALLENGE_SIZE } from "../app/lib/challenge";
 import type { TypeId } from "../app/lib/report";
+import { HEIGHT, MARGIN, ROW, STATS, WIDTH } from "../app/lib/report-layout";
 import {
 	COLOR,
 	dot,
 	drawBase,
-	drawReport,
+	drawReportBase,
+	drawReportParts,
 	drawWithFonts,
-	HEIGHT,
-	MARGIN,
 	text,
-	WIDTH,
 } from "../app/lib/share-image";
 
 type Context = CanvasRenderingContext2D;
@@ -52,21 +51,21 @@ function drawChallenge(ctx: Context, copy: Copy, score: number | undefined) {
 }
 
 async function drawOg(locale: Locale, name: string): Promise<string> {
+	const isParts = name === "report/parts";
 	const canvas = document.createElement("canvas");
-	canvas.width = WIDTH;
-	canvas.height = HEIGHT;
+	canvas.width = isParts ? ROW.width : WIDTH;
+	canvas.height = isParts ? ROW.height * (STATS.length + 1) : HEIGHT;
 	const ctx = canvas.getContext("2d") as Context;
 	const copy = getCopy(locale);
 	await drawWithFonts(ctx, () => {
-		drawBase(ctx, copy);
-		if (name === "site") drawSite(ctx, copy);
-		else if (name.startsWith("report-")) {
-			const type = name.slice("report-".length) as TypeId;
-			drawReport(ctx, copy, type);
-		} else {
-			const score = name.split("-")[1];
-			drawChallenge(ctx, copy, score === undefined ? undefined : Number(score));
+		if (isParts) return drawReportParts(ctx, copy);
+		if (name.startsWith("report/")) {
+			return drawReportBase(ctx, copy, name.slice("report/".length) as TypeId);
 		}
+		drawBase(ctx, copy);
+		if (name === "site") return drawSite(ctx, copy);
+		const score = name.split("-")[1];
+		drawChallenge(ctx, copy, score === undefined ? undefined : Number(score));
 	});
 	return canvas.toDataURL("image/png").split(",")[1];
 }

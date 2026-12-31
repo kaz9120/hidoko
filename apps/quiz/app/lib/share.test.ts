@@ -26,8 +26,9 @@ import {
 	subjectsOf,
 	TYPE_IDS,
 } from "./report";
+import { statRows } from "./report-layout";
 import { shareMeta } from "./share-meta";
-import { ogImage, SITE_URL } from "./site";
+import { ogDir, ogImage, SITE_URL } from "./site";
 
 const at = (path: string) => new URL(path, SITE_URL);
 
@@ -45,7 +46,7 @@ function study(size: number, correct: (index: number) => number): Progress {
 }
 
 const reportOf = (progress: Progress) =>
-	buildReport(subjectsOf(QUESTION_INDEX, progress));
+	buildReport(subjectsOf(QUESTION_INDEX, progress), progress.days);
 
 describe("通知表", () => {
 	test("正答率を 5 段階にする", () => {
@@ -57,7 +58,7 @@ describe("通知表", () => {
 	test("全教科を決まった数だけ解くまではできあがらない", () => {
 		const progress = study(MIN_PER_SUBJECT - 1, () => 1);
 		const subjects = subjectsOf(QUESTION_INDEX, progress);
-		expect(buildReport(subjects)).toBeUndefined();
+		expect(buildReport(subjects, progress.days)).toBeUndefined();
 		expect(remainingCount(subjects)).toBe(10);
 
 		const ids = selectMissing(subjects, QUESTION_INDEX, progress, 50);
@@ -73,6 +74,8 @@ describe("通知表", () => {
 			type: "science",
 			percent: 46,
 			grades: [2, 2, 2, 2, 2, 5, 2, 2, 2, 2],
+			studied: 50,
+			longest: 1,
 		});
 	});
 
@@ -92,7 +95,11 @@ describe("通知表", () => {
 
 	test("学習した日の数が入った、前に配ったリンクも読める", () => {
 		const query = new URLSearchParams("g=1234512345&p=50&d=3&t=all");
-		expect(parseReport(query)?.percent).toBe(50);
+		const report = parseReport(query);
+		expect(report?.percent).toBe(50);
+		expect(report && statRows(report).map((row) => row.id)).toEqual([
+			"percent",
+		]);
 	});
 
 	test("リンクに載せて読み戻せる。形の違うものは読まない", () => {
@@ -199,7 +206,6 @@ describe("挑戦状", () => {
 test("リンクを貼ったときに出る画像が、すべてそろっている", () => {
 	const ten = QUESTION_INDEX.slice(0, 10).map((q) => q.id);
 	const paths = [
-		...TYPE_IDS.map((t) => `/report?g=3333333333&p=60&t=${t}`),
 		...Array.from({ length: CHALLENGE_SIZE + 1 }, (_, score) =>
 			challengePath({ questionIds: ten, score }),
 		),
@@ -212,6 +218,9 @@ test("リンクを貼ったときに出る画像が、すべてそろってい�
 		...images,
 		ogImage("ja", "site"),
 		ogImage("en", "site"),
+		...["parts", ...TYPE_IDS].flatMap((name) =>
+			[ogDir("ja"), ogDir("en")].map((dir) => `${dir}report/${name}.png`),
+		),
 	]) {
 		expect(existsSync(join(import.meta.dir, "../../public", image))).toBe(true);
 	}

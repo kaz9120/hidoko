@@ -25,7 +25,7 @@ const SESSION = 10;
 export function ReportSection() {
 	const progress = progressStore.use();
 	const subjects = subjectsOf(QUESTION_INDEX, progress);
-	const report = buildReport(subjects);
+	const report = buildReport(subjects, progress.days);
 	return report ? (
 		<Complete report={report} />
 	) : (

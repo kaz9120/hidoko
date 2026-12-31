@@ -25,7 +25,6 @@ export const ja: Translation<typeof en> = {
 		questions: "{count}問",
 		// 出題を始めるボタン
 		start: "{count}問解く",
-		notStarted: "未学習",
 	},
 
 	// 画面の上と下に、いつも出ているもの
@@ -47,7 +46,7 @@ export const ja: Translation<typeof en> = {
 		otherLanguage: "English",
 	},
 
-	// 出題の種類。ホームのカード、結果の見出し、分析の記録に出る
+	// 出題の種類。ホームのカードと、結果の見出しに出る
 	modes: {
 		// 前の版の記録にだけ残っている
 		plan: "今日の学習",
@@ -115,13 +114,16 @@ export const ja: Translation<typeof en> = {
 		page: "分析",
 		description: "通知表、続けた日数、ジャンルごとの正答率を見ます。",
 		forecast: "予想得点の目安",
-		studied: "学習した問題",
+		// 週ごとの折れ線。下は、線に重ねると出る文
+		trend: "正答率の推移",
+		trendWeek: "{date}からの週 {rate}",
+		// 間違えた問題を、続けて正解した回数で 3 つに分ける
+		missed: "間違えた問題",
+		learned: "覚えた",
+		almost: "あと少し",
+		notYet: "これから",
 		focus: "先に取り組む分野",
 		bySubject: "ジャンルごとの正答率",
-		history: "最近の記録",
-		date: "日時",
-		mode: "種類",
-		correct: "正解",
 		clear: "記録をすべて消す",
 		// 「記録をすべて消す」を押したあとの確認
 		clearTitle: "記録をすべて消しますか",
@@ -134,7 +136,6 @@ export const ja: Translation<typeof en> = {
 
 	// 分析の「解いた日」
 	calendar: {
-		longest: "最長の連続",
 		total: "解いた日",
 		// 数の後ろに付く
 		unit: "日",
@@ -234,12 +235,15 @@ export const ja: Translation<typeof en> = {
 		getYours: "自分の通知表を作る",
 		remaining: "あと{count}問で完成",
 		// 読み上げ用
-		accuracyAlt: "初見の正答率{rate}%",
+		statAlt: "{label}{value}{unit}",
 	},
 
 	// 通知表の中身と、人に送るときの文
 	reportCard: {
-		accuracy: "初見の正答率",
+		// カードの左に並ぶ数字の、見出しと単位。変えたら、画像も作り直す
+		percent: { label: "初見正答率", unit: "%" },
+		studied: { label: "学んだ問題", unit: "問" },
+		longest: { label: "最長の連続", unit: "日" },
 		// X などに投稿する文。\n は改行
 		text: "教養の通知表は「{title}」でした。\n#教養クイズ",
 		linkTitle: "教養の通知表は「{title}」 | {site}",

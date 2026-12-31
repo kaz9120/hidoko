@@ -6,7 +6,7 @@ import type { Env } from "../types";
 export const ORIGIN = "https://quiz.example.test";
 export const ID_ORIGIN = "https://id.example.test";
 
-const CTX = {} as ExecutionContext;
+const CTX = { waitUntil: () => {} } as unknown as ExecutionContext;
 
 /** Durable Object の保存領域のうち、Worker が使う分だけをメモリに載せ替える。 */
 class FakeStorage {

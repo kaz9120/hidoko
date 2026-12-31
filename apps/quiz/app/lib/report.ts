@@ -4,6 +4,7 @@ import { examGenreOf } from "./coach";
 import { EXAM_GENRE_IDS, type ExamGenreId } from "./genres";
 import { firstTryCorrect, type Progress } from "./progress";
 import type { QuestionMeta } from "./question-index";
+import { longestStreak } from "./streak";
 
 /** 教科に評価をつけるのに要る、初めて解いた問題の数 */
 export const MIN_PER_SUBJECT = 5;
@@ -37,6 +38,10 @@ export interface Report {
 	percent: number;
 	/** 本番の領域の順に並べた、5 段階の評価 */
 	grades: number[];
+	/** 一度でも解いた問題の数。前に配ったリンクにはない */
+	studied?: number;
+	/** 最も長く続いた日数。前に配ったリンクにはない */
+	longest?: number;
 }
 
 export interface Subject {
@@ -74,7 +79,10 @@ export const remainingCount = (subjects: Subject[]) =>
 	subjects.reduce((sum, s) => sum + Math.max(0, MIN_PER_SUBJECT - s.seen), 0);
 
 /** 全教科に評価がつくまでは undefined */
-export function buildReport(subjects: Subject[]): Report | undefined {
+export function buildReport(
+	subjects: Subject[],
+	days: Progress["days"],
+): Report | undefined {
 	const grades = subjects.flatMap((s) => s.grade ?? []);
 	if (grades.length < EXAM_GENRE_IDS.length) return undefined;
 	const seen = subjects.reduce((sum, s) => sum + s.seen, 0);
@@ -89,6 +97,9 @@ export function buildReport(subjects: Subject[]): Report | undefined {
 		type: even ? "all" : best.genre,
 		percent: Math.round((correct / seen) * 100),
 		grades,
+		studied: seen,
+		// 日付を残し始める前の記録だけなら、出さない
+		longest: longestStreak(days) || undefined,
 	};
 }
 
@@ -119,8 +130,22 @@ export function selectMissing(
 	return picked.slice(0, count);
 }
 
-export const reportPath = (r: Report) =>
-	`/report?g=${r.grades.join("")}&p=${r.percent}&t=${r.type}`;
+/** 通知表をリンクに載せる形 */
+export function reportQuery(r: Report): string {
+	const params = new URLSearchParams({
+		g: r.grades.join(""),
+		p: `${r.percent}`,
+		t: r.type,
+	});
+	if (r.studied !== undefined) params.set("n", `${r.studied}`);
+	if (r.longest !== undefined) params.set("s", `${r.longest}`);
+	return params.toString();
+}
+
+export const reportPath = (r: Report) => `/report?${reportQuery(r)}`;
+
+const parseCount = (value: string | null) =>
+	/^[1-9]\d{0,3}$/.test(value ?? "") ? Number(value) : undefined;
 
 /** リンクから通知表を読む。人が書き換えられる値なので、形が違えば undefined */
 export function parseReport(params: URLSearchParams): Report | undefined {
@@ -130,7 +155,13 @@ export function parseReport(params: URLSearchParams): Report | undefined {
 	const isValid =
 		/^[1-5]{10}$/.test(g) && /^\d{1,3}$/.test(p) && Number(p) <= 100;
 	return isValid && isTypeId(type)
-		? { type, percent: Number(p), grades: [...g].map(Number) }
+		? {
+				type,
+				percent: Number(p),
+				grades: [...g].map(Number),
+				studied: parseCount(params.get("n")),
+				longest: parseCount(params.get("s")),
+			}
 		: undefined;
 }
 

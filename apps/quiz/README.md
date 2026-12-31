@@ -100,7 +100,8 @@ bun --filter quiz deploy             # Cloudflare Workers にデプロイ
 - 教養の通知表は、10 教科を 5 段階で評価し、得意に合わせた二つ名をつける。評価は初めて解いたときの正答率で決め、1 教科 5 問からつける（[app/lib/report.ts](app/lib/report.ts)）。自分のものは分析の画面に、人から届いたものは `/report` に出す。どちらも、人に送るのと同じ 1 枚の画像で、その場で描く（[app/lib/share-image.ts](app/lib/share-image.ts)）。
 - 挑戦状（`/challenge`）は、解いた 10 問と正解数を載せたリンク。受け取った人が同じ問題を解いて点を比べる（[app/lib/challenge.ts](app/lib/challenge.ts)）。リンクは問題をジャンルの順番と番号で指すので、`GENRE_IDS` に足すときは末尾に足す。
 - リンクを貼ったときに出る見出しと画像は、Worker がリンクの中身に合わせて書き換える（[app/lib/share-meta.ts](app/lib/share-meta.ts)）。
-- 画像（`public/og`）は点と二つ名ごとに作り置きしている。そのため、通知表のリンクの画像には教科ごとの評価が入らない。文言や二つ名を変えたら `bun --filter quiz draw:og` で作り直す。Chromium の場所は `CHROMIUM_PATH` で指定できる。
+- リンクを貼ったときの画像は `public/og` に作り置きしている。通知表だけは 10 教科の評価と数字が人によって違うので、作り置きの下地に Worker がグラフと数字を重ねる（[workers/report-image.ts](workers/report-image.ts)）。画面のカードとは [app/lib/report-layout.ts](app/lib/report-layout.ts) の寸法を共有し、同じ見た目にしている。作れなかったときは、サイトの画像で代える。
+- 文言、二つ名、カードの寸法を変えたら `bun --filter quiz draw:og` で作り直す。Chromium の場所は `CHROMIUM_PATH` で指定できる。
 
 ## 続けるための仕掛け
 

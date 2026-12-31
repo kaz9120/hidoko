@@ -16,7 +16,6 @@ export const en = {
 		listSeparator: ", ",
 		questions: "{count} questions",
 		start: "Answer {count} questions",
-		notStarted: "Not started",
 	},
 
 	shell: {
@@ -92,13 +91,14 @@ export const en = {
 		page: "Stats",
 		description: "See your report card, streak, and accuracy by subject.",
 		forecast: "Estimated score",
-		studied: "Studied",
+		trend: "Accuracy over time",
+		trendWeek: "Week of {date}: {rate}",
+		missed: "Missed questions",
+		learned: "Learned",
+		almost: "Almost there",
+		notYet: "Not yet",
 		focus: "Focus areas",
 		bySubject: "Accuracy by subject",
-		history: "Recent sessions",
-		date: "Date",
-		mode: "Type",
-		correct: "Correct",
 		clear: "Clear all data",
 		clearTitle: "Clear all data?",
 		clearLead:
@@ -109,7 +109,6 @@ export const en = {
 	},
 
 	calendar: {
-		longest: "Longest streak",
 		total: "Days studied",
 		unit: "",
 		summary: "Last {weeks} weeks, days studied: {days}",
@@ -193,11 +192,13 @@ export const en = {
 		seeYours: "See your report card",
 		getYours: "Get your own",
 		remaining: "{count} questions to go",
-		accuracyAlt: "First-try accuracy {rate}%",
+		statAlt: "{label} {value} {unit}",
 	},
 
 	reportCard: {
-		accuracy: "First-try accuracy",
+		percent: { label: "First try", unit: "%" },
+		studied: { label: "Questions", unit: "" },
+		longest: { label: "Best streak", unit: "days" },
 		text: "My knowledge report card: “{title}”\n#KyoyoQuiz",
 		linkTitle: "Report card: “{title}” | {site}",
 		linkDescription: "First-try accuracy: {rate}%. Get your own.",
