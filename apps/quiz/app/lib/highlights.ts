@@ -1,6 +1,5 @@
 import { fill } from "app-kit/copy";
 import type { Copy } from "~/copy";
-import type { Goal } from "./coach";
 import { dayKey } from "./exam";
 import type { Progress } from "./progress";
 import type { SessionStart } from "./quiz";
@@ -38,7 +37,7 @@ export const isRunMilestone = (run: number) =>
 	run === 5 || (run > 0 && run % 10 === 0);
 
 export interface Highlight {
-	kind: "streak" | "goal" | "covered" | "perfect" | "recovered";
+	kind: "streak" | "covered" | "perfect" | "recovered";
 	title: string;
 	/** めったに来ない節目。火の粉を散らして祝う */
 	special: boolean;
@@ -51,7 +50,6 @@ export function highlightsOf({
 	finishedAt,
 	results,
 	progress,
-	goal,
 }: {
 	copy: Copy;
 	/** 始めたときの記録。古い出題にはない */
@@ -59,12 +57,10 @@ export function highlightsOf({
 	finishedAt: number;
 	results: { questionId: string; correct: boolean }[];
 	progress: Progress;
-	goal: Goal;
 }): Highlight[] {
 	const text = copy.highlights;
 	const out: Highlight[] = [];
 	const today = dayKey(finishedAt);
-	const seen = progress.days?.[today]?.seen ?? 0;
 
 	if (before) {
 		// 日をまたいで解き終えたら、今日の分は 0 から始まっている
@@ -76,13 +72,6 @@ export function highlightsOf({
 				title:
 					streak === 1 ? text.firstDay : fill(text.streak, { days: streak }),
 				special: isStreakMilestone(streak),
-			});
-		}
-		if (seenBefore < goal.daily && seen >= goal.daily) {
-			out.push({
-				kind: "goal",
-				title: text.goal,
-				special: true,
 			});
 		}
 		const covered = crossedCovered(

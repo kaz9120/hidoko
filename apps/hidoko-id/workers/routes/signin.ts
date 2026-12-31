@@ -35,10 +35,8 @@ export async function handleSignin(
 	if (!(await allowClient(env, request)) || !(await allowAccount(env, email))) {
 		return tooManyRequests();
 	}
-	const bot = await rejectBot(env, request, body.turnstileToken);
-	if (bot) return bot;
-
-	const user = await env.DB.prepare(
+	// 読むだけなので、ボットかどうかの答えを待つ間に進めておく。
+	const lookup = env.DB.prepare(
 		"SELECT id, email, email_verified, password_hash FROM users WHERE email = ?",
 	)
 		.bind(email)
@@ -48,6 +46,10 @@ export async function handleSignin(
 			email_verified: number;
 			password_hash: string;
 		}>();
+	lookup.catch(() => {});
+	const bot = await rejectBot(env, request, body.turnstileToken);
+	if (bot) return bot;
+	const user = await lookup;
 
 	// メール／パスワードどちらが違ったかは漏らさない（design のエラー文言とも一致）。
 	if (!user) {

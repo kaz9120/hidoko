@@ -13,8 +13,8 @@ import {
 import { purgeExpired } from "./cleanup";
 import { AUTHORIZE_PATH, oauthServer, TOKEN_PATH } from "./oauth/server";
 import { handleGoogleCallback, handleGoogleStart } from "./oidc/google";
+import { pageAsset, pagePreload, pageRedirect } from "./pages";
 import { allowTokenClient } from "./rate-limit";
-import { isAllowedReturnTo } from "./return-to";
 import {
 	handleChangePassword,
 	handleDeleteAccount,
@@ -163,22 +163,29 @@ async function route(
 		if (res) return res;
 	}
 
-	// この画面は `next` へ自動で遷移する。許可していない行き先のまま表示すると、
-	// 任意のサイトへ飛ばす踏み台になる。
-	if (
-		path === "/oauth/return" &&
-		!isAllowedReturnTo(env, url.searchParams.get("next"))
-	) {
-		return Response.redirect(new URL("/signin", url).href, 302);
-	}
+	if (path.startsWith("/assets/")) return env.ASSETS.fetch(request);
+
+	// JavaScript が動く前にフォームを送られたら、画面を開き直す。
+	if (!isRead) return Response.redirect(url.href, 303);
+
+	const to = pageRedirect(request);
+	if (to) return Response.redirect(new URL(to, url).href, 302);
 
 	// HTML はリクエストごとに nonce を差し込むので、304 を返させない。
 	const headers = new Headers(request.headers);
-	if (!path.startsWith("/assets/")) {
-		headers.delete("if-none-match");
-		headers.delete("if-modified-since");
-	}
-	return env.ASSETS.fetch(new Request(request, { headers }));
+	headers.delete("if-none-match");
+	headers.delete("if-modified-since");
+	const page = await env.ASSETS.fetch(
+		new Request(new URL(pageAsset(request), url), {
+			method: request.method,
+			headers,
+		}),
+	);
+	const preload = pagePreload(request);
+	if (!preload) return page;
+	const res = new Response(page.body, page);
+	res.headers.append("Link", preload);
+	return res;
 }
 
 export default {

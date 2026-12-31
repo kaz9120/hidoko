@@ -35,8 +35,8 @@ function parseAllowedOrigins(raw: string): string[] {
 }
 
 /**
- * サインイン後の遷移先を決める。このサイト内のパスはそのまま、許可済みアプリの URL は
- * /oauth/return を挟んで返す。それ以外は捨ててトップへ送る。
+ * サインイン後の遷移先を決める。このサイト内のパスと、許可済みアプリの URL だけを通す。
+ * それ以外は捨ててトップへ送る。
  */
 export function resolveRedirect(env: Env, returnTo: unknown): string {
 	if (typeof returnTo !== "string" || !returnTo) return "/";
@@ -50,6 +50,5 @@ export function resolveRedirect(env: Env, returnTo: unknown): string {
 			return "/";
 		}
 	}
-	if (!isAllowedReturnTo(env, returnTo)) return "/";
-	return `/oauth/return?${new URLSearchParams({ next: returnTo })}`;
+	return isAllowedReturnTo(env, returnTo) ? returnTo : "/";
 }

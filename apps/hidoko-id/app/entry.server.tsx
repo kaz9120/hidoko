@@ -1,6 +1,7 @@
 import { renderToReadableStream } from "react-dom/server";
 import type { EntryContext } from "react-router";
 import { ServerRouter } from "react-router";
+import { setBuildLocale } from "~/lib/locale";
 
 export default async function handleRequest(
 	request: Request,
@@ -8,6 +9,10 @@ export default async function handleRequest(
 	responseHeaders: Headers,
 	routerContext: EntryContext,
 ) {
+	// 日本語の HTML は /ja の下に作る。
+	setBuildLocale(
+		new URL(request.url).pathname.startsWith("/ja/") ? "ja" : "en",
+	);
 	const body = await renderToReadableStream(
 		<ServerRouter context={routerContext} url={request.url} />,
 		{

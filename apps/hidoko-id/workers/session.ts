@@ -15,11 +15,16 @@ export interface SessionUser {
 	authenticatedAt: number;
 }
 
+/** セッションと、その持ち主 */
 interface SessionRow {
-	id: string;
-	user_id: string;
 	created_at: number;
 	expires_at: number;
+	last_seen_at: number | null;
+	user_id: string;
+	email: string;
+	email_verified: number;
+	display_name: string | null;
+	avatar_url: string | null;
 }
 
 /**
@@ -44,19 +49,19 @@ export async function createSession(
 	userId: string,
 	request: Request,
 ): Promise<{ cookie: string }> {
-	// サインインし直したら前のセッションは捨てる。
-	await destroySession(env, readSessionToken(request));
-
 	const token = randomToken();
 	const id = await sessionIdOf(token);
 	const t = now();
 	const expiresAt = t + SESSION_TTL_MS;
 	const meta = extractClientMeta(request);
-	await env.DB.prepare(
+	const insert = env.DB.prepare(
 		"INSERT INTO sessions (id, user_id, created_at, expires_at, user_agent, ip, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-	)
-		.bind(id, userId, t, expiresAt, meta.userAgent, meta.ip, t)
-		.run();
+	).bind(id, userId, t, expiresAt, meta.userAgent, meta.ip, t);
+	// サインインし直したら前のセッションは捨てる。DB との往復は 1 回にまとめる。
+	const old = readSessionToken(request);
+	await env.DB.batch(
+		old ? [deleteSession(env, await sessionIdOf(old)), insert] : [insert],
+	);
 	return {
 		cookie: serializeHostCookie(
 			request,
@@ -94,29 +99,19 @@ export async function loadSession(
 	if (!token) return null;
 	const id = await sessionIdOf(token);
 	const row = await env.DB.prepare(
-		"SELECT id, user_id, created_at, expires_at, last_seen_at FROM sessions WHERE id = ?",
+		`SELECT s.created_at, s.expires_at, s.last_seen_at, u.id AS user_id,
+			u.email, u.email_verified, u.display_name, u.avatar_url
+		FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
 	)
 		.bind(id)
-		.first<SessionRow & { last_seen_at: number | null }>();
+		.first<SessionRow>();
 	if (!row) return null;
 	const t = now();
 	if (row.expires_at < t) {
 		// 期限切れはここで掃除する
-		await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(id).run();
+		await deleteSession(env, id).run();
 		return null;
 	}
-	const user = await env.DB.prepare(
-		"SELECT id, email, email_verified, display_name, avatar_url FROM users WHERE id = ?",
-	)
-		.bind(row.user_id)
-		.first<{
-			id: string;
-			email: string;
-			email_verified: number;
-			display_name: string | null;
-			avatar_url: string | null;
-		}>();
-	if (!user) return null;
 	// 5 分以上経っていれば last_seen_at を更新（書き込み頻度の節約）。
 	if (!row.last_seen_at || t - row.last_seen_at > 5 * 60 * 1000) {
 		await env.DB.prepare("UPDATE sessions SET last_seen_at = ? WHERE id = ?")
@@ -124,11 +119,11 @@ export async function loadSession(
 			.run();
 	}
 	return {
-		id: user.id,
-		email: user.email,
-		emailVerified: user.email_verified === 1,
-		displayName: user.display_name,
-		avatarUrl: user.avatar_url || null,
+		id: row.user_id,
+		email: row.email,
+		emailVerified: row.email_verified === 1,
+		displayName: row.display_name,
+		avatarUrl: row.avatar_url || null,
 		authenticatedAt: row.created_at,
 	};
 }
@@ -147,6 +142,8 @@ export async function destroySession(
 	token: string | null,
 ): Promise<void> {
 	if (!token) return;
-	const id = await sessionIdOf(token);
-	await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(id).run();
+	await deleteSession(env, await sessionIdOf(token)).run();
 }
+
+const deleteSession = (env: Env, id: string) =>
+	env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(id);

@@ -99,14 +99,6 @@ export const ja: Translation<typeof en> = {
 		done: "パスワードを変更しました",
 	},
 
-	// ログインのあと、元のアプリに戻る途中の画面
-	returning: {
-		title: "移動しています…",
-		manual: "移動しないときはこちら",
-		blocked: "移動できませんでした",
-		blockedReason: "元のアプリから、もう一度ログインしてください。",
-	},
-
 	// アカウントの設定。nav は、左のメニューと各ページの見出しに出る
 	account: {
 		nav: {

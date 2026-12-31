@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "takibi-design-system";
 import type { Change } from "./changes";
-import { selectPlan } from "./coach";
 import { dayKey } from "./exam";
 import { useCopy, useLocalePath } from "./locale";
 import { QUESTION_INDEX } from "./question-index";
@@ -15,19 +14,8 @@ import {
 	type SessionStart,
 	selectQuestions,
 } from "./quiz";
-import { goalStore, progressStore, sessionStore } from "./store";
+import { progressStore, sessionStore } from "./store";
 import { commit } from "./sync";
-
-const select = (request: QuizRequest, now: number) =>
-	request.mode === "plan"
-		? selectPlan(
-				request.count,
-				QUESTION_INDEX,
-				progressStore.get(),
-				goalStore.get(),
-				now,
-			)
-		: selectQuestions(request, QUESTION_INDEX, progressStore.get(), now);
 
 const startOf = (now: number): SessionStart => {
 	const { days, records } = progressStore.get();
@@ -50,7 +38,10 @@ async function startQuiz(
 ): Promise<"started" | "empty" | "cancelled"> {
 	const now = Date.now();
 	const questions = await loadQuestions(
-		ids ?? select(request, now).map((q) => q.id),
+		ids ??
+			selectQuestions(request, QUESTION_INDEX, progressStore.get(), now).map(
+				(q) => q.id,
+			),
 	);
 	if (!isActive()) return "cancelled";
 	if (questions.length === 0) return "empty";

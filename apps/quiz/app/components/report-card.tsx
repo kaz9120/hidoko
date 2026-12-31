@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { EXAM_GENRE_IDS } from "~/lib/genres";
 import { useCopy } from "~/lib/locale";
 import { type Report, reportPath } from "~/lib/report";
-import { REPORT_HEIGHT, REPORT_WIDTH, reportImage } from "~/lib/share-image";
+import { HEIGHT, reportImage, WIDTH } from "~/lib/share-image";
 
 export interface ReportImage {
 	file: File;
@@ -61,10 +61,10 @@ export function ReportCard({
 	return (
 		<img
 			alt={alt}
-			className="mx-auto h-auto w-full max-w-sm rounded-lg border border-line-subtle bg-surface-raised text-fg text-sm shadow-card"
-			height={REPORT_HEIGHT}
+			className="h-auto w-full rounded-lg border border-line-subtle bg-surface-raised text-fg text-sm shadow-card"
+			height={HEIGHT}
 			src={image?.url}
-			width={REPORT_WIDTH}
+			width={WIDTH}
 		/>
 	);
 }
