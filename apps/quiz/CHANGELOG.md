@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.14.0...quiz-v1.15.0) (2026-12-31)
+
+
+### Features
+
+* **quiz:** 通知表カードをレーダーにして、リンクの画像と分析を作り込む ([#449](https://github.com/kaz9120/hidoko/issues/449)) ([2909522](https://github.com/kaz9120/hidoko/commit/2909522d79db1d4252b52d1be67d310b570eba09))
+
 ## [1.14.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.13.0...quiz-v1.14.0) (2026-12-31)
 
 
