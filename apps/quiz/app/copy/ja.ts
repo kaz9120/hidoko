@@ -16,10 +16,6 @@ export const ja: Translation<typeof en> = {
 		questionLanguage: "",
 	},
 
-	exam: {
-		name: "第9回知識検定",
-	},
-
 	// いろいろな画面で使う言葉
 	common: {
 		backHome: "ホームへ戻る",
@@ -27,6 +23,8 @@ export const ja: Translation<typeof en> = {
 		// 名前を並べるときの区切り
 		listSeparator: "、",
 		questions: "{count}問",
+		// 出題を始めるボタン
+		start: "{count}問解く",
 		notStarted: "未学習",
 	},
 
@@ -35,7 +33,6 @@ export const ja: Translation<typeof en> = {
 		// 画面下のタブの、読み上げ用の名前
 		nav: "メイン",
 		home: "ホーム",
-		goal: "目標",
 		practice: "練習",
 		review: "復習",
 		stats: "分析",
@@ -52,6 +49,7 @@ export const ja: Translation<typeof en> = {
 
 	// 出題の種類。ホームのカード、結果の見出し、分析の記録に出る
 	modes: {
+		// 前の版の記録にだけ残っている
 		plan: "今日の学習",
 		quick: "おまかせ",
 		train: "ジャンル別",
@@ -64,24 +62,12 @@ export const ja: Translation<typeof en> = {
 	home: {
 		// 途中の問題があるときだけ、いちばん上に出るボタン
 		resume: "{mode}の続きを解く（{done}/{total}）",
+		// いちばん大きなボタン
+		start: "おまかせ{count}問",
 		// カードの並びの、読み上げ用の名前
 		moreWays: "ほかの解き方",
 		minutes: "{minutes}分",
 		accuracy: "正答率 {rate}",
-	},
-
-	// ホームの大きなカード
-	plan: {
-		untilExam: "試験まで",
-		days: "{days}日",
-		examToday: "当日",
-		examOver: "終了",
-		forecast: "予想得点の目安",
-		today: "今日 {done}/{goal}問",
-		todayDone: "今日の目標を達成（{done}問）",
-		start: "{count}問解く",
-		more: "もう{count}問解く",
-		short: "{count}問だけ解く",
 	},
 
 	// ホームの、連続日数と 7 日間の印
@@ -96,40 +82,6 @@ export const ja: Translation<typeof en> = {
 		today: "今日",
 		done: "解いた",
 		notDone: "解いていない",
-	},
-
-	goal: {
-		page: "目標",
-		description: "目標の点と予想得点から、試験までの学習計画を立てます。",
-		forecast: "予想得点の目安",
-		untilExam: "{exam}まで",
-		points: "{points}点",
-		// 予想得点の下
-		gap: "目標まであと{points}点",
-		onTrack: "目標に届く見込み",
-		// 公式サイトへのリンク
-		entry: "申し込みは{date}まで",
-		target: "目標",
-		daily: "1日",
-		dailyCount: "{count}問",
-		subjects: "ジャンルごとの予想",
-		// 例: 30 / 45点
-		subjectScore: "{score} / {target}点",
-		// 前回の検定の成績を入れる欄
-		baseline: {
-			add: "前回の成績を入れる",
-			edit: "前回の成績を直す",
-			lead: "ジャンルごとの正解数（{count}問中）",
-			// 数を変える − と + のボタン（読み上げ用）
-			less: "減らす",
-			more: "増やす",
-			save: "保存する",
-			saved: "前回の成績を保存しました",
-			imported: "前回の成績を取り込みました",
-			importFailed: "成績を取り込めませんでした",
-			exists: "前回の成績がすでに入っています",
-			existsHint: "変えるときは「前回の成績を直す」を開いてください。",
-		},
 	},
 
 	train: {
@@ -161,14 +113,9 @@ export const ja: Translation<typeof en> = {
 
 	stats: {
 		page: "分析",
-		description: "自分の正答率と、知識検定の出題の傾向を見ます。",
-		// 下の 2 つを切り替えるボタンの、読み上げ用の名前
-		show: "表示する分析",
-		mine: "自分の成績",
-		exam: "出題の傾向",
-		accuracy: "正答率",
+		description: "通知表、続けた日数、ジャンルごとの正答率を見ます。",
+		forecast: "予想得点の目安",
 		studied: "学習した問題",
-		calendar: "解いた日",
 		focus: "先に取り組む分野",
 		bySubject: "ジャンルごとの正答率",
 		history: "最近の記録",
@@ -183,18 +130,6 @@ export const ja: Translation<typeof en> = {
 		clearLeadSignedIn:
 			"成績、目標、復習の予定、あとで見る問題が、アカウントとほかの端末からも消えます。元に戻せません。",
 		clearConfirm: "記録を消す",
-		// 「出題の傾向」の初めの説明
-		examLead: "{years}年の1,500問を、AIで分類しました（非公式）。",
-		styles: "問い方",
-	},
-
-	// 「出題の傾向」の「問い方」の項目
-	questionStyles: {
-		direct: "答えを直接問う",
-		choose: "「次のうち」から選ぶ",
-		meaning: "言葉の意味を問う",
-		image: "画像を見て答える",
-		negative: "間違いを選ぶ",
 	},
 
 	// 分析の「解いた日」
@@ -260,7 +195,6 @@ export const ja: Translation<typeof en> = {
 		passed: "合格の基準を満たしました",
 		failed: "合格の基準に届きませんでした",
 		short: "{points}点に届かなかったジャンル：{names}",
-		toGoal: "今日の目標まであと{count}問",
 		retry: "間違えた{count}問を解き直す",
 		next: "次の問題を解く",
 		bySubject: "ジャンルごとの正解",
@@ -275,7 +209,6 @@ export const ja: Translation<typeof en> = {
 		label: "今回の成果",
 		firstDay: "今日の分を解きました",
 		streak: "{days}日連続です",
-		goal: "今日の目標に届きました",
 		covered: "学習した問題が{count}問に届きました",
 		perfect: "全問正解です",
 		recovered: "前に間違えた{count}問に正解しました",
@@ -300,9 +233,7 @@ export const ja: Translation<typeof en> = {
 		seeYours: "自分の通知表を見る",
 		getYours: "自分の通知表を作る",
 		remaining: "あと{count}問で完成",
-		// ここから下は読み上げ用
-		subject: "教科",
-		grade: "評価（5段階）",
+		// 読み上げ用
 		accuracyAlt: "初見の正答率{rate}%",
 	},
 

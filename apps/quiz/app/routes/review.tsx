@@ -15,6 +15,7 @@ import { useCopy } from "~/lib/locale";
 import { dueAt } from "~/lib/progress";
 import { metaById, QUESTION_INDEX } from "~/lib/question-index";
 import { loadedQuestion } from "~/lib/questions";
+import { REVIEW_COUNT } from "~/lib/quiz";
 import { useStartQuiz } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { progressStore, useNow } from "~/lib/store";
@@ -22,7 +23,6 @@ import { useQuestions } from "~/lib/use-questions";
 
 export const meta = pageMeta((copy) => copy.review);
 
-const REVIEW_COUNT = 20;
 /** 一覧に一度に並べる数 */
 const PAGE = 50;
 

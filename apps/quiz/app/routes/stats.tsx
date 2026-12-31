@@ -1,5 +1,4 @@
 import { fill } from "app-kit/copy";
-import { useState } from "react";
 import { Link as RouterLink } from "react-router";
 import {
 	AlertDialog,
@@ -11,14 +10,13 @@ import {
 	AlertDialogTitle,
 	AlertDialogTrigger,
 	Button,
-	ToggleGroup,
-	ToggleGroupItem,
 } from "takibi-design-system";
-import { ReportLink } from "~/components/report-link";
+import { ReportSection } from "~/components/report-section";
 import { percent, ShareBar } from "~/components/share-bar";
 import { StudyCalendar } from "~/components/study-calendar";
-import { dayKey, formatTime } from "~/lib/exam";
-import { EXAM_GENRE_IDS, GENRE_IDS } from "~/lib/genres";
+import { forecast } from "~/lib/coach";
+import { dayKey, EXAM, formatTime } from "~/lib/exam";
+import { GENRE_IDS } from "~/lib/genres";
 import { useCopy, useLocale, useLocalePath } from "~/lib/locale";
 import {
 	accuracy,
@@ -36,40 +34,11 @@ import {
 	useNow,
 } from "~/lib/store";
 import { commit, syncStore } from "~/lib/sync";
-import {
-	examShare,
-	formTrends,
-	SHARE_AXIS_MAX,
-	TREND_YEARS,
-	topicTrends,
-} from "~/lib/trends";
+import { examShare } from "~/lib/trends";
 
 export const meta = pageMeta((copy) => copy.stats);
 
 export default function Stats() {
-	const { stats } = useCopy();
-	const [view, setView] = useState("mine");
-	return (
-		<div className="flex flex-col gap-6">
-			<h1 className="font-semibold text-2xl text-fg-strong">{stats.page}</h1>
-			<ToggleGroup
-				aria-label={stats.show}
-				onValueChange={(v) => {
-					if (v[0]) setView(v[0]);
-				}}
-				size="lg"
-				value={[view]}
-				variant="segmented"
-			>
-				<ToggleGroupItem value="mine">{stats.mine}</ToggleGroupItem>
-				<ToggleGroupItem value="exam">{stats.exam}</ToggleGroupItem>
-			</ToggleGroup>
-			{view === "mine" ? <MyStats /> : <ExamTrends />}
-		</div>
-	);
-}
-
-function MyStats() {
 	const { stats, genres, home, common } = useCopy();
 	const path = useLocalePath();
 	const progress = progressStore.use();
@@ -84,23 +53,27 @@ function MyStats() {
 
 	return (
 		<div className="flex flex-col gap-10">
+			<h1 className="sr-only">{stats.page}</h1>
+			{hydrated && <ReportSection />}
+
 			<dl className="grid grid-cols-2 gap-3">
-				<Tile label={stats.accuracy} value={percent(accuracy(total))} />
+				<Tile
+					label={stats.forecast}
+					note={total.covered > 0 ? `/${EXAM.questions}` : undefined}
+					value={
+						total.covered > 0
+							? `${Math.round(forecast(QUESTION_INDEX, progress, goal).total)}`
+							: "—"
+					}
+				/>
 				<Tile
 					label={stats.studied}
 					note={`/${total.total}`}
 					value={`${total.covered}`}
 				/>
 			</dl>
-			<ReportLink />
 
-			{hydrated && (
-				<StudyCalendar
-					daily={goal.daily}
-					days={progress.days}
-					today={dayKey(now)}
-				/>
-			)}
+			{hydrated && <StudyCalendar days={progress.days} today={dayKey(now)} />}
 
 			{priorities.length > 0 && (
 				<Section title={stats.focus}>
@@ -222,44 +195,6 @@ function ResetButton() {
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>
-	);
-}
-
-function ExamTrends() {
-	const { stats, genres, common, questionStyles } = useCopy();
-	const years = TREND_YEARS.join(common.listSeparator);
-	return (
-		<div className="flex flex-col gap-10">
-			<p className="text-fg-muted text-sm">{fill(stats.examLead, { years })}</p>
-
-			<Section title={stats.styles}>
-				{formTrends().map((f) => (
-					<ShareBar
-						key={f.id}
-						label={questionStyles[f.id]}
-						max={SHARE_AXIS_MAX}
-						value={f.share}
-						valueText={percent(f.share)}
-					/>
-				))}
-			</Section>
-
-			{EXAM_GENRE_IDS.map((genre) => (
-				<Section key={genre} title={genres[genre].name}>
-					{[...topicTrends(genre)]
-						.sort((a, b) => b.share - a.share)
-						.map((t) => (
-							<ShareBar
-								key={t.topic}
-								label={genres[genre][t.topic]}
-								max={SHARE_AXIS_MAX}
-								value={t.share}
-								valueText={percent(t.share)}
-							/>
-						))}
-				</Section>
-			))}
-		</div>
 	);
 }
 

@@ -5,7 +5,6 @@ import {
 	HouseIcon,
 	LanguagesIcon,
 	RotateCcwIcon,
-	TargetIcon,
 } from "lucide-react";
 import { Link, Outlet, useLocation } from "react-router";
 import { buttonVariants } from "takibi-design-system";
@@ -16,7 +15,6 @@ import packageJson from "../../package.json";
 
 const TABS = [
 	{ to: "/", label: "home", icon: HouseIcon },
-	{ to: "/goal", label: "goal", icon: TargetIcon },
 	{ to: "/train", label: "practice", icon: DumbbellIcon },
 	{ to: "/review", label: "review", icon: RotateCcwIcon },
 	{ to: "/stats", label: "stats", icon: ChartColumnIcon },

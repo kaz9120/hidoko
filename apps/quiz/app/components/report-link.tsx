@@ -12,7 +12,7 @@ import { QUESTION_INDEX } from "~/lib/question-index";
 import { buildReport, remainingCount, subjectsOf } from "~/lib/report";
 import { progressStore } from "~/lib/store";
 
-/** 教養の通知表への入口。できあがるまでは、あと何問かを出す */
+/** 分析の画面にある、教養の通知表への入口。できあがるまでは、あと何問かを出す */
 export function ReportLink() {
 	const copy = useCopy();
 	const path = useLocalePath();
@@ -23,7 +23,7 @@ export function ReportLink() {
 	return (
 		<InteractiveCard
 			className="flex-row items-center gap-4 p-4"
-			onClick={() => navigate(path("/report"))}
+			onClick={() => navigate(path("/stats"))}
 		>
 			<ScrollTextIcon
 				aria-hidden="true"

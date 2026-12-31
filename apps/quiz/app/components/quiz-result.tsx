@@ -1,7 +1,7 @@
 import { fill } from "app-kit/copy";
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Button, Progress } from "takibi-design-system";
+import { Button } from "takibi-design-system";
 import { GenreBreakdown } from "~/components/genre-breakdown";
 import { HighlightList } from "~/components/highlight-list";
 import { QuestionList } from "~/components/question-list";
@@ -9,13 +9,13 @@ import { ReportLink } from "~/components/report-link";
 import { SendChallenge } from "~/components/send-challenge";
 import { compareScore } from "~/lib/challenge";
 import { examVerdict } from "~/lib/coach";
-import { dayKey, EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
+import { EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
 import { highlightsOf } from "~/lib/highlights";
 import { useCopy, useLocalePath } from "~/lib/locale";
 import { loadedQuestion } from "~/lib/questions";
 import type { QuizSession } from "~/lib/quiz";
 import { useStartQuiz } from "~/lib/quiz-actions";
-import { goalStore, progressStore } from "~/lib/store";
+import { progressStore } from "~/lib/store";
 
 export function QuizResult({ session }: { session: QuizSession }) {
 	const copy = useCopy();
@@ -40,7 +40,6 @@ export function QuizResult({ session }: { session: QuizSession }) {
 	const missed = results.filter((r) => !r.correct);
 	const verdict = session.mode === "mock" ? examVerdict(results) : undefined;
 	const progress = progressStore.use();
-	const goal = goalStore.use();
 	const finishedAt = session.finishedAt ?? session.startedAt;
 	const highlights = highlightsOf({
 		copy,
@@ -51,9 +50,7 @@ export function QuizResult({ session }: { session: QuizSession }) {
 			correct: r.correct,
 		})),
 		progress,
-		goal,
 	});
-	const today = progress.days?.[dayKey(finishedAt)]?.seen ?? 0;
 	const minutes = Math.round((finishedAt - session.startedAt) / 60_000);
 
 	const { rival } = session.request;
@@ -106,15 +103,7 @@ export function QuizResult({ session }: { session: QuizSession }) {
 				)}
 			</div>
 
-			<div className="flex flex-col gap-4 empty:hidden">
-				<HighlightList items={highlights} />
-				{today > 0 && today < goal.daily && (
-					<Progress
-						label={fill(text.toGoal, { count: goal.daily - today })}
-						value={(today / goal.daily) * 100}
-					/>
-				)}
-			</div>
+			<HighlightList items={highlights} />
 
 			<div className="flex flex-col gap-2.5 sm:flex-row">
 				{missed.length > 0 && (

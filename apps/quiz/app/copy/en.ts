@@ -10,22 +10,18 @@ export const en = {
 		questionLanguage: "Questions are in Japanese.",
 	},
 
-	exam: {
-		name: "9th Chishiki Kentei",
-	},
-
 	common: {
 		backHome: "Back to home",
 		cancel: "Cancel",
 		listSeparator: ", ",
 		questions: "{count} questions",
+		start: "Answer {count} questions",
 		notStarted: "Not started",
 	},
 
 	shell: {
 		nav: "Main",
 		home: "Home",
-		goal: "Goal",
 		practice: "Practice",
 		review: "Review",
 		stats: "Stats",
@@ -49,22 +45,10 @@ export const en = {
 
 	home: {
 		resume: "Continue {mode} ({done}/{total})",
+		start: "Answer {count} mixed questions",
 		moreWays: "More ways to practice",
 		minutes: "{minutes} min",
 		accuracy: "{rate} correct",
-	},
-
-	plan: {
-		untilExam: "Days to exam",
-		days: "{days}",
-		examToday: "Today",
-		examOver: "Over",
-		forecast: "Estimated score",
-		today: "Today {done}/{goal}",
-		todayDone: "Today’s goal met ({done})",
-		start: "Study {count} questions",
-		more: "Study {count} more",
-		short: "Just {count} questions",
 	},
 
 	streak: {
@@ -75,35 +59,6 @@ export const en = {
 		today: "Today",
 		done: "Studied",
 		notDone: "Not studied",
-	},
-
-	goal: {
-		page: "Goal",
-		description: "Plan your study from your target and estimated score.",
-		forecast: "Estimated score",
-		untilExam: "Days to the {exam}",
-		points: "{points}",
-		gap: "{points} to go",
-		onTrack: "On track",
-		entry: "Enter by {date}",
-		target: "Target",
-		daily: "Per day",
-		dailyCount: "{count}",
-		subjects: "Forecast by subject",
-		subjectScore: "{score} / {target}",
-		baseline: {
-			add: "Add your last result",
-			edit: "Edit your last result",
-			lead: "Correct answers per subject, out of {count}.",
-			less: "Decrease",
-			more: "Increase",
-			save: "Save",
-			saved: "Saved your last result",
-			imported: "Imported your last result",
-			importFailed: "Couldn’t import the result",
-			exists: "You’ve already added a result",
-			existsHint: "To change it, open “Edit your last result”.",
-		},
 	},
 
 	train: {
@@ -135,13 +90,9 @@ export const en = {
 
 	stats: {
 		page: "Stats",
-		description: "See your accuracy and what the exam tends to ask.",
-		show: "Show",
-		mine: "Your results",
-		exam: "Exam trends",
-		accuracy: "Accuracy",
+		description: "See your report card, streak, and accuracy by subject.",
+		forecast: "Estimated score",
 		studied: "Studied",
-		calendar: "Study days",
 		focus: "Focus areas",
 		bySubject: "Accuracy by subject",
 		history: "Recent sessions",
@@ -155,16 +106,6 @@ export const en = {
 		clearLeadSignedIn:
 			"This deletes your results, goal, review schedule, and saved questions from your account and all your devices. You can’t undo it.",
 		clearConfirm: "Clear data",
-		examLead: "All 1,500 questions from {years}, sorted by AI (unofficial).",
-		styles: "Question styles",
-	},
-
-	questionStyles: {
-		direct: "Asks for the answer directly",
-		choose: "Pick from the following",
-		meaning: "Asks what a word means",
-		image: "Asks about an image",
-		negative: "Pick the one that’s wrong",
 	},
 
 	calendar: {
@@ -218,7 +159,6 @@ export const en = {
 		passed: "You passed",
 		failed: "You didn’t pass",
 		short: "Under {points} points: {names}",
-		toGoal: "{count} to today’s goal",
 		retry: "Retry missed questions ({count})",
 		next: "Next questions",
 		bySubject: "By subject",
@@ -231,7 +171,6 @@ export const en = {
 		label: "Milestones",
 		firstDay: "Done for today",
 		streak: "{days}-day streak",
-		goal: "You met today’s goal",
 		covered: "You’ve studied {count} questions",
 		perfect: "All correct",
 		recovered: "Missed before, correct now: {count}",
@@ -254,8 +193,6 @@ export const en = {
 		seeYours: "See your report card",
 		getYours: "Get your own",
 		remaining: "{count} questions to go",
-		subject: "Subject",
-		grade: "Grade (1–5)",
 		accuracyAlt: "First-try accuracy {rate}%",
 	},
 

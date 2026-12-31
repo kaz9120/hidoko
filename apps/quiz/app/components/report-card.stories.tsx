@@ -14,7 +14,7 @@ const Card = ({ report }: { report: Report }) => (
 const meta = {
 	title: "quiz/ReportCard",
 	component: Card,
-	parameters: { frame: "w-96" },
+	parameters: { frame: "w-160" },
 	args: {
 		report: {
 			type: "science",
