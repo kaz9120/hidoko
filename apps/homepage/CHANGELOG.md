@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.3](https://github.com/kaz9120/hidoko/compare/homepage-v0.6.2...homepage-v0.6.3) (2026-12-31)
+
+
+### Performance Improvements
+
+* 最初の画面を HTML だけで出し、部品のファイルを約 25 個から 6 個に減らす ([#466](https://github.com/kaz9120/hidoko/issues/466)) ([74a18b0](https://github.com/kaz9120/hidoko/commit/74a18b0f698c291a763a0dfb485ba77f7c2f1daf))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * app-kit bumped to 1.3.4
+
 ## [0.6.2](https://github.com/kaz9120/hidoko/compare/homepage-v0.6.1...homepage-v0.6.2) (2026-12-31)
 
 
