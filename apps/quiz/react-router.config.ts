@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Config } from "@react-router/dev/config";
+import { inlineCss } from "app-kit/build";
 
 /** リンクの中身に合わせて Worker が HTML を書き換えるので、端末に置かない */
 const REWRITTEN = /^\/(en\/)?(report|challenge)\/$/;
@@ -39,6 +40,9 @@ export default {
 	ssr: false,
 	// クローラーは JS を実行しないので、meta タグを静的 HTML に焼き込む
 	prerender: ({ getStaticPaths }) => getStaticPaths(),
-	buildEnd: ({ reactRouterConfig }) =>
-		writeServiceWorker(join(reactRouterConfig.buildDirectory, "client")),
+	buildEnd: async ({ reactRouterConfig }) => {
+		const dir = join(reactRouterConfig.buildDirectory, "client");
+		await inlineCss(dir);
+		await writeServiceWorker(dir);
+	},
 } satisfies Config;

@@ -1,4 +1,6 @@
+import { join } from "node:path";
 import type { Config } from "@react-router/dev/config";
+import { inlineCss } from "app-kit/build";
 
 export default {
 	ssr: false,
@@ -7,4 +9,6 @@ export default {
 		path || "/",
 		`/en${path}`,
 	]),
+	buildEnd: ({ reactRouterConfig }) =>
+		inlineCss(join(reactRouterConfig.buildDirectory, "client")),
 } satisfies Config;

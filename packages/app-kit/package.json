@@ -6,6 +6,7 @@
 	"sideEffects": false,
 	"exports": {
 		".": "./src/index.ts",
+		"./build": "./src/build.ts",
 		"./copy": "./src/copy.tsx",
 		"./fonts-href": "./src/fonts-href.ts",
 		"./locale": "./src/locale.ts"

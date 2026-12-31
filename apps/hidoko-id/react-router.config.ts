@@ -1,4 +1,6 @@
+import { join } from "node:path";
 import type { Config } from "@react-router/dev/config";
+import { inlineCss } from "app-kit/build";
 
 export default {
 	// SPA モード。サーバー側ロジック（D1 / KV / セッション）は workers/app.ts が担う。
@@ -15,4 +17,6 @@ export default {
 		"/account/sessions",
 		"/account/danger",
 	].flatMap((path) => [path, `/ja${path}`]),
+	buildEnd: ({ reactRouterConfig }) =>
+		inlineCss(join(reactRouterConfig.buildDirectory, "client")),
 } satisfies Config;
