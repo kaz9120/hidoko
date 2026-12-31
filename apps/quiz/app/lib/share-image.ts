@@ -150,7 +150,7 @@ export function drawNumeral(
 	});
 }
 
-/** 教養の通知表。左に二つ名と数字、右に 10 教科の評価のグラフを描く */
+/** 通知表。左に二つ名と数字、右に 10 教科の評価のグラフを描く */
 export function drawReport(ctx: Context, copy: Copy, report: Report) {
 	drawReportBase(ctx, copy, report.type);
 	for (const { id, index, value } of statRows(report)) {
