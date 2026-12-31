@@ -389,10 +389,7 @@ describe("サインイン後の戻り先", () => {
 
 	test.each([
 		["/account/credentials", "/account/credentials"],
-		[
-			`${APP_ORIGIN}/x`,
-			`/oauth/return?next=${encodeURIComponent(`${APP_ORIGIN}/x`)}`,
-		],
+		[`${APP_ORIGIN}/x`, `${APP_ORIGIN}/x`],
 		["https://evil.example/", "/"],
 		[`${APP_ORIGIN}.evil.example/`, "/"],
 		["//evil.example/", "/"],
@@ -404,12 +401,57 @@ describe("サインイン後の戻り先", () => {
 			expected,
 		);
 	});
+});
 
-	test("中継画面を、任意のサイトへの踏み台にできない", async () => {
-		const evil = await owner.get("/oauth/return?next=https://evil.example/");
-		expect(evil.headers.get("location")).toBe(`${ORIGIN}/signin`);
-		const ok = await owner.get(`/oauth/return?next=${APP_ORIGIN}/`);
-		expect(ok.status).toBe(200);
+describe("画面の出し方", () => {
+	const locationOf = async (browser: Browser, path: string) =>
+		(await browser.get(path)).headers.get("location");
+
+	test("別の画面へ移るだけの URL は、画面を読み込ませずに送る", async () => {
+		expect(await locationOf(owner, "/")).toBe(`${ORIGIN}/signin`);
+		expect(await locationOf(owner, "/account/apps?a=1")).toBe(
+			`${ORIGIN}/signin?return_to=%2Faccount%2Fapps%3Fa%3D1`,
+		);
+		await createOwner();
+		expect(await locationOf(owner, "/")).toBe(`${ORIGIN}/account`);
+		const res = await owner.get("/account/apps");
+		expect(res.status).toBe(200);
+		expect(res.headers.get("link")).toContain("</api/me>; rel=preload");
+	});
+
+	test.each([
+		["/signin", "ja-JP,ja;q=0.9,en;q=0.8", "/ja/signin/"],
+		["/signin", "en-US,en;q=0.9,ja;q=0.8", "/signin/"],
+		["/signin", "fr-FR,ja;q=0.5", "/ja/signin/"],
+		["/signin", "", "/signin/"],
+		["/signin?return_to=%2Faccount", "ja", "/ja/signin/"],
+		// 知らせやエラーが出るときは、中身のない HTML から組み立てる
+		["/signin?reauth=1", "ja", "/"],
+		["/terms?x=1", "ja", "/ja/terms/"],
+		["/signup", "ja", "/"],
+		["/constructor", "ja", "/"],
+	])("%s（%s）には %s の HTML を返す", async (path, language, expected) => {
+		const asked: string[] = [];
+		app.env.ASSETS = {
+			fetch: async (request: Request) => {
+				asked.push(new URL(request.url).pathname);
+				return new Response("", { headers: { "Content-Type": "text/html" } });
+			},
+		} as unknown as typeof app.env.ASSETS;
+		await owner.request(path, { headers: { "accept-language": language } });
+		expect(asked).toEqual([expected]);
+	});
+
+	test("JavaScript が動く前に送ったフォームは、画面を開き直すだけにする", async () => {
+		const res = await owner.request("/signin?return_to=%2Faccount", {
+			method: "POST",
+			headers: { "sec-fetch-site": "same-origin" },
+			body: "email=a&password=b",
+		});
+		expect(res.status).toBe(303);
+		expect(res.headers.get("location")).toBe(
+			`${ORIGIN}/signin?return_to=%2Faccount`,
+		);
 	});
 });
 

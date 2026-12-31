@@ -4,7 +4,7 @@ import {
 } from "@simplewebauthn/browser";
 import { KeyRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { AuthButton } from "~/components/auth-button";
 import { AuthField, AuthInput } from "~/components/auth-input";
 import { AuthPage, PageTitle } from "~/components/auth-page";
@@ -16,6 +16,7 @@ import { errorText } from "~/copy";
 import { ApiError, errorMessage, signin } from "~/lib/auth-api";
 import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
+import { usePageParams } from "~/lib/page-params";
 import {
 	isPasskeyCanceled,
 	PasskeySignin,
@@ -28,15 +29,13 @@ export const meta = () => pageMeta((copy) => copy.common.login);
 
 export default function SigninRoute() {
 	const copy = useCopy();
-	const [params] = useSearchParams();
+	const params = usePageParams();
 	const initialEmail = params.get("email") ?? "";
 	const justVerified = params.get("verified") === "1";
 	const returnTo = params.get("return_to") ?? "";
 	const isReauth = params.get("reauth") === "1";
 	const oauthError = params.get("oauth_error");
 
-	const [email, setEmail] = useState(initialEmail);
-	const [password, setPassword] = useState("");
 	const [submitting, setSubmitting] = useState(false);
 	const turnstileRef = useRef<HTMLDivElement>(null);
 	const [error, setError] = useState<string | null>(
@@ -93,12 +92,14 @@ export default function SigninRoute() {
 
 	async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		// state に写さず、送るときに読む。JavaScript が動く前に入力した分も落とさない。
+		const form = new FormData(event.currentTarget);
 		setError(null);
 		setSubmitting(true);
 		try {
 			const res = await signin({
-				email,
-				password,
+				email: String(form.get("email")),
+				password: String(form.get("password")),
 				turnstileToken: await turnstileToken(turnstileRef.current),
 				...(returnTo ? { returnTo } : {}),
 			});
@@ -120,8 +121,9 @@ export default function SigninRoute() {
 			: null;
 
 	return (
-		<AuthPage backdrop={<Embers density={36} />}>
-			<form onSubmit={onSubmit} className="flex flex-col gap-4">
+		<AuthPage backdrop={<Embers />}>
+			{/* JavaScript が動く前に送っても、パスワードを URL に載せない */}
+			<form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
 				<PageTitle>{copy.common.login}</PageTitle>
 
 				{notice ? (
@@ -138,8 +140,7 @@ export default function SigninRoute() {
 						autoComplete="username webauthn"
 						required
 						placeholder="name@example.com"
-						value={email}
-						onChange={(e) => setEmail(e.target.value)}
+						defaultValue={initialEmail}
 					/>
 				</AuthField>
 
@@ -155,8 +156,6 @@ export default function SigninRoute() {
 						autoComplete="current-password"
 						required
 						hasError={Boolean(error)}
-						value={password}
-						onChange={(e) => setPassword(e.target.value)}
 					/>
 				</AuthField>
 

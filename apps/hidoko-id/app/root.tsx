@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import {
 	isRouteErrorResponse,
 	Links,
@@ -9,7 +10,12 @@ import {
 } from "react-router";
 import { Toaster, TooltipProvider } from "takibi-design-system";
 import faviconUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
-import { useCopy, useLocale } from "~/lib/locale";
+import {
+	localeWaitScript,
+	revealLocale,
+	useCopy,
+	useLocale,
+} from "~/lib/locale";
 import type { Route } from "./+types/root";
 import "./globals.css";
 
@@ -30,10 +36,12 @@ export const links: Route.LinksFunction = () => [
 export function Layout({ children }: { children: React.ReactNode }) {
 	return (
 		// 夜（Takibi の既定）だけで見せるので、data-theme は付けない
-		<html lang={useLocale()}>
+		<html lang={useLocale()} suppressHydrationWarning>
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
+				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: 描く前に動かす、固定の短いスクリプト */}
+				<script dangerouslySetInnerHTML={{ __html: localeWaitScript }} />
 				<Meta />
 				<Links />
 			</head>
@@ -41,14 +49,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
 				{children}
 				<ScrollRestoration />
 				<Scripts />
-				{/* 初めて開く人が見るログイン画面の部品を、最初の HTML から並行して読ませる */}
-				<PrefetchPageLinks page="/signin" />
 			</body>
 		</html>
 	);
 }
 
+/**
+ * 中身のない HTML で開いた画面が、JavaScript を待つ間に出すもの。よく開くアカウントの画面の
+ * 部品を、並行して読ませておく。
+ */
+export function HydrateFallback() {
+	return <PrefetchPageLinks page="/account" />;
+}
+
 export default function App() {
+	useLayoutEffect(revealLocale, []);
 	return (
 		<TooltipProvider>
 			<Outlet />

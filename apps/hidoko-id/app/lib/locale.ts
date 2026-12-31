@@ -6,6 +6,23 @@ const STORAGE_KEY = "hidoko-id:locale";
 
 const listeners = new Set<() => void>();
 let current: Locale | undefined;
+let buildLocale: Locale = "en";
+
+/** ビルドで HTML を作るときの言語。 */
+export function setBuildLocale(locale: Locale): void {
+	buildLocale = locale;
+}
+
+/**
+ * 描く前に動かす。選んだ言語と違う HTML が届いたら、合わせ終わるまで隠しておく
+ * （globals.css の data-locale-wait）。
+ */
+export const localeWaitScript = `try{var l=localStorage.getItem("${STORAGE_KEY}"),d=document.documentElement;if(l&&l!==d.lang)d.dataset.localeWait=""}catch(e){}`;
+
+/** 言語を合わせ終えたので、隠していた画面を見せる。 */
+export function revealLocale(): void {
+	delete document.documentElement.dataset.localeWait;
+}
 
 function detect(): Locale {
 	try {
@@ -23,8 +40,7 @@ function detect(): Locale {
 
 /** 表示中の言語。本人が選んだもの、なければブラウザの設定に合わせる。 */
 export function getLocale(): Locale {
-	// ビルドで作る枠は英語にしておき、ブラウザで開いてから合わせる。
-	if (typeof window === "undefined") return "en";
+	if (typeof window === "undefined") return buildLocale;
 	current ??= detect();
 	return current;
 }
@@ -46,7 +62,13 @@ export function useLocale(): Locale {
 			return () => listeners.delete(notify);
 		},
 		getLocale,
-		() => "en",
+		// HTML を引き継ぐ間は、その HTML を作った言語に合わせる。
+		() =>
+			typeof document === "undefined"
+				? buildLocale
+				: document.documentElement.lang === "ja"
+					? "ja"
+					: "en",
 	);
 }
 

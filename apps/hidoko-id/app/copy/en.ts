@@ -88,13 +88,6 @@ export const en = {
 		done: "Password changed",
 	},
 
-	returning: {
-		title: "Redirecting…",
-		manual: "Not redirected? Continue here",
-		blocked: "Couldn’t redirect you",
-		blockedReason: "Go back to the app and log in again.",
-	},
-
 	account: {
 		nav: {
 			label: "Account settings",

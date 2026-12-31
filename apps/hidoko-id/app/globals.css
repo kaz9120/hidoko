@@ -10,26 +10,7 @@
 	}
 }
 
-/* リダイレクト loader 用のローカル motion。
- * Takibi の `motion-ember-pulse` は読み込み中の面に流れる帯を出す別パターン。
- * ここは Flame アイコンや小さな点の opacity 脈動なので、独自で持つ。 */
-@keyframes hidoko-id-icon-pulse {
-	0%,
-	100% {
-		opacity: 0.55;
-	}
-	50% {
-		opacity: 1;
-	}
-}
-@keyframes hidoko-id-spin {
-	to {
-		transform: rotate(360deg);
-	}
-}
-.hidoko-id-spin {
-	animation: hidoko-id-spin 1.2s linear infinite;
-}
-.hidoko-id-pulse {
-	animation: hidoko-id-icon-pulse 2.4s var(--ease-standard) infinite;
+/* 選んだ言語と違う HTML が届いたとき、合わせ終わるまで見せない（lib/locale.ts） */
+html[data-locale-wait] body {
+	visibility: hidden;
 }
