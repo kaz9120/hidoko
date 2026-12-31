@@ -20,7 +20,9 @@
 		"run_worker_first": true
 	},
 	"observability": {
-		"enabled": true
+		"enabled": true,
+		// Google から戻るときの認可コードなど、URL に載る値をログに残さない
+		"redact_query_string": true
 	},
 	"d1_databases": [
 		{

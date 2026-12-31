@@ -2,6 +2,11 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "hidoko-storybook",
 	"compatibility_date": "2026-05-21",
+	// 独自ドメインがなく、workers.dev が本番の URL になる
+	"workers_dev": true,
+	"preview_urls": true,
+	// 空でも、この項目がないと wrangler preview が失敗する
+	"previews": {},
 	"assets": {
 		"directory": "./storybook-static",
 		"not_found_handling": "single-page-application"
