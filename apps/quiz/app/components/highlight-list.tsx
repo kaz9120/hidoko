@@ -1,45 +1,31 @@
-import {
-	FlameIcon,
-	LibraryIcon,
-	type LucideIcon,
-	RotateCcwIcon,
-	TrophyIcon,
-} from "lucide-react";
 import type { Highlight } from "~/lib/highlights";
 import { useCopy } from "~/lib/locale";
 import { Sparks } from "./sparks";
-
-const ICONS: Record<Highlight["kind"], LucideIcon> = {
-	streak: FlameIcon,
-	covered: LibraryIcon,
-	perfect: TrophyIcon,
-	recovered: RotateCcwIcon,
-};
 
 /** 解き終えたときに、続けた成果を知らせる。節目だけ、一度光って火の粉が散る */
 export function HighlightList({ items }: { items: Highlight[] }) {
 	const { highlights } = useCopy();
 	if (items.length === 0) return null;
 	return (
-		<ul aria-label={highlights.label} className="flex flex-col gap-2.5">
-			{items.map((item) => {
-				const Icon = ICONS[item.kind];
-				return (
-					<li
-						className={`relative flex items-center gap-3 rounded-lg border bg-surface-raised px-4 py-3 ${item.special ? "motion-flare border-chart-1" : "border-line-subtle"}`}
-						key={item.kind}
-					>
-						{item.special && <Sparks />}
-						<Icon
-							aria-hidden="true"
-							className={`size-6 shrink-0 ${item.special ? "text-chart-1" : "text-fg-muted"}`}
-						/>
-						<p className="font-semibold text-base text-fg-strong">
-							{item.title}
-						</p>
-					</li>
-				);
-			})}
+		<ul
+			aria-label={highlights.label}
+			className="flex flex-col items-center gap-1.5"
+		>
+			{items.map((item) => (
+				<li
+					className={`relative font-semibold text-base ${
+						item.special
+							? "motion-flare rounded-md border border-chart-1 bg-surface-raised px-4 py-1.5 text-fg-strong"
+							: item.kind === "streak"
+								? "text-brand"
+								: "text-fg-muted"
+					}`}
+					key={item.kind}
+				>
+					{item.special && <Sparks />}
+					{item.title}
+				</li>
+			))}
 		</ul>
 	);
 }

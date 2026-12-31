@@ -1,3 +1,4 @@
+import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
 import { Button, Link, Skeleton } from "takibi-design-system";
 import { useCopy, useLocale } from "~/lib/locale";
@@ -11,7 +12,7 @@ function shortTitles(titles: string[]) {
 	);
 }
 
-/** 出典の記事と周辺の記事を切り替えながら、Wikipedia の要約を読む面 */
+/** 出典の記事と周辺の記事の名前。押すと、その場で Wikipedia の要約を開く */
 export function WikiPanel({
 	article,
 	related,
@@ -20,31 +21,31 @@ export function WikiPanel({
 	related: string[];
 }) {
 	const { wiki } = useCopy();
-	const [current, setCurrent] = useState(article);
+	const [current, setCurrent] = useState<string>();
 	const titles = [article, ...related.filter((t) => t !== article)];
 	const labels = shortTitles(titles);
 
 	return (
-		<section
-			aria-label={wiki.title}
-			className="flex flex-col gap-3 rounded-lg border border-line-subtle bg-surface-sunken p-4"
-		>
-			<h3 className="font-semibold text-fg-strong text-sm">{wiki.title}</h3>
-			<div className="flex flex-wrap gap-2" lang="ja">
+		<section aria-label={wiki.title} className="flex flex-col gap-3">
+			<div className="flex flex-wrap gap-x-5" lang="ja">
 				{titles.map((title, i) => (
 					<button
-						aria-pressed={title === current}
-						className="min-h-9 rounded-full border border-line px-3 text-fg-muted text-sm hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand"
+						aria-expanded={title === current}
+						className="flex min-h-11 items-center gap-1 text-base text-fg-strong underline decoration-line-strong underline-offset-8 hover:decoration-brand focus-visible:outline-2 focus-visible:outline-focus aria-expanded:text-brand aria-expanded:decoration-brand"
 						key={title}
-						onClick={() => setCurrent(title)}
+						onClick={() => setCurrent(title === current ? undefined : title)}
 						onPointerEnter={() => preloadSummary(title)}
 						type="button"
 					>
 						{labels[i]}
+						<ChevronDownIcon
+							aria-hidden="true"
+							className={`size-4 text-fg-muted ${title === current ? "rotate-180" : ""}`}
+						/>
 					</button>
 				))}
 			</div>
-			<WikiArticle key={current} title={current} />
+			{current && <WikiArticle key={current} title={current} />}
 		</section>
 	);
 }

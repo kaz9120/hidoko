@@ -1,22 +1,27 @@
 import { fill } from "app-kit/copy";
-import { RotateCcwIcon, TargetIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowRightIcon } from "lucide-react";
+import type { ComponentProps } from "react";
 import { useNavigate } from "react-router";
 import {
 	Button,
-	InteractiveCard,
-	InteractiveCardDescription,
-	InteractiveCardTitle,
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuShortcut,
+	MenuTrigger,
 } from "takibi-design-system";
-import { StreakWeek } from "~/components/streak-week";
+import { Campfire } from "~/components/campfire";
+import { KnowledgeSky } from "~/components/knowledge-sky";
+import { campfireLevel } from "~/lib/campfire";
 import { dayKey, EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
-import { useCopy, useLocalePath } from "~/lib/locale";
+import { useCopy, useLocale, useLocalePath } from "~/lib/locale";
 import { isDue } from "~/lib/progress";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { REVIEW_COUNT } from "~/lib/quiz";
 import { useStartQuiz } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { progressStore, sessionStore, useHydrated, useNow } from "~/lib/store";
+import { activeDays, currentStreak } from "~/lib/streak";
 
 export const meta = pageMeta();
 
@@ -26,7 +31,8 @@ const MOCK_COUNTS = [50, 100, EXAM.questions];
 
 export default function Home() {
 	const copy = useCopy();
-	const { home, modes, common } = copy;
+	const { home, modes, common, streak: text } = copy;
+	const locale = useLocale();
 	const navigate = useNavigate();
 	const path = useLocalePath();
 	const { start, pending } = useStartQuiz();
@@ -34,19 +40,60 @@ export default function Home() {
 	const progress = progressStore.use();
 	const now = useNow();
 	// 作った日の日付が HTML に残っているので、画面の準備ができるまで今日を決めない
-	const hydrated = useHydrated();
+	const today = useHydrated() ? dayKey(now) : undefined;
+	const streak = today ? currentStreak(progress.days, today) : 0;
+	const total = activeDays(progress.days).length;
+	const covered = QUESTION_INDEX.filter((q) => progress.records[q.id]).length;
 	const due = QUESTION_INDEX.filter((q) =>
 		isDue(progress.records[q.id], now),
 	).length;
 	const questions = (count: number) => fill(common.questions, { count });
+	const number = (value: number) => value.toLocaleString(locale);
 	const resumable = session && !session.finishedAt ? session : undefined;
 
 	return (
-		<div className="flex flex-col gap-8">
-			<div className="flex flex-col gap-4">
-				<h1 className="sr-only">{copy.site.name}</h1>
+		<div className="flex min-h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] flex-col">
+			<h1 className="sr-only">{copy.site.name}</h1>
+			{/* 空は、上の見出しの後ろと、画面の左右の端まで広げる */}
+			<div className="relative min-h-64 flex-1">
+				<div className="absolute -top-16 bottom-0 left-1/2 -z-10 w-screen -translate-x-1/2">
+					<KnowledgeSky
+						className="inset-0 size-full"
+						records={progress.records}
+					/>
+				</div>
+				{today && (
+					<Campfire
+						className="-inset-x-4 -top-16 -z-10 h-[calc(100%+4rem)] w-[calc(100%+2rem)]"
+						grounded
+						level={campfireLevel(progress.days, today)}
+					/>
+				)}
+			</div>
+
+			<div className="flex flex-col gap-4 text-center">
+				<div className="min-h-19">
+					<p className="font-semibold text-3xl text-fg-strong">
+						{!today
+							? "\u00a0"
+							: streak > 0
+								? fill(text.days, { days: streak })
+								: total > 0
+									? fill(text.total, { days: total })
+									: text.first}
+					</p>
+					{covered > 0 && (
+						<p className="text-base text-fg-muted">
+							{fill(home.covered, {
+								covered: number(covered),
+								total: number(QUESTION_INDEX.length),
+							})}
+						</p>
+					)}
+				</div>
 				{resumable && (
 					<Button
+						className="h-13"
 						onClick={() => navigate(path("/quiz"))}
 						size="lg"
 						variant="secondary"
@@ -58,80 +105,75 @@ export default function Home() {
 						})}
 					</Button>
 				)}
-				<div className="flex flex-col gap-5 rounded-lg border border-line-subtle bg-surface-raised p-5 shadow-card">
-					<StreakWeek
-						days={progress.days}
-						today={hydrated ? dayKey(now) : undefined}
-					/>
-					<Button
-						disabled={pending}
-						onClick={() => start({ mode: "quick", count: QUICK_COUNT })}
-						size="lg"
-					>
-						{fill(home.start, { count: QUICK_COUNT })}
-					</Button>
-				</div>
+				<Button
+					className="h-15 rounded-lg font-semibold text-lg"
+					disabled={pending}
+					onClick={() => start({ mode: "quick", count: QUICK_COUNT })}
+					size="lg"
+				>
+					{fill(home.start, { count: QUICK_COUNT })}
+					<ArrowRightIcon className="size-5" />
+				</Button>
 				{copy.site.questionLanguage && (
 					<p className="text-fg-muted text-sm">{copy.site.questionLanguage}</p>
 				)}
+				<section aria-label={home.moreWays} className="grid grid-cols-3">
+					<Way
+						detail={questions(Math.min(due, REVIEW_COUNT))}
+						onClick={() => start({ mode: "review", count: REVIEW_COUNT })}
+						title={modes.review}
+					/>
+					<Way
+						detail={questions(WEAK_COUNT)}
+						onClick={() => start({ mode: "weak", count: WEAK_COUNT })}
+						title={modes.weak}
+					/>
+					<Menu>
+						<MenuTrigger
+							render={
+								<Way
+									detail={fill(home.mockFrom, { count: MOCK_COUNTS[0] })}
+									title={modes.mock}
+								/>
+							}
+						/>
+						<MenuContent align="end" side="top">
+							{MOCK_COUNTS.map((count) => (
+								<MenuItem
+									className="min-h-11 text-base"
+									key={count}
+									onClick={() => start({ mode: "mock", count })}
+								>
+									{questions(count)}
+									<MenuShortcut>
+										{fill(home.minutes, {
+											minutes: Math.round((count * SECONDS_PER_QUESTION) / 60),
+										})}
+									</MenuShortcut>
+								</MenuItem>
+							))}
+						</MenuContent>
+					</Menu>
+				</section>
 			</div>
-
-			<section aria-label={home.moreWays} className="grid grid-cols-2 gap-3">
-				<ModeCard
-					description={questions(Math.min(due, REVIEW_COUNT))}
-					icon={<RotateCcwIcon className="size-5" />}
-					onClick={() => start({ mode: "review", count: REVIEW_COUNT })}
-					title={modes.review}
-				/>
-				<ModeCard
-					description={questions(WEAK_COUNT)}
-					icon={<TargetIcon className="size-5" />}
-					onClick={() => start({ mode: "weak", count: WEAK_COUNT })}
-					title={modes.weak}
-				/>
-			</section>
-
-			<section className="flex flex-col gap-3">
-				<h2 className="font-semibold text-fg-strong text-lg">{modes.mock}</h2>
-				<div className="grid grid-cols-3 gap-3">
-					{MOCK_COUNTS.map((count) => (
-						<InteractiveCard
-							className="items-center gap-1 p-4 text-center"
-							key={count}
-							onClick={() => start({ mode: "mock", count })}
-						>
-							<InteractiveCardTitle>{questions(count)}</InteractiveCardTitle>
-							<InteractiveCardDescription>
-								{fill(home.minutes, {
-									minutes: Math.round((count * SECONDS_PER_QUESTION) / 60),
-								})}
-							</InteractiveCardDescription>
-						</InteractiveCard>
-					))}
-				</div>
-			</section>
 		</div>
 	);
 }
 
-function ModeCard({
-	icon,
+/** おまかせのほかの解き方。主なボタンより目立たせない */
+function Way({
 	title,
-	description,
-	onClick,
-}: {
-	icon: ReactNode;
-	title: string;
-	description: string;
-	onClick: () => void;
-}) {
+	detail,
+	...props
+}: { title: string; detail: string } & ComponentProps<"button">) {
 	return (
-		<InteractiveCard className="gap-1 p-4" onClick={onClick}>
-			<span aria-hidden="true" className="text-fg-muted">
-				{icon}
-			</span>
-			<InteractiveCardTitle>{title}</InteractiveCardTitle>
-			<InteractiveCardDescription>{description}</InteractiveCardDescription>
-		</InteractiveCard>
+		<button
+			className="motion-press-surface flex min-h-15 flex-col items-center justify-center rounded-lg hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus"
+			type="button"
+			{...props}
+		>
+			<span className="font-semibold text-base text-fg-strong">{title}</span>
+			<span className="text-fg-muted text-sm">{detail}</span>
+		</button>
 	);
 }

@@ -11,6 +11,7 @@ import type { ComponentProps } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { buttonVariants } from "takibi-design-system";
 import { AccountLink } from "~/components/account-link";
+import { NamedIcon } from "~/components/named-icon";
 import { ThemeToggle } from "~/components/theme-toggle";
 import { useCopy, useLocale, useLocalePath } from "~/lib/locale";
 import packageJson from "../../package.json";
@@ -29,7 +30,7 @@ export default function Shell() {
 	// 静的な HTML で開くと末尾に / が付き、アプリの中で移ると付かない
 	const current = basePath(useLocation().pathname).replace(/(.)\/$/, "$1");
 	return (
-		<div className="flex min-h-dvh flex-col bg-surface text-fg">
+		<div className="isolate flex min-h-dvh flex-col overflow-x-clip bg-surface text-fg">
 			<header className="mx-auto flex h-14 w-full max-w-narrow items-center px-4">
 				<Link className="font-semibold text-base text-fg-strong" to={path("/")}>
 					{copy.site.name}
@@ -63,7 +64,7 @@ export default function Shell() {
 			</footer>
 			<nav
 				aria-label={copy.shell.nav}
-				className="fixed inset-x-0 bottom-0 z-10 border-line-subtle border-t bg-surface-raised pb-[env(safe-area-inset-bottom)]"
+				className="fixed inset-x-0 bottom-0 z-10 bg-surface pb-[env(safe-area-inset-bottom)]"
 			>
 				<ul className="mx-auto flex max-w-narrow">
 					{TABS.map(({ to, label, icon: Icon }) => (
@@ -96,14 +97,15 @@ function LanguageLink() {
 	const copy = useCopy();
 	const other = useLocale() === "ja" ? "en" : "ja";
 	return (
-		<Link
-			className={buttonVariants({ variant: "ghost", size: "sm" })}
-			hrefLang={other}
-			lang={other}
-			to={{ pathname: localePath(other, basePath(pathname)), search, hash }}
-		>
-			<LanguagesIcon />
-			{copy.shell.otherLanguage}
-		</Link>
+		<NamedIcon label={copy.shell.otherLanguage}>
+			<Link
+				className={buttonVariants({ variant: "ghost", size: "icon" })}
+				hrefLang={other}
+				lang={other}
+				to={{ pathname: localePath(other, basePath(pathname)), search, hash }}
+			>
+				<LanguagesIcon />
+			</Link>
+		</NamedIcon>
 	);
 }
