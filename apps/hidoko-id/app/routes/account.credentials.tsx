@@ -91,7 +91,7 @@ export default function AccountCredentialsRoute() {
 
 	return (
 		<div className="flex flex-col gap-10">
-			<AccountPage title={copy.common.email} lead={emailText.lead}>
+			<AccountPage title={copy.common.email}>
 				<p className="m-0 break-all text-[14px] text-fg-strong">{user.email}</p>
 
 				{emailSentTo ? (

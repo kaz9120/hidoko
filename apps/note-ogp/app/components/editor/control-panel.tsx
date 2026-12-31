@@ -100,17 +100,10 @@ function PhotoSection({
 	state: Fields;
 	update: (patch: Partial<Fields>) => void;
 }) {
-	const { photo } = useCopy();
 	return (
-		<>
-			<SectionTitle>{photo.heading}</SectionTitle>
-			<Field className="mb-3.5">
-				<ImageField
-					value={state.image}
-					onChange={(v) => update({ image: v })}
-				/>
-			</Field>
-		</>
+		<Field className="mb-3.5">
+			<ImageField value={state.image} onChange={(v) => update({ image: v })} />
+		</Field>
 	);
 }
 
@@ -243,16 +236,18 @@ function LayoutSection({
 			) : (
 				<>
 					<KumiTiles value={state.kumi} onSelect={(kumi) => update({ kumi })} />
-					<Field className="mt-4 mb-1">
-						<FieldTitle id={dimLabelId}>{layout.darken}</FieldTitle>
-						<SegmentedToggle
-							labelledBy={dimLabelId}
-							value={state.scrim}
-							offLabel={layout.darkenAuto}
-							onLabel={layout.darkenAlways}
-							onChange={(scrim) => update({ scrim })}
-						/>
-					</Field>
+					{state.image && (
+						<Field className="mt-4 mb-1">
+							<FieldTitle id={dimLabelId}>{layout.darken}</FieldTitle>
+							<SegmentedToggle
+								labelledBy={dimLabelId}
+								value={state.scrim}
+								offLabel={layout.darkenAuto}
+								onLabel={layout.darkenAlways}
+								onChange={(scrim) => update({ scrim })}
+							/>
+						</Field>
+					)}
 				</>
 			)}
 		</>

@@ -7,9 +7,7 @@ export const en = {
 		email: "Email",
 		password: "Password",
 		newPassword: "New password",
-		confirmPassword: "Confirm password",
 		passwordRule: "At least 12 characters, with letters and numbers",
-		passwordMismatch: "Passwords don’t match.",
 		passwordStrength: "Password strength",
 		login: "Log in",
 		logout: "Log out",
@@ -41,7 +39,6 @@ export const en = {
 			"This request comes from an app on this device. If you didn’t start it, cancel.",
 		cancel: "Cancel",
 		approve: "Allow",
-		revocable: "You can disconnect it anytime in your account settings.",
 		failed: "Couldn’t connect",
 		failedReason: "Go back to the app and try again.",
 	},
@@ -88,7 +85,6 @@ export const en = {
 
 	reset: {
 		title: "Reset your password",
-		lead: "We’ll email you a reset link.",
 		done: "Password changed",
 	},
 
@@ -110,15 +106,11 @@ export const en = {
 			delete: "Delete account",
 		},
 		profile: {
-			edit: "Edit",
-			editTitle: "Edit profile",
 			displayName: "Display name",
 			avatarUrl: "Avatar image URL",
-			unset: "Not set",
 			saved: "Saved",
 		},
 		email: {
-			lead: "The change takes effect when you open the link sent to your new address.",
 			newEmail: "New email",
 			submit: "Send link",
 			sent: "We sent a link to {email}.",
@@ -131,7 +123,6 @@ export const en = {
 			changed: "Your password has been changed.",
 		},
 		passkeys: {
-			lead: "Log in with your face, fingerprint, or PIN.",
 			empty: "No passkeys yet.",
 			created: "Added {date}",
 			lastUsed: "Last used {date}",

@@ -166,7 +166,6 @@ function ConsentForm({
 					{text.approve}
 				</AuthButton>
 			</div>
-			<p className="mt-4 text-[12px] text-fg-subtle">{text.revocable}</p>
 		</>
 	);
 }

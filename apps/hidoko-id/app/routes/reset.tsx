@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { AuthButton } from "~/components/auth-button";
 import { AuthField, AuthInput } from "~/components/auth-input";
-import { AuthPage, Lead, PageTitle } from "~/components/auth-page";
+import { AuthPage, PageTitle } from "~/components/auth-page";
 import { BackToLogin } from "~/components/back-to-login";
 import { TurnstileSlot } from "~/components/turnstile-slot";
 import { errorMessage, resetRequest } from "~/lib/auth-api";
@@ -41,7 +41,6 @@ export default function ResetRoute() {
 	return (
 		<AuthPage>
 			<PageTitle>{copy.reset.title}</PageTitle>
-			<Lead>{copy.reset.lead}</Lead>
 
 			<form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
 				<AuthField

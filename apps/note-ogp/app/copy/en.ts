@@ -26,7 +26,6 @@ export const en = {
 	},
 
 	photo: {
-		heading: "Photo",
 		add: "Add a photo",
 		alt: "Your photo",
 		replace: "Replace",

@@ -1,4 +1,4 @@
-import { FolderOpenIcon, MonitorIcon } from "lucide-react";
+import { ClipboardPasteIcon, FolderOpenIcon, MonitorIcon } from "lucide-react";
 import { Button } from "takibi-design-system";
 import logoCreamUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import logoDarkUrl from "takibi-design-system/assets/logo/mark-dark.svg?url";
@@ -15,7 +15,7 @@ import { useEmbers } from "~/lib/use-embers";
 export function EmptyHero({ isDragging }: { isDragging: boolean }) {
 	useEmbers();
 	const { site, open } = useCopy();
-	const { canCapture, isCapturing, capture, openFile, fileInput } =
+	const { canCapture, isCapturing, capture, paste, openFile, fileInput } =
 		useImageImport();
 	return (
 		<section className="snapcrop-hero-glow relative flex flex-1 items-center justify-center overflow-hidden p-5">
@@ -59,14 +59,15 @@ export function EmptyHero({ isDragging }: { isDragging: boolean }) {
 							<FolderOpenIcon strokeWidth={1.75} />
 							{open.file}
 						</Button>
+						<Button onClick={paste} variant="secondary">
+							<ClipboardPasteIcon strokeWidth={1.75} />
+							{open.paste}
+						</Button>
 						{fileInput}
 					</div>
-					<p
-						className={`text-sm transition-colors ${
-							isDragging ? "text-brand" : "text-fg-muted"
-						}`}
-					>
-						{isDragging ? open.drop : open.orDrop}
+					{/* 出たときにボタンが動かないように、高さは空けておく */}
+					<p className="min-h-5 text-brand text-sm">
+						{isDragging && open.drop}
 					</p>
 				</div>
 			</div>

@@ -60,11 +60,7 @@ export default function AccountPasskeysRoute() {
 	}
 
 	return (
-		<AccountPage
-			title={copy.account.nav.passkeys}
-			lead={text.lead}
-			error={error}
-		>
+		<AccountPage title={copy.account.nav.passkeys} error={error}>
 			{passkeys == null ? (
 				error ? null : (
 					<Note>{copy.common.loading}</Note>
