@@ -45,7 +45,9 @@ export const en = {
 	home: {
 		resume: "Continue {mode} ({done}/{total})",
 		start: "Answer {count} mixed questions",
+		covered: "{covered} of {total} questions",
 		moreWays: "More ways to practice",
+		mockFrom: "From {count}",
 		minutes: "{minutes} min",
 		accuracy: "{rate} correct",
 	},
@@ -54,10 +56,6 @@ export const en = {
 		days: "{days}-day streak",
 		total: "Days studied: {days}",
 		first: "Day 1 starts today",
-		week: "Last 7 days",
-		today: "Today",
-		done: "Studied",
-		notDone: "Not studied",
 	},
 
 	train: {
@@ -125,7 +123,6 @@ export const en = {
 		correct: "Correct",
 		answer: "The answer is “{answer}”",
 		run: "{count} in a row",
-		correctOption: "Correct",
 		yourAnswer: "Your answer",
 		dontKnow: "I don’t know",
 		skip: "Skip",
@@ -150,6 +147,8 @@ export const en = {
 
 	result: {
 		title: "{mode} results",
+		answers: "Answers",
+		wrong: "Missed",
 		score: "/{total} correct",
 		time: "{minutes} min (exam pace: {pace} min)",
 		win: "You win. They got {rival}.",
@@ -159,7 +158,7 @@ export const en = {
 		failed: "You didn’t pass",
 		short: "Under {points} points: {names}",
 		retry: "Retry missed questions ({count})",
-		next: "Next questions",
+		next: "Next {count}",
 		bySubject: "By subject",
 		missed: "Missed questions",
 		chose: "Your answer: {answer}",

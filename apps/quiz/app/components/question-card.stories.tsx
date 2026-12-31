@@ -17,7 +17,7 @@ const question: Question = {
 };
 
 /**
- * 設問と 4 つの選択肢。答える前、模試で選んだところ、答え合わせのあとの 3 つの見え方がある。
+ * 設問と 4 つの選択肢。模試では、選んだあとも答え合わせまでこの見え方が続く。
  *
  * @summary 設問と選択肢
  */
@@ -28,11 +28,9 @@ const meta = {
 		question,
 		options: ["京都府", "奈良県", "大阪府", "滋賀県"],
 		chosen: undefined,
-		revealed: false,
-		bookmarked: false,
 		onChoose: () => {},
-		onToggleBookmark: () => {},
 	},
+	parameters: { frame: "w-88" },
 } satisfies Meta<typeof QuestionCard>;
 
 export default meta;
@@ -44,11 +42,3 @@ export const Idle: Story = {};
 
 /** @summary 模試で選んだところ（正誤は出さない） */
 export const Chosen: Story = { args: { chosen: "京都府" } };
-
-/** @summary 正解した */
-export const Correct: Story = { args: { chosen: "奈良県", revealed: true } };
-
-/** @summary 間違えた */
-export const Wrong: Story = {
-	args: { chosen: "京都府", revealed: true, bookmarked: true },
-};

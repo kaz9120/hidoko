@@ -1,5 +1,11 @@
 import { Fill, fill } from "app-kit/copy";
-import { ArrowLeftIcon, ArrowRightIcon, FlameIcon, XIcon } from "lucide-react";
+import {
+	ArrowLeftIcon,
+	ArrowRightIcon,
+	BookmarkIcon,
+	FlameIcon,
+	XIcon,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -9,11 +15,14 @@ import {
 	EmptyStateTitle,
 	Progress,
 } from "takibi-design-system";
+import { AnswerCard } from "~/components/answer-card";
+import { Campfire, OVER_FIRE } from "~/components/campfire";
 import { LoadState } from "~/components/load-state";
 import { QuestionCard } from "~/components/question-card";
 import { questionImageUrl } from "~/components/question-figure";
 import { QuizResult } from "~/components/quiz-result";
 import { Sparks } from "~/components/sparks";
+import { MAX_DOTS, type Step, StepDots } from "~/components/step-dots";
 import { WikiPanel } from "~/components/wiki-panel";
 import { SECONDS_PER_QUESTION } from "~/lib/exam";
 import { correctRun, isRunMilestone } from "~/lib/highlights";
@@ -79,8 +88,12 @@ function Loaded({ session }: { session: QuizSession }) {
 function preloadQuestion(question: Question) {
 	const { id, image, answer, distractors, explanation, related } = question;
 	if (image) preloadImage(questionImageUrl(id));
-	preloadText(question.question, 700);
-	preloadText([answer, ...distractors, explanation, ...related].join(""));
+	preloadText(question.question + answer, 700);
+	preloadText(
+		[question.question, answer, ...distractors, explanation, ...related].join(
+			"",
+		),
+	);
 }
 
 function Playing({ session }: { session: QuizSession }) {
@@ -95,7 +108,7 @@ function Playing({ session }: { session: QuizSession }) {
 	const answered = item.chosen !== undefined;
 	const revealed = answered && !atEnd;
 	const isLast = index === items.length - 1;
-	const feedbackRef = useRef<HTMLDivElement>(null);
+	const answerRef = useRef<HTMLDivElement>(null);
 
 	// 答えたらすぐ解説を読めて、次の問題もすぐ出るように、先に読んでおく
 	const article = atEnd ? undefined : question?.article;
@@ -115,10 +128,10 @@ function Playing({ session }: { session: QuizSession }) {
 		window.scrollTo({ top: 0 });
 	}, [index]);
 
-	// 小さい画面では解説が選択肢の下に隠れるので、答えたら見える位置まで送る
+	// 画像のある問題では答えが下に隠れるので、答えたら見える位置まで送る
 	useEffect(() => {
 		if (!revealed) return;
-		feedbackRef.current?.scrollIntoView({ block: "nearest" });
+		answerRef.current?.scrollIntoView({ block: "nearest" });
 	}, [revealed]);
 
 	useEffect(() => {
@@ -146,116 +159,140 @@ function Playing({ session }: { session: QuizSession }) {
 	}
 
 	const isCorrect = item.chosen === question.answer;
-	const run = correctRun(
-		items
-			.slice(0, index + 1)
-			.map((i) =>
-				i.chosen === undefined
-					? undefined
-					: i.chosen === loadedQuestion(i.questionId)?.answer,
-			),
+	const results = items.map((i) =>
+		i.chosen === undefined
+			? undefined
+			: i.chosen === loadedQuestion(i.questionId)?.answer,
 	);
+	const run = correctRun(results.slice(0, index + 1));
+	const steps = results.map((correct, i): Step => {
+		if (correct === undefined) return i === index ? "current" : "ahead";
+		if (atEnd) return i === index ? "current" : "answered";
+		return correct ? "correct" : "wrong";
+	});
+	const bookmarked = progress.bookmarks.includes(question.id);
+	// 正解した分だけ火が育つ。模試では、正誤が分からないように、いつも同じ大きさにする
+	const warmth = atEnd
+		? 0
+		: results.filter(Boolean).length / Math.max(1, items.length);
 
 	return (
-		<div className="flex min-h-dvh flex-col bg-surface text-fg">
-			<header className="sticky top-0 z-10 border-line-subtle border-b bg-surface">
-				<div className="mx-auto flex h-14 w-full max-w-narrow items-center gap-3 px-4">
+		<div className="isolate flex min-h-dvh flex-col bg-surface text-fg">
+			<header className="sticky top-0 z-10 bg-surface">
+				<div className="mx-auto flex h-15 w-full max-w-narrow items-center gap-2 px-2">
 					<Button
 						aria-label={quiz.quit}
+						className="size-11"
 						onClick={() => navigate(path("/"))}
 						size="icon"
 						variant="ghost"
 					>
-						<XIcon />
+						<XIcon className="size-5" />
 					</Button>
-					<Progress
-						aria-label={quiz.progress}
-						// 次の問題へ進んだあとまで、バーが伸び続けないようにする
-						className="flex-1 [&_[data-slot=progress-indicator]]:duration-150!"
-						size="sm"
-						value={((index + (answered ? 1 : 0)) / items.length) * 100}
-					/>
-					<span className="shrink-0 text-fg-muted text-sm tabular-nums">
-						{index + 1}/{items.length}
-					</span>
+					{items.length <= MAX_DOTS ? (
+						<StepDots label={quiz.progress} steps={steps} />
+					) : (
+						<>
+							<Progress
+								aria-label={quiz.progress}
+								// 次の問題へ進んだあとまで、バーが伸び続けないようにする
+								className="flex-1 [&_[data-slot=progress-indicator]]:duration-150!"
+								size="sm"
+								value={((index + (answered ? 1 : 0)) / items.length) * 100}
+							/>
+							<span className="shrink-0 text-fg-muted text-sm tabular-nums">
+								{index + 1}/{items.length}
+							</span>
+						</>
+					)}
 					{atEnd && (
 						<Remaining
 							limit={items.length * SECONDS_PER_QUESTION}
 							since={session.startedAt}
 						/>
 					)}
+					<Button
+						aria-label={quiz.save}
+						aria-pressed={bookmarked}
+						className="size-11"
+						onClick={() =>
+							commit({
+								type: "bookmark",
+								questionId: question.id,
+								on: !bookmarked,
+							})
+						}
+						size="icon"
+						variant="ghost"
+					>
+						<BookmarkIcon
+							className={`size-5 ${bookmarked ? "fill-current text-brand" : ""}`}
+						/>
+					</Button>
 				</div>
 			</header>
 
-			<main className="mx-auto flex w-full max-w-narrow flex-1 flex-col gap-6 px-4 pt-5 pb-32">
+			<main className="mx-auto flex w-full max-w-narrow flex-1 flex-col gap-4 px-5 pt-5 pb-48">
 				<h1 className="sr-only">
 					{fill(quiz.number, {
 						mode: modes[session.mode],
 						number: index + 1,
 					})}
 				</h1>
-				<QuestionCard
-					bookmarked={progress.bookmarks.includes(question.id)}
-					chosen={item.chosen}
-					onChoose={answerCurrent}
-					onToggleBookmark={() =>
-						commit({
-							type: "bookmark",
-							questionId: question.id,
-							on: !progress.bookmarks.includes(question.id),
-						})
-					}
-					options={item.options}
-					question={question}
-					revealed={revealed}
-				/>
-				<div aria-live="polite" className="scroll-mb-28" ref={feedbackRef}>
-					{revealed && (
-						<div className="space-y-2">
-							{/* 選択肢の印で分かるので、読み上げだけにする */}
-							<p className="sr-only">
-								{isCorrect ? (
-									quiz.correct
-								) : (
-									<Fill
-										text={quiz.answer}
-										values={{
-											answer: <span lang="ja">{question.answer}</span>,
-										}}
-									/>
-								)}
+				<p aria-live="polite" className="sr-only">
+					{revealed &&
+						(isCorrect ? (
+							quiz.correct
+						) : (
+							<Fill
+								text={quiz.answer}
+								values={{ answer: <span lang="ja">{question.answer}</span> }}
+							/>
+						))}
+				</p>
+				{revealed ? (
+					<div className="flex scroll-mb-36 flex-col gap-4" ref={answerRef}>
+						<AnswerCard
+							chosen={item.chosen ?? null}
+							key={question.id}
+							question={question}
+						/>
+						{isCorrect && isRunMilestone(run) && (
+							<p className="motion-flare relative flex w-fit items-center gap-1.5 rounded-md bg-surface-raised px-3 py-1.5 font-semibold text-fg-strong text-sm">
+								<Sparks />
+								<FlameIcon aria-hidden="true" className="size-4 text-chart-1" />
+								{fill(quiz.run, { count: run })}
 							</p>
-							{isCorrect && isRunMilestone(run) && (
-								<p className="motion-flare relative flex w-fit items-center gap-1.5 rounded-md bg-surface-raised px-3 py-1.5 font-semibold text-fg-strong text-sm">
-									<Sparks />
-									<FlameIcon
-										aria-hidden="true"
-										className="size-4 text-chart-1"
-									/>
-									{fill(quiz.run, { count: run })}
-								</p>
-							)}
-							<p className="text-base text-fg" lang="ja">
-								{question.explanation}
-							</p>
-						</div>
-					)}
-				</div>
-				{revealed && (
-					<WikiPanel
-						article={question.article}
+						)}
+						<WikiPanel
+							article={question.article}
+							key={`wiki-${question.id}`}
+							related={question.related}
+						/>
+					</div>
+				) : (
+					<QuestionCard
+						chosen={item.chosen}
 						key={question.id}
-						related={question.related}
+						onChoose={answerCurrent}
+						options={item.options}
+						question={question}
 					/>
 				)}
 			</main>
 
-			<div className="fixed inset-x-0 bottom-0 z-10 border-line-subtle border-t bg-surface-raised pb-[env(safe-area-inset-bottom)]">
-				<div className="mx-auto flex w-full max-w-narrow gap-3 px-4 py-3">
+			<div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 pb-[env(safe-area-inset-bottom)]">
+				{/* 長い解説が下を通るときに、火と文字が重なって読めなくならないようにする */}
+				<div className="absolute inset-x-0 bottom-0 -z-20 h-40 bg-linear-to-t from-surface via-surface to-transparent" />
+				<Campfire
+					className="inset-x-0 bottom-0 -z-10 h-80 w-full"
+					level={0.32 + 0.3 * warmth + (revealed && isCorrect ? 0.08 : 0)}
+				/>
+				<div className="pointer-events-auto mx-auto flex w-full max-w-narrow gap-3 px-5 pt-3 pb-6">
 					{atEnd && index > 0 && (
 						<Button
 							aria-label={quiz.previous}
-							className="size-11"
+							className={`size-13 rounded-lg ${OVER_FIRE}`}
 							onClick={() => moveTo(index - 1)}
 							size="icon"
 							variant="secondary"
@@ -265,7 +302,7 @@ function Playing({ session }: { session: QuizSession }) {
 					)}
 					{answered || atEnd ? (
 						<Button
-							className="flex-1"
+							className={`h-13 flex-1 rounded-lg font-semibold ${answered ? "" : OVER_FIRE}`}
 							onClick={() => {
 								if (!answered) answerCurrent(null);
 								next();
@@ -284,7 +321,7 @@ function Playing({ session }: { session: QuizSession }) {
 						</Button>
 					) : (
 						<Button
-							className="flex-1"
+							className={`h-13 flex-1 rounded-lg font-semibold ${OVER_FIRE}`}
 							onClick={() => answerCurrent(null)}
 							size="lg"
 							variant="secondary"

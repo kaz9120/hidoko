@@ -6,6 +6,14 @@
 
 画面は英語と日本語に対応し、日本語はもとの URL、英語は `/en` の下に置く。文言は [app/copy](app/copy) にある。問題と解説、「このアプリについて」の文章は日本語だけにする。
 
+## 焚き火と星空
+
+画面の世界観は、学習の記録で育つ焚き火と星空で見せる。飾りだけの絵は足さない。
+
+- 焚き火は、ホームでは続けた日数、問題と結果の画面では正解の数で大きくなる（[app/lib/campfire.ts](app/lib/campfire.ts)、[app/components/campfire.tsx](app/components/campfire.tsx)）。模試では、正誤が分からないように大きさを変えない。
+- 星は、ホームでは解いた問題の 1 問、結果の画面では今回の答えの 1 つを表す。
+- 描き方は [app/lib/night.ts](app/lib/night.ts) にまとめ、色は Takibi の値を読む。見えていない間は描かず、動きを減らす設定では止めた絵にする。
+
 ## 端末に置いて、すぐに開く
 
 一度開いた端末には、画面の HTML と部品を Service Worker（[service-worker.js](service-worker.js)）が置き、次からは通信を待たずに開く。電波がなくても解ける。

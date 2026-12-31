@@ -4,14 +4,14 @@ import { buttonVariants } from "takibi-design-system";
 import { useCopy, useLocalePath } from "~/lib/locale";
 import { syncStore } from "~/lib/sync";
 
-/** ログイン前は「ログイン」、ログインしたあとはアカウントの画面へのアイコン */
+/** アカウントの画面へのアイコン。ログインが切れたときだけ、気づけるように言葉で出す */
 export function AccountLink() {
 	const { shell } = useCopy();
 	const path = useLocalePath();
 	const { owner, expired } = syncStore.use();
-	return owner && !expired ? (
+	return !expired ? (
 		<Link
-			aria-label={shell.account}
+			aria-label={owner ? shell.account : shell.login}
 			className={buttonVariants({ variant: "ghost", size: "icon" })}
 			prefetch="viewport"
 			to={path("/account")}

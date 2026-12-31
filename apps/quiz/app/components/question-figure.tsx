@@ -28,7 +28,7 @@ export function QuestionFigure({
 			<img
 				alt={image.alt}
 				lang="ja"
-				className="mx-auto h-auto max-h-72 w-auto max-w-full rounded-lg border border-line-subtle object-contain"
+				className="mx-auto h-auto max-h-52 w-auto max-w-full rounded-lg border border-line-subtle object-contain"
 				height={image.height}
 				src={questionImageUrl(questionId)}
 				width={image.width}

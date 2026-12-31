@@ -63,24 +63,23 @@ export const ja: Translation<typeof en> = {
 		resume: "{mode}の続きを解く（{done}/{total}）",
 		// いちばん大きなボタン
 		start: "おまかせ{count}問",
-		// カードの並びの、読み上げ用の名前
+		// 焚き火の下の、解いたことのある問題の数と、全部の数
+		covered: "{covered}/{total}問",
+		// 下に並ぶ 3 つのボタンの、読み上げ用の名前
 		moreWays: "ほかの解き方",
+		// 「模試」の下。押すと問題の数を選べる
+		mockFrom: "{count}問から",
 		minutes: "{minutes}分",
 		accuracy: "正答率 {rate}",
 	},
 
-	// ホームの、連続日数と 7 日間の印
+	// ホームの焚き火の下に出る、続けた日数
 	streak: {
 		days: "{days}日連続",
 		// 連続が途切れたとき
 		total: "合計{days}日",
 		// まだ 1 日も解いていないとき
 		first: "今日が1日目",
-		// ここから下は、「今日」のほかは読み上げ用
-		week: "この7日間",
-		today: "今日",
-		done: "解いた",
-		notDone: "解いていない",
 	},
 
 	train: {
@@ -148,17 +147,18 @@ export const ja: Translation<typeof en> = {
 		page: "問題",
 		none: "解いている問題はありません",
 		missing: "この問題は見つかりませんでした",
-		// 左上の × と、進み具合の棒、見出し（読み上げ用）
+		// 左上の × と、進み具合の点、見出し（読み上げ用）
 		quit: "中断してホームへ戻る",
 		progress: "進み具合",
 		number: "{mode} {number}問目",
 		// 右上のしおり（読み上げ用）
 		save: "あとで見る",
-		correct: "正解です",
+		// 答えの上に付く印の言葉
+		correct: "正解",
+		// 読み上げ用
 		answer: "正解は「{answer}」です",
 		run: "{count}問続けて正解",
-		// 選択肢の右に付く印
-		correctOption: "正解",
+		// 間違えたときに、選んだ答えの前に付く × （読み上げ用）
 		yourAnswer: "選んだ答え",
 		dontKnow: "わからない",
 		// 模試で、答えずに進むボタン
@@ -186,7 +186,11 @@ export const ja: Translation<typeof en> = {
 
 	// 解き終えたあとの画面
 	result: {
+		// 読み上げ用
 		title: "{mode}の結果",
+		// 星座の名前の並び（読み上げ用）
+		answers: "今回の答え",
+		wrong: "間違い",
 		// 大きな数字の後ろの部分
 		score: "/{total}問正解",
 		time: "{minutes}分（本番の速さでは{pace}分）",
@@ -197,7 +201,7 @@ export const ja: Translation<typeof en> = {
 		failed: "合格の基準に届きませんでした",
 		short: "{points}点に届かなかったジャンル：{names}",
 		retry: "間違えた{count}問を解き直す",
-		next: "次の問題を解く",
+		next: "次の{count}問",
 		bySubject: "ジャンルごとの正解",
 		missed: "間違えた問題",
 		chose: "選んだ答え：{answer}",
@@ -217,6 +221,7 @@ export const ja: Translation<typeof en> = {
 
 	// 解説の下の、Wikipedia の記事
 	wiki: {
+		// 読み上げ用
 		title: "周辺知識を読む",
 		loading: "記事を読み込んでいます",
 		failed: "記事を読み込めませんでした。",

@@ -11,6 +11,7 @@ import {
 import { useCopy } from "~/lib/locale";
 import { SITE_URL } from "~/lib/site";
 import { useHydrated } from "~/lib/store";
+import { OVER_FIRE } from "./campfire";
 
 export interface ShareContent {
 	text: string;
@@ -23,10 +24,19 @@ export interface ShareContent {
  * スマートフォンでは、端末の共有メニューだけを出す。投稿もコピーも画像の保存もそこからできる。
  * パソコンの共有メニューは選べる先が少ないので、X、リンクのコピー、画像の保存を並べる。
  */
-export function ShareButtons({ text, path, image }: ShareContent) {
+export function ShareButtons({
+	text,
+	path,
+	image,
+	iconLabel,
+}: ShareContent & {
+	/** 渡すと、共有のボタンをアイコンだけにする。その読み上げ用の名前 */
+	iconLabel?: string;
+}) {
 	const { share: label } = useCopy();
 	const hydrated = useHydrated();
 	const [copied, markCopied] = useDone();
+	const size = iconLabel ? LARGE : undefined;
 	const url = new URL(path, SITE_URL).href;
 	const canShare =
 		hydrated &&
@@ -73,6 +83,13 @@ export function ShareButtons({ text, path, image }: ShareContent) {
 		setTimeout(() => URL.revokeObjectURL(href), 1000);
 	};
 
+	if (canShare && iconLabel) {
+		return (
+			<IconButton className={LARGE} label={iconLabel} onClick={share}>
+				<Share2Icon />
+			</IconButton>
+		);
+	}
 	if (canShare) {
 		return (
 			<Button onClick={share} size="lg" variant="secondary">
@@ -83,10 +100,10 @@ export function ShareButtons({ text, path, image }: ShareContent) {
 	}
 	return (
 		<div className="flex flex-wrap gap-2">
-			<IconButton label={label.post} onClick={post}>
+			<IconButton className={size} label={label.post} onClick={post}>
 				<XLogoIcon />
 			</IconButton>
-			<IconButton label={label.copy} onClick={copy}>
+			<IconButton className={size} label={label.copy} onClick={copy}>
 				{copied ? <CheckIcon className="text-success" /> : <LinkIcon />}
 			</IconButton>
 			{image && (
@@ -101,11 +118,16 @@ export function ShareButtons({ text, path, image }: ShareContent) {
 	);
 }
 
+/** 主なボタンの横に並べるときの大きさ */
+const LARGE = `size-13 rounded-lg ${OVER_FIRE}`;
+
 function IconButton({
+	className,
 	label,
 	onClick,
 	children,
 }: {
+	className?: string;
 	label: string;
 	onClick: () => void;
 	children: ReactNode;
@@ -116,6 +138,7 @@ function IconButton({
 				render={
 					<Button
 						aria-label={label}
+						className={className}
 						onClick={onClick}
 						size="icon"
 						variant="secondary"
