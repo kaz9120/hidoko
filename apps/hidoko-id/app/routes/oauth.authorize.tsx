@@ -1,25 +1,23 @@
 // /oauth/authorize — 作者以外のアプリ（MCP クライアントなど）をつなぐ前の同意画面。
 // クライアントの名前は相手が決めた文字列なので、確かめられるドメインと戻り先を必ず添える。
 
+import { fill } from "app-kit/copy";
 import { Check, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { AuthButton } from "~/components/auth-button";
-import { LogoMark } from "~/components/logo-mark";
-import { Mark } from "~/components/mark";
+import { AuthPage, Lead, PageTitle } from "~/components/auth-page";
+import { copy } from "~/copy";
 import {
 	ApiError,
 	beginConsent,
 	type Consent,
 	decideConsent,
+	errorMessage,
 } from "~/lib/auth-api";
-import { describeScope } from "~/lib/scopes";
+import { pageMeta } from "~/lib/page-meta";
+import { permissions } from "~/lib/permissions";
 
-export function meta() {
-	return [
-		{ title: "アプリの接続｜アカウント" },
-		{ name: "robots", content: "noindex,nofollow" },
-	];
-}
+export const meta = () => pageMeta(copy.authorize.page);
 
 export default function OAuthAuthorizeRoute() {
 	const [consent, setConsent] = useState<Consent | null>(null);
@@ -41,9 +39,7 @@ export default function OAuthAuthorizeRoute() {
 					window.location.reload();
 					return;
 				}
-				setError(
-					err instanceof ApiError ? err.message : "接続を始められなかった",
-				);
+				setError(errorMessage(err, copy.authorize.failedReason));
 			});
 	}, []);
 
@@ -59,40 +55,29 @@ export default function OAuthAuthorizeRoute() {
 			window.location.replace(redirectTo);
 		} catch (err) {
 			setConsent(null);
-			setError(err instanceof ApiError ? err.message : "接続できなかった");
+			setError(errorMessage(err, copy.authorize.failedReason));
 		}
 	}
 
 	return (
-		<main className="relative grid min-h-dvh place-items-center bg-surface px-6 py-20 text-fg">
-			<div className="absolute inset-x-6 top-6 flex items-center">
-				<LogoMark size={22} title="アカウント" />
-			</div>
-			<div className="w-full max-w-[420px]">
-				{error ? (
-					<>
-						<Mark tone="ember">接続を中止</Mark>
-						<h1 className="mt-2 mb-3 font-medium text-[22px] text-fg-strong">
-							つなげなかった
-						</h1>
-						<p
-							role="alert"
-							className="text-[13px] text-fg-muted leading-[1.75]"
-						>
-							{error}。接続元のアプリに戻って、もう一度始める
-						</p>
-					</>
-				) : consent ? (
-					<ConsentForm
-						consent={consent}
-						submitting={submitting}
-						onDecide={decide}
-					/>
-				) : (
-					<p className="text-center text-[13px] text-fg-subtle">確認中…</p>
-				)}
-			</div>
-		</main>
+		<AuthPage className="max-w-[420px]">
+			{error ? (
+				<div role="alert">
+					<PageTitle>{copy.authorize.failed}</PageTitle>
+					<Lead>{error}</Lead>
+				</div>
+			) : consent ? (
+				<ConsentForm
+					consent={consent}
+					submitting={submitting}
+					onDecide={decide}
+				/>
+			) : (
+				<p className="text-center text-[13px] text-fg-subtle">
+					{copy.common.loading}
+				</p>
+			)}
+		</AuthPage>
 	);
 }
 
@@ -105,44 +90,47 @@ function ConsentForm({
 	submitting: boolean;
 	onDecide: (approve: boolean) => void;
 }) {
+	const text = copy.authorize;
+	const details = [
+		[text.account, consent.account.email],
+		[text.provider, consent.clientDomain],
+		[text.redirect, consent.redirectHost],
+	];
 	return (
 		<>
-			<Mark tone="ember">アプリの接続</Mark>
-			<h1 className="mt-2 mb-3 break-words font-medium text-[22px] text-fg-strong leading-[1.5]">
-				{consent.clientName} をつなぐ
-			</h1>
-			<p className="mb-6 break-all text-[13px] text-fg-muted leading-[1.75]">
-				{consent.account.email} のアカウントで、次のことを許可する
-			</p>
+			<PageTitle className="mb-6">
+				{fill(text.title, { client: consent.clientName })}
+			</PageTitle>
 
-			<ul className="m-0 mb-5 flex flex-col gap-2.5 rounded-md border border-line bg-surface-raised p-4">
-				{[
-					`${consent.appName}を、代わりに使う`,
-					...consent.scopes.map(describeScope),
-				].map((label) => (
-					<li
-						key={label}
-						className="flex items-start gap-2.5 text-[13px] text-fg"
-					>
-						<Check aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" />
-						{label}
-					</li>
-				))}
-			</ul>
+			<section className="mb-5 rounded-md border border-line bg-surface-raised p-4">
+				<h2 className="m-0 mb-3 font-medium text-[13px] text-fg-muted">
+					{text.permissions}
+				</h2>
+				<ul className="m-0 flex flex-col gap-2.5 p-0">
+					{permissions(consent).map((label) => (
+						<li
+							key={label}
+							className="flex items-start gap-2.5 text-[14px] text-fg"
+						>
+							<Check
+								aria-hidden
+								className="mt-0.5 size-4 shrink-0 text-brand"
+							/>
+							{label}
+						</li>
+					))}
+				</ul>
+			</section>
 
 			<dl className="m-0 mb-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[12px]">
-				{consent.clientDomain ? (
-					<>
-						<dt className="text-fg-subtle">提供元</dt>
-						<dd className="m-0 break-all font-mono text-fg-strong">
-							{consent.clientDomain}
-						</dd>
-					</>
-				) : null}
-				<dt className="text-fg-subtle">戻り先</dt>
-				<dd className="m-0 break-all font-mono text-fg-strong">
-					{consent.redirectHost}
-				</dd>
+				{details.map(([label, value]) =>
+					value ? (
+						<Fragment key={label}>
+							<dt className="text-fg-subtle">{label}</dt>
+							<dd className="m-0 break-all text-fg-strong">{value}</dd>
+						</Fragment>
+					) : null,
+				)}
 			</dl>
 
 			{consent.redirectIsLoopback ? (
@@ -151,7 +139,7 @@ function ConsentForm({
 						aria-hidden
 						className="mt-1 size-4 shrink-0 text-danger"
 					/>
-					この端末で動いているアプリにつながる。いま自分で接続を始めた場合だけ許可する
+					{text.loopback}
 				</p>
 			) : null}
 
@@ -161,7 +149,7 @@ function ConsentForm({
 					disabled={submitting}
 					onClick={() => onDecide(false)}
 				>
-					拒否する
+					{text.cancel}
 				</AuthButton>
 				<AuthButton
 					size="lg"
@@ -169,12 +157,10 @@ function ConsentForm({
 					disabled={submitting}
 					onClick={() => onDecide(true)}
 				>
-					許可する
+					{text.approve}
 				</AuthButton>
 			</div>
-			<p className="mt-4 text-[12px] text-fg-subtle leading-[1.7]">
-				許可はアカウント設定の「接続済みアプリ」からいつでも取り消せる
-			</p>
+			<p className="mt-4 text-[12px] text-fg-subtle">{text.revocable}</p>
 		</>
 	);
 }

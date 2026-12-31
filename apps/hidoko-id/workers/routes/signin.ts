@@ -25,12 +25,12 @@ export async function handleSignin(
 	env: Env,
 ): Promise<Response> {
 	const body = await readJson<SigninBody>(request);
-	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
+	if (!body) return jsonError(400, "bad_json");
 
 	const email = str(body.email).trim().toLowerCase();
 	const password = str(body.password);
 	if (!email || !password) {
-		return jsonError(400, "メールとパスワードが必要", "missing_fields");
+		return jsonError(400, "missing_fields");
 	}
 	if (!(await allowClient(env, request)) || !(await allowAccount(env, email))) {
 		return tooManyRequests();
@@ -54,21 +54,13 @@ export async function handleSignin(
 		// タイミング攻撃緩和：ハッシュ計算を 1 回走らせて応答時間を揃える。
 		await verifyPassword(password, DUMMY_PASSWORD_HASH);
 		audit("signin_failed", { reason: "unknown_user" });
-		return jsonError(
-			401,
-			"メールまたはパスワードが違う",
-			"invalid_credentials",
-		);
+		return jsonError(401, "invalid_credentials");
 	}
 
 	const ok = await verifyPassword(password, user.password_hash);
 	if (!ok) {
 		audit("signin_failed", { reason: "wrong_password", userId: user.id });
-		return jsonError(
-			401,
-			"メールまたはパスワードが違う",
-			"invalid_credentials",
-		);
+		return jsonError(401, "invalid_credentials");
 	}
 
 	// 旧形式（pbkdf2）や弱いパラメータの scrypt は、認証成功時に現行アルゴリズムへ

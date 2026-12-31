@@ -41,7 +41,7 @@ export async function handleResetRequest(
 	const body = await readJson<EmailBody>(request);
 	const email = parseEmail(body?.email);
 	if (!email) {
-		return jsonError(400, "メールアドレスの形式が正しくない", "invalid_email");
+		return jsonError(400, "invalid_email");
 	}
 	if (!(await allowClient(env, request))) return tooManyRequests();
 	const bot = await rejectBot(env, request, body?.turnstileToken);
@@ -92,19 +92,15 @@ export async function handleResetConfirm(
 	env: Env,
 ): Promise<Response> {
 	const body = await readJson<ConfirmBody>(request);
-	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
+	if (!body) return jsonError(400, "bad_json");
 
 	const token = str(body.token);
 	const password = str(body.password);
 	if (!token) {
-		return jsonError(400, "再設定トークンが必要", "missing_token");
+		return jsonError(400, "missing_token");
 	}
 	if (!isAcceptablePassword(password)) {
-		return jsonError(
-			400,
-			"パスワードは英数字を含む 12 文字以上が必要",
-			"invalid_password",
-		);
+		return jsonError(400, "invalid_password");
 	}
 
 	if (!(await allowClient(env, request))) return tooManyRequests();
@@ -125,11 +121,7 @@ export async function handleResetConfirm(
 		.first<{ user_id: string }>();
 
 	if (!claimed) {
-		return jsonError(
-			410,
-			"このリンクは使えない。最初からやり直す",
-			"token_expired",
-		);
+		return jsonError(410, "token_expired");
 	}
 
 	// 確保したトークンの user に対してパスワード更新と既存セッションの全削除。

@@ -64,8 +64,9 @@ bun install              # 依存インストール（lockfile は bun.lock）
 bun run check            # Biome で format + lint + 自動修正
 bun run typecheck        # 全 workspace で tsc --noEmit
 bun run takibi:check     # Takibi に定義のないクラスや CSS 変数が残っていないかを調べる
+bun run copy:check       # 文言が app/copy.ts の外に書かれていないかを調べる
 bun run test             # テストのある workspace で bun test
-bun run preflight        # push 前の一括チェック（check から test までの 4 つ）
+bun run preflight        # push 前の一括チェック（check から test までの 5 つ）
 ```
 
 特定の workspace に絞るとき:
@@ -149,6 +150,16 @@ fix(snapcrop): favicon をライト用 mark-cream に差し替え
 - 夜（ダーク）が既定で、昼は `<html data-theme="light">`。切り替えのあるアプリは、描く前に `takibi-theme` を読んで `data-theme` を当てるスクリプトと、`useLayoutEffect(() => restoreTheme(), [])`、設定の保存に `useThemePreference` を使う（手本は `apps/snapcrop/app/root.tsx` と `theme-toggle.tsx`）。`setTheme()` だけでは設定が保存されない。
 - CSS の入口は `@import "tailwindcss";` のあとに `@import "takibi-design-system/styles.css";`。フォントは Google Fonts を `<link>` で読む（各アプリの `root.tsx` を参照）。
 - 計測タグなど、見た目を持たない共通部品は [packages/app-kit](packages/app-kit) に置く。
+
+## 文言
+
+画面やメールに出る日本語は、サイトの質を左右するので、人間が読んで直せる量と形に保つ。
+
+- **まず減らす。** 見出し、ラベル、ボタン、アイコン、配置で伝わることは文で説明しない。飾りの文、画面を見れば分かる説明、同じ意味の見出しの重ねは書かない。
+- **残す文言は `app/copy.ts` に集める。** アプリごとに 1 つ、画面の順に並べる。値の差し込みは `{name}` と `app-kit/copy` の `fill` / `Fill` を使う。`app/copy.ts` のあるアプリは、`bun run copy:check` が外に書いた日本語を検出する。まだないアプリは、文言に大きく触るときに作る。
+- **文は「です・ます」、ボタンと見出しは短い言葉にする。** エラーは、起きたことと次にすることを書く。内部の都合（トークン、セッション、失効など）は書かない。
+- **人間が直した文言は、頼まれないかぎり変えない。** 文言を足したり変えたりした PR には、その一覧を本文に書く。
+- 規約、プライバシーポリシー、クイズの問題のように、文章そのものが中身のものは対象にしない。
 
 ## コメントの投稿
 

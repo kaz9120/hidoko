@@ -1,131 +1,29 @@
-import { ArrowLeft, MailCheck } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
-import { AuthButton } from "~/components/auth-button";
-import { LogoMark } from "~/components/logo-mark";
-import { Mark } from "~/components/mark";
-import { ApiError, resetRequest } from "~/lib/auth-api";
+import { Navigate, useSearchParams } from "react-router";
+import { MailSent } from "~/components/mail-sent";
+import { copy } from "~/copy";
+import { resetRequest } from "~/lib/auth-api";
 import { safeDevUrl } from "~/lib/dev-url";
+import { pageMeta } from "~/lib/page-meta";
 
-export function meta() {
-	return [
-		{ title: "メールを送った｜パスワード再設定" },
-		{ name: "robots", content: "noindex,nofollow" },
-	];
-}
-
-const RESEND_COOLDOWN_SEC = 60;
+export const meta = () => pageMeta(copy.mailSent.title);
 
 export default function ResetSentRoute() {
 	const [params, setParams] = useSearchParams();
-	const email = params.get("email") ?? "";
-	const devResetUrl = safeDevUrl(params.get("dev_reset_url"), "/reset/new");
+	const email = params.get("email");
+	if (!email) return <Navigate to="/reset" replace />;
 
-	const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SEC);
-	const [resending, setResending] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		if (cooldown <= 0) return;
-		const id = window.setTimeout(() => setCooldown((s) => s - 1), 1000);
-		return () => window.clearTimeout(id);
-	}, [cooldown]);
-
-	async function onResend() {
-		if (!email || resending || cooldown > 0) return;
-		setError(null);
-		setResending(true);
-		try {
-			const res = await resetRequest({ email });
-			// dev fallback の URL は最新のものに差し替える。
-			if (res.devResetUrl) {
+	return (
+		<MailSent
+			email={email}
+			text={copy.mailSent.reset}
+			devUrl={safeDevUrl(params.get("dev_reset_url"), "/reset/new")}
+			onResend={async () => {
+				const res = await resetRequest({ email });
+				if (!res.devResetUrl) return;
 				const next = new URLSearchParams(params);
 				next.set("dev_reset_url", res.devResetUrl);
 				setParams(next, { replace: true });
-			}
-			setCooldown(RESEND_COOLDOWN_SEC);
-		} catch (err) {
-			const message =
-				err instanceof ApiError
-					? err.message
-					: "再送できなかった。時間をおいてやり直す";
-			setError(message);
-		} finally {
-			setResending(false);
-		}
-	}
-
-	return (
-		<main className="relative grid min-h-dvh place-items-center bg-surface px-6 py-12 text-fg">
-			<div className="absolute inset-x-6 top-6 flex items-center">
-				<LogoMark size={22} title="アカウント" />
-			</div>
-
-			<div className="w-full max-w-[420px] text-center">
-				<div
-					className="mx-auto mb-5 inline-flex size-14 items-center justify-center rounded-full border bg-brand/14"
-					style={{
-						borderColor:
-							"color-mix(in oklab, var(--color-brand) 32%, transparent)",
-					}}
-				>
-					<MailCheck aria-hidden className="size-6 text-brand" />
-				</div>
-
-				<Mark tone="ember">メール送信</Mark>
-				<h1 className="mt-2 mb-3.5 font-medium text-[22px] text-fg-strong">
-					受信箱を開く
-				</h1>
-				<p className="mb-2 text-[13px] text-fg-muted leading-[1.75]">
-					{email ? (
-						<>
-							<span className="font-mono text-[12px] text-fg">{email}</span>
-							{" 宛に"}
-						</>
-					) : null}
-					再設定リンクを送った。リンクの有効期限は 1 時間
-				</p>
-
-				<div className="mt-6 flex justify-center gap-2.5">
-					<AuthButton
-						size="sm"
-						variant="ghost"
-						onClick={onResend}
-						disabled={resending || cooldown > 0 || !email}
-					>
-						{cooldown > 0 ? `再送（${cooldown}秒後）` : "再送する"}
-					</AuthButton>
-				</div>
-
-				{error ? <p className="mt-3 text-[12px] text-danger">{error}</p> : null}
-
-				{devResetUrl ? (
-					// dev で Email Service の宛先未設定時、ここに再設定 URL を出してそのまま踏める。
-					// prod では devResetUrl が返らないのでこのブロックは表示されない。
-					<div className="mt-8 rounded-md border border-line bg-surface-overlay p-4 text-left">
-						<Mark tone="ember">DEV ONLY</Mark>
-						<p className="mt-2 mb-2 text-[12px] text-fg-muted">
-							sender 未設定のため再設定リンクをここに表示する
-						</p>
-						<a
-							href={devResetUrl}
-							className="break-all font-mono text-[11px] text-brand hover:text-brand-hover"
-						>
-							{devResetUrl}
-						</a>
-					</div>
-				) : null}
-
-				<div className="mt-8">
-					<Link
-						to="/signin"
-						className="inline-flex items-center gap-1.5 font-medium text-[13px] text-brand hover:text-brand-hover"
-					>
-						<ArrowLeft aria-hidden className="size-3.5" />
-						サインインに戻る
-					</Link>
-				</div>
-			</div>
-		</main>
+			}}
+		/>
 	);
 }

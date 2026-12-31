@@ -25,7 +25,7 @@ import { baseUrlOf, jsonError, jsonOk, readJson, str } from "./helpers";
 
 type Outcome =
 	| { kind: "redirect"; to: string }
-	| { kind: "refused"; message: string }
+	| { kind: "refused" }
 	| { kind: "consent"; auth: AuthRequest };
 
 /**
@@ -48,11 +48,9 @@ async function evaluate(
 	} catch (err) {
 		if (err instanceof AuthorizationError) {
 			if (err.redirectTo) return { kind: "redirect", to: err.redirectTo };
-			return { kind: "refused", message: "接続の依頼が正しくない" };
+			return { kind: "refused" };
 		}
-		if (err instanceof CimdFetchError) {
-			return { kind: "refused", message: "接続元のアプリを確認できなかった" };
-		}
+		if (err instanceof CimdFetchError) return { kind: "refused" };
 		throw err;
 	}
 	auth = { ...auth, scope: auth.scope.filter((s) => SCOPES.includes(s)) };
@@ -134,7 +132,7 @@ export async function handleBeginConsent(
 	const outcome = await evaluate(env, request, str(body?.query), user);
 	if (outcome.kind === "redirect") return jsonOk({ redirectTo: outcome.to });
 	if (outcome.kind === "refused") {
-		return jsonError(400, outcome.message, "invalid_authorization_request");
+		return jsonError(400, "invalid_authorization_request");
 	}
 
 	const { auth } = outcome;
@@ -178,11 +176,7 @@ export async function handleDecideConsent(
 
 	// 画面を開いたあとに別のタブでアカウントを切り替えていたら、見せた相手と違う。
 	if (body?.accountId !== user.id) {
-		return jsonError(
-			409,
-			"サインイン中のアカウントが変わった。接続をやり直す",
-			"account_changed",
-		);
+		return jsonError(409, "account_changed");
 	}
 	try {
 		if (body.approve !== true) {
@@ -200,11 +194,7 @@ export async function handleDecideConsent(
 		);
 	} catch (err) {
 		if (err instanceof AuthorizationError || err instanceof CimdFetchError) {
-			return jsonError(
-				400,
-				"この画面の有効期限が切れた。接続をやり直す",
-				"consent_expired",
-			);
+			return jsonError(400, "consent_expired");
 		}
 		throw err;
 	}

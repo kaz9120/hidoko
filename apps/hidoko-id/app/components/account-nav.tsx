@@ -2,20 +2,21 @@
 
 import { NavLink } from "react-router";
 import { cn } from "takibi-design-system";
+import { copy } from "~/copy";
 
 const NAV = [
-	{ label: "プロフィール", to: "/account" },
-	{ label: "メール・パスワード", to: "/account/credentials" },
-	{ label: "パスキー", to: "/account/passkeys" },
-	{ label: "接続済みアプリ", to: "/account/apps" },
-	{ label: "セッション", to: "/account/sessions" },
-	{ label: "危険な操作", to: "/account/danger" },
+	{ label: copy.account.nav.profile, to: "/account" },
+	{ label: copy.account.nav.credentials, to: "/account/credentials" },
+	{ label: copy.account.nav.passkeys, to: "/account/passkeys" },
+	{ label: copy.account.nav.apps, to: "/account/apps" },
+	{ label: copy.account.nav.sessions, to: "/account/sessions" },
+	{ label: copy.account.nav.delete, to: "/account/danger" },
 ] as const;
 
 export function AccountNav() {
 	return (
 		<nav
-			aria-label="アカウント設定"
+			aria-label={copy.account.nav.label}
 			className="flex flex-wrap gap-0.5 md:flex-col"
 		>
 			{NAV.map((item) => (

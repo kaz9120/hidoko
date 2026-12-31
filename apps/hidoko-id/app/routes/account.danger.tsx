@@ -1,22 +1,22 @@
 // /account/danger — 「危険な操作」セクション。今のところアカウント削除のみ。
 // 確認のために自分のメールアドレスを入力してもらう（タイポ防止のリチュアル）。
 
-import { AlertTriangle, Trash2 } from "lucide-react";
+import { fill } from "app-kit/copy";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useOutletContext } from "react-router";
+import { AccountPage } from "~/components/account-page";
 import { AuthButton } from "~/components/auth-button";
 import { AuthField, AuthInput } from "~/components/auth-input";
-import { Mark } from "~/components/mark";
+import { copy } from "~/copy";
 import { deleteAccount, redirectForReauth } from "~/lib/account-api";
-import { ApiError } from "~/lib/auth-api";
+import { errorMessage } from "~/lib/auth-api";
+import { pageMeta } from "~/lib/page-meta";
 import type { AccountContext } from "./account";
 
-export function meta() {
-	return [
-		{ title: "危険な操作｜アカウント" },
-		{ name: "robots", content: "noindex,nofollow" },
-	];
-}
+const text = copy.account.delete;
+
+export const meta = () => pageMeta(copy.account.nav.delete);
 
 export default function AccountDangerRoute() {
 	const { user } = useOutletContext<AccountContext>();
@@ -29,9 +29,6 @@ export default function AccountDangerRoute() {
 	async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (!matches) return;
-		if (!window.confirm("本当にアカウントを削除する。元には戻せない")) {
-			return;
-		}
 		setSubmitting(true);
 		setError(null);
 		try {
@@ -39,70 +36,39 @@ export default function AccountDangerRoute() {
 			window.location.href = "/signin";
 		} catch (err) {
 			if (redirectForReauth(err, "/account/danger")) return;
-			const msg = err instanceof ApiError ? err.message : "削除できなかった";
-			setError(msg);
+			setError(errorMessage(err));
 			setSubmitting(false);
 		}
 	}
 
 	return (
-		<div className="flex flex-col gap-6">
-			<header>
-				<Mark tone="muted">危険な操作</Mark>
-				<h1 className="mt-2 mb-1 font-medium text-[22px] text-fg-strong tracking-[-0.01em]">
-					アカウントの削除
-				</h1>
-				<p className="m-0 text-[13px] text-fg-muted leading-[1.7]">
-					削除するとアカウントとセッション・連携・トークンを含めて消える。元には戻せない
-				</p>
-			</header>
+		<AccountPage title={copy.account.nav.delete} lead={text.lead}>
+			<form onSubmit={onSubmit} className="flex max-w-[480px] flex-col gap-4">
+				<AuthField
+					label={fill(text.confirm, { email: user.email })}
+					htmlFor="danger-confirm-email"
+					error={error}
+				>
+					<AuthInput
+						id="danger-confirm-email"
+						type="email"
+						autoComplete="off"
+						hasError={Boolean(error)}
+						value={confirmEmail}
+						onChange={(e) => setConfirmEmail(e.target.value)}
+					/>
+				</AuthField>
 
-			<div
-				className="rounded-md border bg-danger/8 p-4"
-				style={{
-					borderColor:
-						"color-mix(in oklab, var(--color-danger) 35%, transparent)",
-				}}
-			>
-				<div className="mb-2 inline-flex items-center gap-2 text-[13px] text-danger">
-					<AlertTriangle aria-hidden className="size-3.5" />
-					ここから先は不可逆
-				</div>
-				<form onSubmit={onSubmit} className="flex max-w-[480px] flex-col gap-4">
-					<AuthField
-						label="確認"
-						htmlFor="danger-confirm-email"
-						hint={
-							<>
-								本気で削除するなら、現在のメールアドレス
-								<span className="ml-1 font-mono text-[12px]">{user.email}</span>{" "}
-								をそのまま入力する
-							</>
-						}
-						error={error}
-					>
-						<AuthInput
-							id="danger-confirm-email"
-							type="email"
-							autoComplete="off"
-							placeholder={user.email}
-							hasError={Boolean(error)}
-							value={confirmEmail}
-							onChange={(e) => setConfirmEmail(e.target.value)}
-						/>
-					</AuthField>
-
-					<AuthButton
-						type="submit"
-						variant="danger"
-						size="md"
-						disabled={submitting || !matches}
-					>
-						<Trash2 aria-hidden className="size-4" />
-						{submitting ? "削除中…" : "アカウントを削除"}
-					</AuthButton>
-				</form>
-			</div>
-		</div>
+				<AuthButton
+					type="submit"
+					variant="danger"
+					size="md"
+					disabled={submitting || !matches}
+				>
+					<Trash2 aria-hidden className="size-4" />
+					{text.submit}
+				</AuthButton>
+			</form>
+		</AccountPage>
 	);
 }

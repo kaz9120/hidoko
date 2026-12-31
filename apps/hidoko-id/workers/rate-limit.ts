@@ -58,10 +58,5 @@ export async function allowMail(env: Env, email: string): Promise<boolean> {
 }
 
 export function tooManyRequests(): Response {
-	return jsonError(
-		429,
-		"試行回数が多すぎる。1 分ほど待ってやり直す",
-		"rate_limited",
-		{ headers: { "Retry-After": "60" } },
-	);
+	return jsonError(429, "rate_limited", { headers: { "Retry-After": "60" } });
 }

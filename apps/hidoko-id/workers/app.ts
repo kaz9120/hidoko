@@ -132,7 +132,7 @@ async function route(
 	const isRead = request.method === "GET" || request.method === "HEAD";
 	if (!isRead && !isSameOriginRequest(request, env)) {
 		audit("cross_site_blocked", { path });
-		return jsonError(403, "このサイトの画面から操作する", "cross_site");
+		return jsonError(403, "cross_site");
 	}
 
 	const methods = methodsFor(path);
@@ -141,11 +141,11 @@ async function route(
 			? methods[request.method]
 			: undefined;
 		if (handler) return handler(request, env, ctx);
-		return jsonError(405, "method not allowed", "method_not_allowed", {
+		return jsonError(405, "method_not_allowed", {
 			headers: { Allow: Object.keys(methods).join(", ") },
 		});
 	}
-	if (path.startsWith("/api/")) return jsonError(404, "not found", "not_found");
+	if (path.startsWith("/api/")) return jsonError(404, "not_found");
 
 	if (path === AUTHORIZE_PATH && isRead) {
 		const res = await handleAuthorize(request, env);
@@ -177,7 +177,7 @@ export default {
 			res = await route(request, env, ctx);
 		} catch (err) {
 			console.error("[hidoko-id] unhandled error", err);
-			res = jsonError(500, "internal error");
+			res = jsonError(500, "internal_error");
 		}
 		return secureResponse(request, env, res);
 	},

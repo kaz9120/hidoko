@@ -2,27 +2,28 @@
 // このページで「いま開いている端末」と「過去の端末」の差を見せて、不審なセッションを
 // 個別に失効できるようにする。「ぜんぶサインアウト」で current 以外をまとめて失効。
 
+import { fill } from "app-kit/copy";
 import { Clock, LogOut, Monitor } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { AccountPage, Note } from "~/components/account-page";
 import { AuthButton } from "~/components/auth-button";
-import { Mark } from "~/components/mark";
+import { copy } from "~/copy";
 import {
 	fetchSessions,
 	revokeOtherSessions,
 	revokeSession,
 	type SessionSummary,
 } from "~/lib/account-api";
-import { ApiError } from "~/lib/auth-api";
+import { errorMessage } from "~/lib/auth-api";
+import { formatDateTime } from "~/lib/format";
+import { pageMeta } from "~/lib/page-meta";
 
-export function meta() {
-	return [
-		{ title: "セッション｜アカウント" },
-		{ name: "robots", content: "noindex,nofollow" },
-	];
-}
+const text = copy.account.sessions;
+
+export const meta = () => pageMeta(copy.account.nav.sessions);
 
 function summarizeUserAgent(ua: string | null): string {
-	if (!ua) return "不明な端末";
+	if (!ua) return text.unknownDevice;
 	// よく出るブラウザ・OS を簡易抽出。完全な UA パーサは入れない。
 	const browser = /Edg\//.test(ua)
 		? "Edge"
@@ -32,7 +33,7 @@ function summarizeUserAgent(ua: string | null): string {
 				? "Safari"
 				: /Firefox\//.test(ua)
 					? "Firefox"
-					: "ブラウザ";
+					: text.unknownBrowser;
 	const os = /iPhone|iPad/.test(ua)
 		? "iOS"
 		: /Android/.test(ua)
@@ -47,28 +48,20 @@ function summarizeUserAgent(ua: string | null): string {
 	return os ? `${browser}・${os}` : browser;
 }
 
-function formatTimestamp(ms: number | null): string {
-	if (!ms) return "—";
-	const d = new Date(ms);
-	return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
 export default function AccountSessionsRoute() {
 	const [sessions, setSessions] = useState<SessionSummary[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [bulkRunning, setBulkRunning] = useState(false);
 
+	const otherCount = sessions?.filter((s) => !s.isCurrent).length ?? 0;
+
 	const load = useCallback(async () => {
 		try {
 			const res = await fetchSessions();
 			setSessions(res.sessions);
 		} catch (err) {
-			const msg =
-				err instanceof ApiError
-					? err.message
-					: "セッション一覧を取得できなかった";
-			setError(msg);
+			setError(errorMessage(err));
 		}
 	}, []);
 
@@ -88,9 +81,7 @@ export default function AccountSessionsRoute() {
 			}
 			await load();
 		} catch (err) {
-			const msg =
-				err instanceof ApiError ? err.message : "セッションを失効できなかった";
-			setError(msg);
+			setError(errorMessage(err));
 		} finally {
 			setBusyId(null);
 		}
@@ -99,9 +90,7 @@ export default function AccountSessionsRoute() {
 	async function onRevokeOthers() {
 		if (bulkRunning) return;
 		if (
-			!window.confirm(
-				"このセッション以外をすべてサインアウトする。続けてもよいか",
-			)
+			!window.confirm(fill(text.logoutOthersConfirm, { count: otherCount }))
 		) {
 			return;
 		}
@@ -111,45 +100,34 @@ export default function AccountSessionsRoute() {
 			await revokeOtherSessions();
 			await load();
 		} catch (err) {
-			const msg =
-				err instanceof ApiError
-					? err.message
-					: "他端末のサインアウトに失敗した";
-			setError(msg);
+			setError(errorMessage(err));
 		} finally {
 			setBulkRunning(false);
 		}
 	}
 
-	const otherCount = sessions?.filter((s) => !s.isCurrent).length ?? 0;
-
 	return (
-		<div className="flex flex-col gap-6">
-			<header className="flex items-start justify-between gap-4 max-md:flex-col">
-				<div>
-					<Mark tone="ember">セッション</Mark>
-					<h1 className="mt-2 mb-1 font-medium text-[22px] text-fg-strong tracking-[-0.01em]">
-						サインインしている端末
-					</h1>
-					<p className="m-0 text-[13px] text-fg-muted leading-[1.7]">
-						身に覚えのない端末があれば失効する
-					</p>
-				</div>
-				<AuthButton
-					size="sm"
-					variant="secondary"
-					onClick={onRevokeOthers}
-					disabled={bulkRunning || otherCount === 0}
-				>
-					<LogOut aria-hidden className="size-3.5" />
-					{bulkRunning ? "失効中…" : `他端末をぜんぶ失効（${otherCount}）`}
-				</AuthButton>
-			</header>
-
-			{error ? <p className="text-[12px] text-danger">{error}</p> : null}
-
+		<AccountPage
+			title={copy.account.nav.sessions}
+			error={error}
+			action={
+				otherCount > 0 ? (
+					<AuthButton
+						size="sm"
+						variant="secondary"
+						onClick={onRevokeOthers}
+						disabled={bulkRunning}
+					>
+						<LogOut aria-hidden className="size-3.5" />
+						{text.logoutOthers}
+					</AuthButton>
+				) : null
+			}
+		>
 			{sessions == null ? (
-				<p className="text-[13px] text-fg-subtle">読み込み中…</p>
+				error ? null : (
+					<Note>{copy.common.loading}</Note>
+				)
 			) : (
 				<ul className="m-0 flex flex-col gap-2.5 p-0">
 					{sessions.map((s) => (
@@ -173,14 +151,16 @@ export default function AccountSessionsRoute() {
 													"color-mix(in oklab, var(--color-brand) 14%, transparent)",
 											}}
 										>
-											このブラウザ
+											{text.current}
 										</span>
 									) : null}
 								</div>
 								<div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 font-mono text-[11px] text-fg-subtle">
 									<span className="flex items-center gap-1">
 										<Clock aria-hidden className="size-3" />
-										最終 {formatTimestamp(s.lastSeenAt ?? s.createdAt)}
+										{fill(text.lastSeen, {
+											time: formatDateTime(s.lastSeenAt ?? s.createdAt),
+										})}
 									</span>
 									{s.ip ? <span>{s.ip}</span> : null}
 								</div>
@@ -191,12 +171,12 @@ export default function AccountSessionsRoute() {
 								disabled={busyId === s.id}
 								onClick={() => onRevoke(s.id, s.isCurrent)}
 							>
-								{busyId === s.id ? "失効中…" : "失効"}
+								{copy.common.logout}
 							</AuthButton>
 						</li>
 					))}
 				</ul>
 			)}
-		</div>
+		</AccountPage>
 	);
 }

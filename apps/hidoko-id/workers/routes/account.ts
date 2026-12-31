@@ -51,22 +51,18 @@ export async function requireUser(
 	const token = readSessionToken(request);
 	const user = await loadSession(env, token);
 	if (!user || !token) {
-		return jsonError(401, "サインインが必要", "unauthenticated");
+		return jsonError(401, "unauthenticated");
 	}
 	const sessionId = await currentSessionId(token);
 	if (!sessionId) {
-		return jsonError(401, "サインインが必要", "unauthenticated");
+		return jsonError(401, "unauthenticated");
 	}
 	return { user, sessionId };
 }
 
 export function requireRecentAuth(user: SessionUser): Response | null {
 	if (now() - user.authenticatedAt <= RECENT_AUTH_MS) return null;
-	return jsonError(
-		403,
-		"確認のため、もう一度サインインする",
-		"reauth_required",
-	);
+	return jsonError(403, "reauth_required");
 }
 
 /**
@@ -143,7 +139,7 @@ export async function handleRevokeSession(
 		.run();
 
 	if (!result.meta.changes) {
-		return jsonError(404, "対象のセッションが見つからない", "not_found");
+		return jsonError(404, "not_found");
 	}
 	audit("sessions_revoked", { userId: user.id });
 	return jsonOk({});
@@ -191,12 +187,12 @@ export async function handleUpdateProfile(
 	const { user } = guard;
 
 	const body = await readJson<ProfileBody>(request);
-	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
+	if (!body) return jsonError(400, "bad_json");
 
 	const displayName = normalizeOptionalString(body.displayName, 60);
 	const avatarUrl = normalizeAvatarUrl(body.avatarUrl);
 	if (avatarUrl === undefined) {
-		return jsonError(400, "アバター URL の形式が不正", "invalid_avatar");
+		return jsonError(400, "invalid_avatar");
 	}
 
 	const t = now();
@@ -236,15 +232,11 @@ export async function handleChangePassword(
 	const { user, sessionId } = guard;
 
 	const body = await readJson<PasswordBody>(request);
-	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
+	if (!body) return jsonError(400, "bad_json");
 
 	const newPassword = str(body.newPassword);
 	if (!isAcceptablePassword(newPassword)) {
-		return jsonError(
-			400,
-			"パスワードは英数字を含む 12 文字以上が必要",
-			"invalid_password",
-		);
+		return jsonError(400, "invalid_password");
 	}
 
 	const row = await env.DB.prepare(
@@ -252,26 +244,18 @@ export async function handleChangePassword(
 	)
 		.bind(user.id)
 		.first<{ password_hash: string }>();
-	if (!row) return jsonError(401, "サインインが必要", "unauthenticated");
+	if (!row) return jsonError(401, "unauthenticated");
 
 	const hasRealPassword = row.password_hash !== EXTERNAL_ONLY_PASSWORD_HASH;
 	if (hasRealPassword) {
 		const currentPassword = str(body.currentPassword);
 		if (!currentPassword) {
-			return jsonError(
-				400,
-				"現在のパスワードが必要",
-				"current_password_required",
-			);
+			return jsonError(400, "current_password_required");
 		}
 		if (!(await allowAccount(env, user.email))) return tooManyRequests();
 		const ok = await verifyPassword(currentPassword, row.password_hash);
 		if (!ok) {
-			return jsonError(
-				401,
-				"現在のパスワードが違う",
-				"current_password_mismatch",
-			);
+			return jsonError(401, "current_password_mismatch");
 		}
 	} else {
 		const stale = requireRecentAuth(user);
@@ -316,21 +300,21 @@ export async function handleRequestEmailChange(
 	if (stale) return stale;
 
 	const body = await readJson<EmailChangeBody>(request);
-	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
+	if (!body) return jsonError(400, "bad_json");
 
 	const newEmail = parseEmail(body.newEmail);
 	if (!newEmail) {
-		return jsonError(400, "メールアドレスの形式が正しくない", "invalid_email");
+		return jsonError(400, "invalid_email");
 	}
 	if (newEmail === user.email) {
-		return jsonError(400, "新しいメールが現在と同じ", "email_unchanged");
+		return jsonError(400, "email_unchanged");
 	}
 	// 取られているメールには付け替えない（既存ユーザーへの衝突防止）。
 	const conflict = await env.DB.prepare("SELECT id FROM users WHERE email = ?")
 		.bind(newEmail)
 		.first<{ id: string }>();
 	if (conflict) {
-		return jsonError(409, "そのメールは既に使われている", "email_taken");
+		return jsonError(409, "email_taken");
 	}
 
 	if (
@@ -407,15 +391,11 @@ export async function handleDeleteAccount(
 	if (stale) return stale;
 
 	const body = await readJson<DeleteBody>(request);
-	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
+	if (!body) return jsonError(400, "bad_json");
 
 	const confirmEmail = str(body.confirmEmail).trim().toLowerCase();
 	if (confirmEmail !== user.email) {
-		return jsonError(
-			400,
-			"確認のため現在のメールアドレスをそのまま入力する",
-			"confirm_email_mismatch",
-		);
+		return jsonError(400, "confirm_email_mismatch");
 	}
 
 	await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id).run();

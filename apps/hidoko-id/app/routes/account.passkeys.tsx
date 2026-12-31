@@ -1,15 +1,19 @@
 // /account/passkeys — パスキーの登録と削除。
 
+import { fill } from "app-kit/copy";
 import { KeyRound, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { AccountPage, Note } from "~/components/account-page";
 import { AuthButton } from "~/components/auth-button";
-import { Mark } from "~/components/mark";
+import { copy } from "~/copy";
 import {
 	deletePasskey,
 	fetchPasskeys,
 	type Passkey,
 	redirectForReauth,
 } from "~/lib/account-api";
+import { formatDate } from "~/lib/format";
+import { pageMeta } from "~/lib/page-meta";
 import {
 	passkeyErrorMessage,
 	registerPasskey,
@@ -18,16 +22,9 @@ import {
 
 const PATH = "/account/passkeys";
 
-export function meta() {
-	return [
-		{ title: "パスキー｜アカウント" },
-		{ name: "robots", content: "noindex,nofollow" },
-	];
-}
+const text = copy.account.passkeys;
 
-function formatDate(at: number): string {
-	return new Date(at).toLocaleDateString("ja-JP");
-}
+export const meta = () => pageMeta(copy.account.nav.passkeys);
 
 export default function AccountPasskeysRoute() {
 	const [passkeys, setPasskeys] = useState<Passkey[] | null>(null);
@@ -39,7 +36,7 @@ export default function AccountPasskeysRoute() {
 		try {
 			setPasskeys(await fetchPasskeys());
 		} catch (err) {
-			setError(passkeyErrorMessage(err, "パスキーを取得できなかった"));
+			setError(passkeyErrorMessage(err));
 		}
 	}, []);
 
@@ -47,11 +44,7 @@ export default function AccountPasskeysRoute() {
 		load();
 	}, [load]);
 
-	async function run(
-		id: string,
-		action: () => Promise<void>,
-		fallback: string,
-	): Promise<void> {
+	async function run(id: string, action: () => Promise<void>): Promise<void> {
 		setBusy(id);
 		setError(null);
 		try {
@@ -59,39 +52,24 @@ export default function AccountPasskeysRoute() {
 			await load();
 		} catch (err) {
 			if (redirectForReauth(err, PATH)) return;
-			setError(passkeyErrorMessage(err, fallback));
+			setError(passkeyErrorMessage(err));
 		} finally {
 			setBusy(null);
 		}
 	}
 
 	return (
-		<div className="flex flex-col gap-6">
-			<header>
-				<Mark tone="ember">パスキー</Mark>
-				<h1 className="mt-2 mb-1 font-medium text-[22px] text-fg-strong tracking-[-0.01em]">
-					顔や指紋でサインインする
-				</h1>
-				<p className="m-0 text-[13px] text-fg-muted leading-[1.7]">
-					パスワードの代わりに、端末の顔認証、指紋、PIN
-					を使う。偽のサイトでは使えないので、パスワードより安全
-				</p>
-			</header>
-
-			{error ? (
-				<p role="alert" className="m-0 text-[12px] text-danger">
-					{error}
-				</p>
-			) : null}
-
+		<AccountPage
+			title={copy.account.nav.passkeys}
+			lead={text.lead}
+			error={error}
+		>
 			{passkeys == null ? (
 				error ? null : (
-					<p className="m-0 text-[13px] text-fg-subtle">読み込み中…</p>
+					<Note>{copy.common.loading}</Note>
 				)
 			) : passkeys.length === 0 ? (
-				<p className="m-0 text-[13px] text-fg-subtle">
-					登録したパスキーはまだない
-				</p>
+				<Note>{text.empty}</Note>
 			) : (
 				<ul className="m-0 flex flex-col gap-2.5 p-0">
 					{passkeys.map((item) => (
@@ -105,26 +83,23 @@ export default function AccountPasskeysRoute() {
 									{item.name}
 								</p>
 								<p className="mt-1 mb-0 text-[12px] text-fg-subtle">
-									{formatDate(item.createdAt)} に登録・
+									{fill(text.created, { date: formatDate(item.createdAt) })}
 									{item.lastUsedAt
-										? `${formatDate(item.lastUsedAt)} に使用`
-										: "まだ使っていない"}
+										? `・${fill(text.lastUsed, { date: formatDate(item.lastUsedAt) })}`
+										: null}
 								</p>
 							</div>
 							<AuthButton
 								size="sm"
 								variant="ghost"
-								aria-label={`${item.name}（${formatDate(item.createdAt)} に登録）を削除`}
+								aria-label={fill(text.removeLabel, {
+									name: item.name,
+									date: formatDate(item.createdAt),
+								})}
 								disabled={busy !== null}
-								onClick={() =>
-									run(
-										item.id,
-										() => deletePasskey(item.id),
-										"パスキーを削除できなかった",
-									)
-								}
+								onClick={() => run(item.id, () => deletePasskey(item.id))}
 							>
-								{busy === item.id ? "削除中…" : "削除"}
+								{text.remove}
 							</AuthButton>
 						</li>
 					))}
@@ -136,23 +111,15 @@ export default function AccountPasskeysRoute() {
 					<AuthButton
 						variant="primary"
 						disabled={busy !== null || passkeys == null}
-						onClick={() =>
-							run("new", registerPasskey, "パスキーを登録できなかった")
-						}
+						onClick={() => run("new", registerPasskey)}
 					>
 						<Plus aria-hidden className="size-4" />
-						{busy === "new" ? "登録中…" : "パスキーを登録"}
+						{text.add}
 					</AuthButton>
 				</div>
 			) : (
-				<p className="m-0 text-[13px] text-fg-muted">
-					このブラウザはパスキーに対応していない
-				</p>
+				<Note>{text.unsupported}</Note>
 			)}
-
-			<p className="m-0 text-[12px] text-fg-subtle leading-[1.7]">
-				端末をなくしたときは、ここから削除する。パスワードを再設定すると、登録したパスキーはすべて消える
-			</p>
-		</div>
+		</AccountPage>
 	);
 }

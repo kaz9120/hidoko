@@ -1,25 +1,19 @@
 import { NewPasswordForm } from "~/components/new-password-form";
+import { copy } from "~/copy";
 import { resetConfirm } from "~/lib/auth-api";
+import { pageMeta } from "~/lib/page-meta";
 
-export function meta() {
-	return [
-		{ title: "新しいパスワード｜パスワード再設定" },
-		{ name: "robots", content: "noindex,nofollow" },
-	];
-}
+export const meta = () => pageMeta(copy.setPassword.title);
 
 export default function ResetNewRoute() {
 	return (
 		<NewPasswordForm
-			mark="新しいパスワード"
-			title="パスワードを更新する"
-			description="更新すると、他端末からはサインアウトされる"
-			submitLabel="パスワードを更新"
+			lead={copy.setPassword.reset}
 			onSubmit={async (body) => {
 				await resetConfirm(body);
 				return "/reset/done";
 			}}
-			retry={{ label: "もう一度リンクを送る", to: "/reset" }}
+			retryTo="/reset"
 		/>
 	);
 }

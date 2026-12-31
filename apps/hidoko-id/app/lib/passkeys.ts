@@ -10,7 +10,13 @@ import {
 	startRegistration,
 	WebAuthnError,
 } from "@simplewebauthn/browser";
-import { ApiError, postJson, type SigninResponse } from "./auth-api";
+import { copy } from "~/copy";
+import {
+	ApiError,
+	errorMessage,
+	postJson,
+	type SigninResponse,
+} from "./auth-api";
 
 // サーバー側の期限（10 分）より少し短くする。
 const OPTIONS_MAX_AGE_MS = 9 * 60 * 1000;
@@ -25,15 +31,16 @@ export function isPasskeyCanceled(err: unknown): boolean {
 	);
 }
 
-export function passkeyErrorMessage(err: unknown, fallback: string): string {
-	if (err instanceof ApiError) return err.message;
-	if (isPasskeyCanceled(err)) return "パスキーの操作を取り消した";
-	if (err instanceof WebAuthnError) {
-		if (err.code === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED") {
-			return "この端末のパスキーは登録済み";
-		}
+/** 画面に出す文。本人が取り消しただけなら null。 */
+export function passkeyErrorMessage(err: unknown): string | null {
+	if (isPasskeyCanceled(err)) return null;
+	if (
+		err instanceof WebAuthnError &&
+		err.code === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED"
+	) {
+		return copy.errors.already_registered;
 	}
-	return fallback;
+	return errorMessage(err);
 }
 
 export async function registerPasskey(): Promise<void> {

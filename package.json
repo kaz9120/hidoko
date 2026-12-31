@@ -8,12 +8,13 @@
 	],
 	"scripts": {
 		"check": "biome check --write .",
-		"check:ci": "biome check .",
+		"check:ci": "biome check . && bun run copy:check",
 		"typecheck": "bun run --filter '*' typecheck && tsc -p scripts",
 		"test": "bun run --filter '*' test",
 		"cf:watch-paths": "bun scripts/sync-build-watch-paths.ts",
+		"copy:check": "bun scripts/check-copy.ts",
 		"takibi:check": "bun scripts/check-takibi-classes.ts",
-		"preflight": "bun run check && bun run typecheck && bun run takibi:check && bun run test",
+		"preflight": "bun run check && bun run typecheck && bun run takibi:check && bun run copy:check && bun run test",
 		"vrt:run": "reg-suit run"
 	},
 	"devDependencies": {

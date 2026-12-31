@@ -1,5 +1,7 @@
 // SPA から Worker の /api/* を呼ぶラッパ。サーバー側のレスポンス型をここに集約する。
 
+import { errorText } from "~/copy";
+
 export interface SignupRequest {
 	email: string;
 	password: string;
@@ -27,20 +29,29 @@ export interface SigninResponse {
 	redirectTo: string;
 }
 
-export interface ApiErrorBody {
-	ok: false;
-	error: string;
-	code?: string;
-}
-
 export class ApiError extends Error {
 	code: string | undefined;
 	status: number;
-	constructor(status: number, message: string, code?: string) {
-		super(message);
+	constructor(status: number, code?: string) {
+		super(`HTTP ${status} ${code ?? ""}`);
 		this.code = code;
 		this.status = status;
 	}
+}
+
+/** エラーを画面に出す文にする。 */
+export function errorMessage(err: unknown, fallback?: string): string {
+	return errorText(err instanceof ApiError ? err.code : undefined, fallback);
+}
+
+/** Worker の JSON を読む。失敗の応答なら ApiError を投げる。 */
+export async function readJsonOk<T>(res: Response): Promise<T> {
+	const body = (await res.json().catch(() => null)) as {
+		ok?: boolean;
+		code?: string;
+	} | null;
+	if (!res.ok || body?.ok !== true) throw new ApiError(res.status, body?.code);
+	return body as T;
 }
 
 export async function postJson<T>(path: string, body: unknown): Promise<T> {
@@ -50,31 +61,7 @@ export async function postJson<T>(path: string, body: unknown): Promise<T> {
 		body: JSON.stringify(body),
 		credentials: "same-origin",
 	});
-	const text = await res.text();
-	let parsed: unknown = null;
-	try {
-		parsed = text ? JSON.parse(text) : null;
-	} catch {
-		// ignore — fall through to error
-	}
-	if (!res.ok || !parsed || typeof parsed !== "object") {
-		const body = (parsed ?? {}) as Partial<ApiErrorBody>;
-		throw new ApiError(
-			res.status,
-			body.error ?? `HTTP ${res.status}`,
-			body.code,
-		);
-	}
-	const obj = parsed as { ok?: boolean };
-	if (obj.ok !== true) {
-		const body = parsed as Partial<ApiErrorBody>;
-		throw new ApiError(
-			res.status,
-			body.error ?? `HTTP ${res.status}`,
-			body.code,
-		);
-	}
-	return parsed as T;
+	return readJsonOk<T>(res);
 }
 
 export function signup(req: SignupRequest): Promise<SignupResponse> {

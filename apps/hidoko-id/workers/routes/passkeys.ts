@@ -10,6 +10,7 @@ import {
 	verifyRegistrationResponse,
 } from "@simplewebauthn/server";
 import { isoBase64URL, isoUint8Array } from "@simplewebauthn/server/helpers";
+import { copy } from "../../app/copy";
 import { audit } from "../audit";
 import { readHostCookie, serializeHostCookie } from "../cookies";
 import { sendPasskeyNotice } from "../email";
@@ -21,7 +22,6 @@ import type { Env } from "../types";
 import { requireRecentAuth, requireUser } from "./account";
 import { inBackground, jsonError, jsonOk, readJson } from "./helpers";
 
-const RP_NAME = "共通アカウント";
 const MAX_PASSKEYS = 10;
 const CHALLENGE_TTL_MS = 10 * 60 * 1000;
 // EdDSA、ES256、RS256
@@ -33,10 +33,10 @@ const CHALLENGE_COOKIE = "hidoko_webauthn";
 
 // 登録したパスキーの保管先の名前。一覧で見分けるためだけに使う。
 const PROVIDERS: Record<string, string> = {
-	"fbfc3007-154e-4ecc-8c0b-6e020557d7bd": "Apple パスワード",
-	"dd4ec289-e01d-41c9-bb89-70fa845d4bf2": "Apple パスワード",
-	"ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4": "Google パスワードマネージャー",
-	"adce0002-35bc-c60a-648b-0b25f1f05503": "Mac の Chrome",
+	"fbfc3007-154e-4ecc-8c0b-6e020557d7bd": copy.passkeyNames.apple,
+	"dd4ec289-e01d-41c9-bb89-70fa845d4bf2": copy.passkeyNames.apple,
+	"ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4": copy.passkeyNames.google,
+	"adce0002-35bc-c60a-648b-0b25f1f05503": copy.passkeyNames.macChrome,
 	"08987058-cadc-4b81-b6e1-30de50dcbe96": "Windows Hello",
 	"9ddd1817-af5a-4672-a2b5-3e3dd95000a9": "Windows Hello",
 	"6028b017-b1d4-4c02-b4b3-afcdafc96bb2": "Windows Hello",
@@ -106,11 +106,7 @@ async function takeChallenge(
 }
 
 function challengeExpired(): Response {
-	return jsonError(
-		400,
-		"時間が経ちすぎた。もう一度やり直す",
-		"challenge_expired",
-	);
+	return jsonError(400, "challenge_expired");
 }
 
 /** GET /api/passkeys */
@@ -153,16 +149,12 @@ export async function handlePasskeyRegisterOptions(
 		.bind(user.id)
 		.all<Pick<PasskeyRow, "id" | "transports">>();
 	if (results.length >= MAX_PASSKEYS) {
-		return jsonError(
-			409,
-			`パスキーは ${MAX_PASSKEYS} 個まで。使っていないものを消してから登録する`,
-			"too_many_passkeys",
-		);
+		return jsonError(409, "too_many_passkeys");
 	}
 
 	const { challenge, cookie } = await issueChallenge(env, request, user.id);
 	const options = await generateRegistrationOptions({
-		rpName: RP_NAME,
+		rpName: copy.passkeyNames.service,
 		rpID: relyingParty(env, request).id,
 		userID: isoUint8Array.fromUTF8String(user.id),
 		userName: user.email,
@@ -197,7 +189,7 @@ export async function handlePasskeyRegisterVerify(
 	if (stale) return stale;
 
 	const body = await readJson<{ response: RegistrationResponseJSON }>(request);
-	if (!body) return jsonError(400, "リクエストボディが不正", "bad_json");
+	if (!body) return jsonError(400, "bad_json");
 	const expectedChallenge = await takeChallenge(env, request, user.id);
 	if (!expectedChallenge) return challengeExpired();
 
@@ -214,11 +206,11 @@ export async function handlePasskeyRegisterVerify(
 		() => undefined,
 	);
 	if (!info) {
-		return jsonError(400, "パスキーを確認できなかった", "invalid_passkey");
+		return jsonError(400, "invalid_passkey");
 	}
 
 	const { credential } = info;
-	const name = PROVIDERS[info.aaguid] ?? "パスキー";
+	const name = PROVIDERS[info.aaguid] ?? copy.passkeyNames.unknown;
 	const inserted = await env.DB.prepare(
 		`INSERT INTO passkeys (id, user_id, public_key, counter, transports, name, created_at)
 		 VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING id`,
@@ -234,11 +226,11 @@ export async function handlePasskeyRegisterVerify(
 		)
 		.first();
 	if (!inserted) {
-		return jsonError(409, "このパスキーは登録済み", "already_registered");
+		return jsonError(409, "already_registered");
 	}
 	audit("passkey_added", { userId: user.id });
 	await inBackground(env, ctx, "passkey notice", () =>
-		sendPasskeyNotice(env, { to: user.email, name, change: "added" }),
+		sendPasskeyNotice(env, { to: user.email, change: "added" }),
 	);
 	return jsonOk({});
 }
@@ -257,20 +249,16 @@ export async function handleDeletePasskey(
 	if (stale) return stale;
 
 	const deleted = await env.DB.prepare(
-		"DELETE FROM passkeys WHERE id = ? AND user_id = ? RETURNING name",
+		"DELETE FROM passkeys WHERE id = ? AND user_id = ? RETURNING id",
 	)
 		.bind(passkeyId, user.id)
-		.first<{ name: string }>();
+		.first<{ id: string }>();
 	if (!deleted) {
-		return jsonError(404, "対象のパスキーが見つからない", "not_found");
+		return jsonError(404, "not_found");
 	}
 	audit("passkey_removed", { userId: user.id });
 	await inBackground(env, ctx, "passkey notice", () =>
-		sendPasskeyNotice(env, {
-			to: user.email,
-			name: deleted.name,
-			change: "removed",
-		}),
+		sendPasskeyNotice(env, { to: user.email, change: "removed" }),
 	);
 	return jsonOk({});
 }
@@ -303,7 +291,7 @@ export async function handlePasskeySigninVerify(
 	}>(request);
 	const response = body?.response as AuthenticationResponseJSON | undefined;
 	if (!body || typeof response?.id !== "string") {
-		return jsonError(400, "リクエストボディが不正", "bad_json");
+		return jsonError(400, "bad_json");
 	}
 	if (!(await allowClient(env, request))) return tooManyRequests();
 	const expectedChallenge = await takeChallenge(env, request, null);
@@ -317,11 +305,7 @@ export async function handlePasskeySigninVerify(
 		.first<PasskeyRow>();
 	if (!passkey) {
 		audit("signin_failed", { reason: "unknown_passkey" });
-		return jsonError(
-			401,
-			"このパスキーは登録されていない。別の方法でサインインする",
-			"unknown_passkey",
-		);
+		return jsonError(401, "unknown_passkey");
 	}
 
 	const rp = relyingParty(env, request);
@@ -346,7 +330,7 @@ export async function handlePasskeySigninVerify(
 			reason: "invalid_passkey",
 			userId: passkey.user_id,
 		});
-		return jsonError(401, "パスキーを確認できなかった", "invalid_passkey");
+		return jsonError(401, "invalid_passkey");
 	}
 
 	await env.DB.prepare(

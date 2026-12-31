@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { copy } from "../../app/copy";
 import { hashPassword, needsRehash, verifyPassword } from "../password";
 import { clientKey } from "../rate-limit";
 import { APP_ORIGIN, Browser, codeOf, ORIGIN, TestApp } from "./harness";
@@ -76,7 +77,7 @@ describe("サインアップとメール確認", () => {
 		await createOwner();
 		const before = app.user(EMAIL);
 		const known = await attacker.signup(EMAIL, ATTACKER_PASSWORD);
-		expect(app.mails.at(-1)?.subject).toBe("アカウントはすでに登録済み");
+		expect(app.mails.at(-1)?.subject).toBe(copy.mail.accountExists.subject);
 		const unknown = await attacker.signup("new@example.com", PASSWORD);
 		expect(known.status).toBe(unknown.status);
 		expect(Object.keys(await known.json())).toEqual(

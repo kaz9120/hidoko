@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { LogoMark } from "~/components/logo-mark";
+import { copy } from "~/copy";
 
 /** 利用規約とプライバシーポリシーの枠 */
 export function LegalPage({
@@ -15,8 +16,8 @@ export function LegalPage({
 	return (
 		<main className="min-h-dvh bg-surface px-6 py-10 text-fg">
 			<div className="mx-auto flex max-w-prose flex-col gap-8">
-				<Link aria-label="アカウント" className="self-start" to="/">
-					<LogoMark size={22} title="アカウント" />
+				<Link aria-label={copy.common.site} className="self-start" to="/">
+					<LogoMark size={22} title={copy.common.site} />
 				</Link>
 				<header className="space-y-2">
 					<h1 className="font-semibold text-2xl text-fg-strong">{title}</h1>
