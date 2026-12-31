@@ -1,5 +1,7 @@
+import { fill } from "app-kit/copy";
+import type { Copy } from "~/copy";
 import { examGenreOf } from "./coach";
-import { EXAM_GENRE_IDS, type ExamGenreId, genreById } from "./genres";
+import { EXAM_GENRE_IDS, type ExamGenreId } from "./genres";
 import { firstTryCorrect, type Progress } from "./progress";
 import type { QuestionMeta } from "./question-index";
 
@@ -21,24 +23,12 @@ export const gradeOf = (rate: number) =>
 const EVEN_SPREAD = 1;
 const EVEN_AVERAGE = 4;
 
-export const TYPES = {
-	kotoba: "ことばの使い手",
-	"geo-history": "時代をめぐる旅人",
-	"politics-economy": "しくみの読み手",
-	society: "社会の観察者",
-	world: "世界を見渡す人",
-	science: "自然の探究者",
-	life: "暮らしの知恵者",
-	sports: "名勝負の語り部",
-	art: "美の案内人",
-	culture: "流行の目利き",
-	all: "10教科の万能選手",
-} satisfies Record<ExamGenreId | "all", string>;
-
-export type TypeId = keyof typeof TYPES;
+/** 二つ名。言葉は app/copy の titles にある */
+export const TYPE_IDS = [...EXAM_GENRE_IDS, "all"] as const;
+export type TypeId = (typeof TYPE_IDS)[number];
 
 const isTypeId = (value: string | null): value is TypeId =>
-	value !== null && Object.hasOwn(TYPES, value);
+	TYPE_IDS.includes(value as TypeId);
 
 /** 人に見せる通知表。リンクに載るのもこれだけ */
 export interface Report {
@@ -155,18 +145,23 @@ export function parseReport(params: URLSearchParams): Report | undefined {
 }
 
 /** 評価のいちばん高い教科といちばん低い教科から作る、一言の所見 */
-export function remark({ grades }: Report): string {
+export function remark(copy: Copy, { grades }: Report): string {
+	const text = copy.reportCard;
 	const max = Math.max(...grades);
 	const min = Math.min(...grades);
 	const names = (grade: number) =>
 		EXAM_GENRE_IDS.filter((_, i) => grades[i] === grade)
 			.slice(0, 2)
-			.map((id) => genreById(id).name)
-			.join("と");
+			.map((id) => copy.genres[id].name)
+			.join(text.and);
 	return max === min
-		? "どの教科も同じ力で、偏りがありません。"
-		: `${names(max)}が得意で、${names(min)}に伸びしろがあります。`;
+		? text.even
+		: fill(text.remark, { best: names(max), rest: names(min) });
 }
 
-export const reportText = (r: Report) =>
-	`教養の通知表は「${TYPES[r.type]}」でした。\n初見の正答率は${r.percent}%。${remark(r)}\n#教養クイズ`;
+export const reportText = (copy: Copy, r: Report) =>
+	fill(copy.reportCard.text, {
+		title: copy.titles[r.type],
+		rate: r.percent,
+		remark: remark(copy, r),
+	});

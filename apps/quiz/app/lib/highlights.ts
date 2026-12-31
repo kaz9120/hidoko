@@ -1,3 +1,5 @@
+import { fill } from "app-kit/copy";
+import type { Copy } from "~/copy";
 import type { Goal } from "./coach";
 import { dayKey } from "./exam";
 import type { Progress } from "./progress";
@@ -49,12 +51,14 @@ export interface Highlight {
 
 /** 解き終えたときに知らせる、続けた成果。伝えることがなければ空 */
 export function highlightsOf({
+	copy,
 	before,
 	finishedAt,
 	results,
 	progress,
 	goal,
 }: {
+	copy: Copy;
 	/** 始めたときの記録。古い出題にはない */
 	before: SessionStart | undefined;
 	finishedAt: number;
@@ -62,6 +66,7 @@ export function highlightsOf({
 	progress: Progress;
 	goal: Goal;
 }): Highlight[] {
+	const text = copy.highlights;
 	const out: Highlight[] = [];
 	const today = dayKey(finishedAt);
 	const seen = progress.days?.[today]?.seen ?? 0;
@@ -75,23 +80,24 @@ export function highlightsOf({
 			const isBest = streak > 1 && streak === longestStreak(progress.days);
 			out.push({
 				kind: "streak",
-				title: streak === 1 ? "今日の分を解きました" : `${streak}日連続です`,
+				title:
+					streak === 1 ? text.firstDay : fill(text.streak, { days: streak }),
 				note:
 					streak === 1
 						? total === 1
-							? "明日も解くと、2日連続になります"
-							: `これまでに合計${total}日解いています`
+							? text.firstDayNote
+							: fill(text.totalDays, { days: total })
 						: isBest && total > streak
-							? "これまでで最も長く続いています"
-							: `次の節目は${nextStreakMilestone(streak)}日です`,
+							? text.longest
+							: fill(text.nextMilestone, { days: nextStreakMilestone(streak) }),
 				special: isStreakMilestone(streak),
 			});
 		}
 		if (seenBefore < goal.daily && seen >= goal.daily) {
 			out.push({
 				kind: "goal",
-				title: "今日の目標に届きました",
-				note: `今日は${seen}問解きました`,
+				title: text.goal,
+				note: fill(text.goalNote, { count: seen }),
 				special: true,
 			});
 		}
@@ -102,7 +108,7 @@ export function highlightsOf({
 		if (covered !== undefined) {
 			out.push({
 				kind: "covered",
-				title: `学習した問題が${covered}問に届きました`,
+				title: fill(text.covered, { count: covered }),
 				special: true,
 			});
 		}
@@ -110,7 +116,7 @@ export function highlightsOf({
 
 	const correct = results.filter((r) => r.correct);
 	if (results.length >= PERFECT_MIN && correct.length === results.length) {
-		out.push({ kind: "perfect", title: "全問正解です", special: true });
+		out.push({ kind: "perfect", title: text.perfect, special: true });
 	}
 	// 今回は正解したのに間違えた記録があれば、前に間違えた問題
 	const recovered = correct.filter(
@@ -119,7 +125,7 @@ export function highlightsOf({
 	if (recovered > 0) {
 		out.push({
 			kind: "recovered",
-			title: `前に間違えた${recovered}問に正解しました`,
+			title: fill(text.recovered, { count: recovered }),
 			special: false,
 		});
 	}

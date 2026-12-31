@@ -6,7 +6,8 @@
 	"sideEffects": false,
 	"exports": {
 		".": "./src/index.ts",
-		"./copy": "./src/copy.tsx"
+		"./copy": "./src/copy.tsx",
+		"./locale": "./src/locale.ts"
 	},
 	"dependencies": {
 		"agentation": "^3.0.2"

@@ -4,6 +4,7 @@ import { toast } from "takibi-design-system";
 import type { Change } from "./changes";
 import { selectPlan } from "./coach";
 import { dayKey } from "./exam";
+import { useCopy, useLocalePath } from "./locale";
 import { QUESTION_INDEX } from "./question-index";
 import { loadedQuestion, loadQuestions } from "./questions";
 import {
@@ -64,6 +65,8 @@ async function startQuiz(
 /** 出題を始めて、問題の画面へ移る。問題を読み込む間は pending が true になる */
 export function useStartQuiz() {
 	const navigate = useNavigate();
+	const path = useLocalePath();
+	const { load } = useCopy();
 	const [pending, setPending] = useState(false);
 	const mounted = useRef(false);
 	useEffect(() => {
@@ -77,22 +80,16 @@ export function useStartQuiz() {
 		setPending(true);
 		try {
 			const result = await startQuiz(request, ids, () => mounted.current);
-			if (result === "started") navigate("/quiz");
+			if (result === "started") navigate(path("/quiz"));
 			if (result === "empty") {
-				if (request.mode === "review") navigate("/review");
+				if (request.mode === "review") navigate(path("/review"));
 				toast.add({
-					title:
-						request.mode === "review"
-							? "いま復習する時期の問題はありません"
-							: "条件に合う問題がありません",
+					title: request.mode === "review" ? load.noneDue : load.noMatch,
 				});
 			}
 		} catch {
 			if (!mounted.current) return;
-			toast.add({
-				title: "問題を読み込めませんでした",
-				description: "通信を確かめて、もう一度押してください",
-			});
+			toast.add({ title: load.failed, description: load.failedHint });
 		} finally {
 			setPending(false);
 		}

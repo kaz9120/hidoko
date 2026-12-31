@@ -1,3 +1,4 @@
+import { fill } from "app-kit/copy";
 import { useState } from "react";
 import {
 	Button,
@@ -10,6 +11,7 @@ import {
 } from "takibi-design-system";
 import { LoadState } from "~/components/load-state";
 import { QuestionList } from "~/components/question-list";
+import { useCopy } from "~/lib/locale";
 import { dueAt } from "~/lib/progress";
 import { metaById, QUESTION_INDEX } from "~/lib/question-index";
 import { loadedQuestion } from "~/lib/questions";
@@ -18,20 +20,16 @@ import { pageMeta } from "~/lib/site";
 import { progressStore, useNow } from "~/lib/store";
 import { useQuestions } from "~/lib/use-questions";
 
-export const meta = () =>
-	pageMeta("復習", "間違えた問題と、あとで見る問題を復習します。");
+export const meta = pageMeta((copy) => copy.review);
 
 const REVIEW_COUNT = 20;
 /** 一覧に一度に並べる数 */
 const PAGE = 50;
 
-function dueLabel(due: number, now: number) {
-	if (due <= now) return "復習の時期です";
-	const days = Math.ceil((due - now) / (24 * 60 * 60 * 1000));
-	return `次の復習は${days}日後`;
-}
+const DAY = 24 * 60 * 60 * 1000;
 
 export default function Review() {
+	const { review } = useCopy();
 	const { start, pending } = useStartQuiz();
 	const progress = progressStore.use();
 	const [view, setView] = useState("missed");
@@ -46,15 +44,10 @@ export default function Review() {
 
 	return (
 		<div className="flex flex-col gap-6">
-			<div className="space-y-1">
-				<h1 className="font-semibold text-2xl text-fg-strong">復習</h1>
-				<p className="text-fg-muted text-sm">
-					間違えた問題は、正解するたびに1日、3日、7日、14日、30日と間を空けて出ます。
-				</p>
-			</div>
+			<h1 className="font-semibold text-2xl text-fg-strong">{review.page}</h1>
 
 			<ToggleGroup
-				aria-label="表示する問題"
+				aria-label={review.show}
 				onValueChange={(v) => {
 					if (v[0]) setView(v[0]);
 				}}
@@ -63,26 +56,23 @@ export default function Review() {
 				variant="segmented"
 			>
 				<ToggleGroupItem value="missed">
-					間違えた問題 {missed.length}
+					{fill(review.missed, { count: missed.length })}
 				</ToggleGroupItem>
 				<ToggleGroupItem value="bookmarks">
-					あとで見る {bookmarks.length}
+					{fill(review.saved, { count: bookmarks.length })}
 				</ToggleGroupItem>
 			</ToggleGroup>
 
 			{view === "missed" &&
 				(missed.length === 0 ? (
 					<EmptyState>
-						<EmptyStateTitle>間違えた問題はまだありません</EmptyStateTitle>
-						<EmptyStateDescription>
-							問題を解くと、間違えたものがここに残ります。
-						</EmptyStateDescription>
+						<EmptyStateTitle>{review.missedEmpty}</EmptyStateTitle>
 						<EmptyStateActions>
 							<Button
 								disabled={pending}
 								onClick={() => start({ mode: "quick", count: 10 })}
 							>
-								10問を解く
+								{review.startNew}
 							</Button>
 						</EmptyStateActions>
 					</EmptyState>
@@ -94,17 +84,22 @@ export default function Review() {
 								onClick={() => start({ mode: "review", count: REVIEW_COUNT })}
 								size="lg"
 							>
-								{Math.min(dueCount, REVIEW_COUNT)}問を復習する
+								{fill(review.start, {
+									count: Math.min(dueCount, REVIEW_COUNT),
+								})}
 							</Button>
 						) : (
-							<p className="text-fg-muted text-sm">
-								いま復習する時期の問題はありません。
-							</p>
+							<p className="text-fg-muted text-sm">{review.none}</p>
 						)}
 						<Questions
 							items={missed.map((m) => ({
 								id: m.id,
-								note: dueLabel(m.due, now),
+								note:
+									m.due <= now
+										? review.due
+										: fill(review.next, {
+												days: Math.ceil((m.due - now) / DAY),
+											}),
 							}))}
 							key="missed"
 						/>
@@ -114,9 +109,9 @@ export default function Review() {
 			{view === "bookmarks" &&
 				(bookmarks.length === 0 ? (
 					<EmptyState>
-						<EmptyStateTitle>あとで見る問題はまだありません</EmptyStateTitle>
+						<EmptyStateTitle>{review.savedEmpty}</EmptyStateTitle>
 						<EmptyStateDescription>
-							問題の右上のしおりを押すと、ここに残ります。
+							{review.savedEmptyHint}
 						</EmptyStateDescription>
 					</EmptyState>
 				) : (
@@ -128,7 +123,7 @@ export default function Review() {
 							}
 							size="lg"
 						>
-							{bookmarks.length}問を解く
+							{fill(review.startSaved, { count: bookmarks.length })}
 						</Button>
 						<Questions
 							items={bookmarks.map((id) => ({ id }))}
@@ -142,6 +137,7 @@ export default function Review() {
 
 /** 間違えた問題が増えても重くならないように、少しずつ並べる */
 function Questions({ items }: { items: { id: string; note?: string }[] }) {
+	const { review } = useCopy();
 	const [limit, setLimit] = useState(PAGE);
 	const shown = items.slice(0, limit);
 	const { state, retry } = useQuestions(shown.map((i) => i.id));
@@ -163,7 +159,7 @@ function Questions({ items }: { items: { id: string; note?: string }[] }) {
 					onClick={() => setLimit((n) => n + PAGE)}
 					variant="secondary"
 				>
-					続きを表示する（残り{items.length - limit}問）
+					{fill(review.more, { count: items.length - limit })}
 				</Button>
 			)}
 		</>

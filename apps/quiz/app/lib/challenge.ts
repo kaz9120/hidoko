@@ -1,3 +1,5 @@
+import { fill } from "app-kit/copy";
+import type { Copy } from "~/copy";
 import { GENRE_IDS, type GenreId } from "./genres";
 import { metaById } from "./question-index";
 
@@ -76,14 +78,21 @@ export function parseChallenge(params: URLSearchParams): Challenge | undefined {
 }
 
 /** 挑戦状を送った人の点と比べた結果 */
-export function compareScore(own: number, rival: number): string {
-	if (own > rival) return `${own - rival}問の差で、あなたの勝ちです`;
-	if (own < rival) return `${rival - own}問の差で、相手の勝ちです`;
-	return "引き分けです";
+export function compareScore(copy: Copy, own: number, rival: number): string {
+	const text = copy.result;
+	if (own === rival) return text.draw;
+	return fill(own > rival ? text.win : text.lose, {
+		points: Math.abs(own - rival),
+	});
 }
 
-export const challengeText = (marks: boolean[], rival?: number) => {
-	const score = marks.filter(Boolean).length;
-	const versus = rival === undefined ? "" : `（相手は${rival}問）`;
-	return `教養クイズの${marks.length}問で${score}問正解しました${versus}。\n${marks.map((m) => (m ? "🟠" : "⚪")).join("")}\n同じ${marks.length}問に挑戦できます。\n#教養クイズ`;
-};
+export function challengeText(copy: Copy, marks: boolean[], rival?: number) {
+	const values = {
+		score: marks.filter(Boolean).length,
+		total: marks.length,
+		marks: marks.map((m) => (m ? "🟠" : "⚪")).join(""),
+	};
+	return rival === undefined
+		? fill(copy.challenge.text, values)
+		: fill(copy.challenge.textVersus, { ...values, rival });
+}

@@ -1,3 +1,4 @@
+import { fill } from "app-kit/copy";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import {
@@ -13,15 +14,15 @@ import {
 } from "takibi-design-system";
 import { ShareBar } from "~/components/share-bar";
 import { forecast, type Goal, parseBaseline } from "~/lib/coach";
-import { daysUntil, EXAM } from "~/lib/exam";
-import { EXAM_GENRE_IDS, EXAM_GENRES, genreById } from "~/lib/genres";
+import { daysUntil, EXAM, formatDay } from "~/lib/exam";
+import { EXAM_GENRE_IDS } from "~/lib/genres";
+import { useCopy, useLocale, useLocalePath } from "~/lib/locale";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { pageMeta } from "~/lib/site";
 import { goalStore, progressStore, useHydrated, useNow } from "~/lib/store";
 import { commit } from "~/lib/sync";
 
-export const meta = () =>
-	pageMeta("目標", "目標の点と予想得点から、試験までの学習計画を立てます。");
+export const meta = pageMeta((copy) => copy.goal);
 
 const TARGETS = [350, 400, 450];
 const DAILY = [30, 60, 100, 150];
@@ -29,12 +30,15 @@ const DAILY = [30, 60, 100, 150];
 const FINAL_DAYS = 7;
 
 export default function GoalPage() {
+	const copy = useCopy();
+	const text = copy.goal;
+	const locale = useLocale();
 	const goal = goalStore.use();
 	const progress = progressStore.use();
 	const now = useNow();
 	// 作った日の日数が HTML に残っているので、画面の準備ができるまで日数を出さない
 	const hydrated = useHydrated();
-	const dated = (text: string) => (hydrated ? text : "—");
+	const dated = (value: string) => (hydrated ? value : "—");
 	useBaselineFromLink();
 
 	const days = daysUntil(goal.examDate, now);
@@ -50,88 +54,98 @@ export default function GoalPage() {
 		<div className="flex flex-col gap-10">
 			<section className="flex flex-col gap-4">
 				<h1 className="font-semibold text-2xl text-fg-strong">
-					目標{goal.target}点
+					{fill(text.title, { target: goal.target })}
 				</h1>
 				<dl className="grid grid-cols-2 gap-3">
 					<Tile
-						label="予想得点の目安"
-						note={`およそ${Math.round(prediction.total - prediction.margin)}〜${Math.round(prediction.total + prediction.margin)}点`}
-						value={`${Math.round(prediction.total)}点`}
+						label={text.forecast}
+						note={fill(text.range, {
+							low: Math.round(prediction.total - prediction.margin),
+							high: Math.round(prediction.total + prediction.margin),
+						})}
+						value={fill(text.points, { points: Math.round(prediction.total) })}
 					/>
 					<Tile
-						label={`${EXAM.name}まで`}
-						note="2027年2月7日（日）"
-						value={dated(days >= 0 ? `${days}日` : "終了")}
+						label={fill(text.untilExam, { exam: copy.exam.name })}
+						note={formatDay(locale, EXAM.date)}
+						value={dated(
+							days >= 0 ? fill(copy.plan.days, { days }) : copy.plan.examOver,
+						)}
 					/>
 				</dl>
-				<p className="text-fg-muted text-sm">
-					{gap > 0
-						? `目標まであと${gap}点です。`
-						: "目標に届く見込みです。このまま続けましょう。"}
-					合格には、全体で{EXAM.passTotal}点以上と、どの領域も
-					{EXAM.passPerGenre}点以上が必要です。
-				</p>
+				<div className="space-y-1 text-fg-muted text-sm">
+					<p>{gap > 0 ? fill(text.gap, { points: gap }) : text.onTrack}</p>
+					<p>
+						{fill(text.passing, {
+							total: EXAM.passTotal,
+							perSubject: EXAM.passPerGenre,
+						})}
+					</p>
+				</div>
 				{(!hydrated || entryDays >= 0) && (
 					<p className="text-fg text-sm">
-						申し込みの締め切りは2027年1月14日（木）です。
+						{fill(text.entry, { date: formatDay(locale, EXAM.entryDeadline) })}{" "}
 						<Link external href={EXAM.url}>
-							公式サイト
+							{text.officialSite}
 						</Link>
 					</p>
 				)}
 			</section>
 
 			<section className="flex flex-col gap-4">
-				<h2 className="font-semibold text-fg-strong text-lg">学習の計画</h2>
+				<h2 className="font-semibold text-fg-strong text-lg">{text.plan}</h2>
 				<Choice
-					label="目標の点"
+					label={text.target}
 					onChange={(target) => set({ target })}
+					format={(points) => fill(text.points, { points })}
 					options={TARGETS}
-					unit="点"
 					value={goal.target}
 				/>
 				<Choice
-					label="1日に解く数"
+					label={text.daily}
 					onChange={(daily) => set({ daily })}
+					format={(count) => fill(text.dailyCount, { count })}
 					options={DAILY}
-					unit="問"
 					value={goal.daily}
 				/>
 				{(!hydrated || days > 0) && (
 					<ol className="flex flex-col gap-3 rounded-lg border border-line-subtle bg-surface-raised p-4 text-fg text-sm">
 						<li>
 							<strong className="text-fg-strong">
-								試験の{FINAL_DAYS}日前まで（あと{dated(String(studyDays))}日）
+								{fill(text.steps.before, {
+									rest: FINAL_DAYS,
+									days: dated(String(studyDays)),
+								})}
 							</strong>
 							<br />
-							毎日「今日の学習」を{goal.daily}問解きます。合わせて約
-							{dated((goal.daily * studyDays).toLocaleString())}
-							問です。まだ解いていない問題は{fresh.toLocaleString()}問あります。
+							{fill(text.steps.beforeText, {
+								total: dated((goal.daily * studyDays).toLocaleString()),
+								fresh: fresh.toLocaleString(),
+							})}
 						</li>
 						<li>
-							<strong className="text-fg-strong">週に1回</strong>
+							<strong className="text-fg-strong">{text.steps.weekly}</strong>
 							<br />
-							100問の模試で、1問13秒の速さに慣れます。
+							{text.steps.weeklyText}
 						</li>
 						<li>
-							<strong className="text-fg-strong">最後の{FINAL_DAYS}日間</strong>
+							<strong className="text-fg-strong">
+								{fill(text.steps.last, { rest: FINAL_DAYS })}
+							</strong>
 							<br />
-							500問の模試を1回以上解き、復習と時事に絞ります。
+							{text.steps.lastText}
 						</li>
 					</ol>
 				)}
-				<p className="text-fg-muted text-sm">
-					「今日の学習」は、時期の来た復習、時事、点を伸ばせる余地の大きい領域の新しい問題を混ぜて出します。
-				</p>
 			</section>
 
 			<section className="flex flex-col gap-4">
 				<div className="space-y-1">
 					<h2 className="font-semibold text-fg-strong text-lg">
-						領域ごとの予想と目標
+						{text.subjects}
 					</h2>
 					<p className="text-fg-muted text-sm">
-						50点満点です。目標に足りない点は、まだ伸ばせる領域ほど多く割り振っています。
+						{fill(text.outOf, { points: EXAM.perGenre })}
 					</p>
 				</div>
 				{[...prediction.genres]
@@ -139,14 +153,19 @@ export default function GoalPage() {
 					.map((g) => (
 						<ShareBar
 							key={g.genre}
-							label={genreById(g.genre).name}
+							label={copy.genres[g.genre].name}
 							note={
 								g.target - g.score >= 0.5
-									? `あと${Math.round(g.target - g.score)}点`
-									: "目標に届く見込み"
+									? fill(text.subjectGap, {
+											points: Math.round(g.target - g.score),
+										})
+									: text.subjectOnTrack
 							}
 							value={g.rate}
-							valueText={`${Math.round(g.score)}点 → 目標${Math.round(g.target)}点`}
+							valueText={fill(text.subjectScore, {
+								score: Math.round(g.score),
+								target: Math.round(g.target),
+							})}
 						/>
 					))}
 			</section>
@@ -162,28 +181,29 @@ export default function GoalPage() {
  * すでに成績があるときは、開いただけで書き換わらないように、取り込まない。
  */
 function useBaselineFromLink() {
+	const { baseline: text } = useCopy().goal;
+	const path = useLocalePath();
 	const { hash } = useLocation();
 	const navigate = useNavigate();
 	useEffect(() => {
-		const text = new URLSearchParams(hash.slice(1)).get("baseline");
-		if (text === null) return;
-		const baseline = parseBaseline(text);
+		const value = new URLSearchParams(hash.slice(1)).get("baseline");
+		if (value === null) return;
+		const baseline = parseBaseline(value);
 		if (!baseline) {
-			toast.add({ title: "成績を取り込めませんでした" });
+			toast.add({ title: text.importFailed });
 		} else if (goalStore.get().baseline) {
-			toast.add({
-				title: "前回の成績がすでに入っています",
-				description: "変えるときは「前回の成績を直す」を開いてください",
-			});
+			toast.add({ title: text.exists, description: text.existsHint });
 		} else {
 			commit({ type: "goal", goal: { ...goalStore.get(), baseline } });
-			toast.add({ title: "前回の成績を取り込みました" });
+			toast.add({ title: text.imported });
 		}
-		navigate("/goal", { replace: true });
-	}, [hash, navigate]);
+		navigate(path("/goal"), { replace: true });
+	}, [hash, navigate, path, text]);
 }
 
 function BaselineForm({ goal }: { goal: Goal }) {
+	const copy = useCopy();
+	const text = copy.goal.baseline;
 	const [values, setValues] = useState<(number | null)[]>(() =>
 		EXAM_GENRE_IDS.map((id) => goal.baseline?.[id] ?? null),
 	);
@@ -191,21 +211,23 @@ function BaselineForm({ goal }: { goal: Goal }) {
 	return (
 		<Collapsible>
 			<CollapsibleTrigger>
-				前回の成績を{goal.baseline ? "直す" : "入れる"}
+				{goal.baseline ? text.edit : text.add}
 			</CollapsibleTrigger>
 			<CollapsibleContent>
 				<div className="flex flex-col gap-4 pt-4">
 					<p className="text-fg-muted text-sm">
-						領域ごとの正解数（50問中）を入れると、解き始めから予想得点が実力に近くなります。
+						{fill(text.lead, { count: EXAM.perGenre })}
 					</p>
 					<div className="grid grid-cols-2 gap-3">
-						{EXAM_GENRES.map((genre, i) => (
-							<div className="flex flex-col gap-1.5" key={genre.id}>
-								<span className="text-fg text-sm" id={`baseline-${genre.id}`}>
-									{genre.name}
+						{EXAM_GENRE_IDS.map((genre, i) => (
+							<div className="flex flex-col gap-1.5" key={genre}>
+								<span className="text-fg text-sm" id={`baseline-${genre}`}>
+									{copy.genres[genre].name}
 								</span>
 								<NumberField
-									aria-labelledby={`baseline-${genre.id}`}
+									aria-labelledby={`baseline-${genre}`}
+									decrementLabel={text.less}
+									incrementLabel={text.more}
 									max={EXAM.perGenre}
 									min={0}
 									onValueChange={(v) =>
@@ -225,11 +247,11 @@ function BaselineForm({ goal }: { goal: Goal }) {
 								type: "goal",
 								goal: { ...goalStore.get(), baseline: complete },
 							});
-							toast.add({ title: "前回の成績を保存しました" });
+							toast.add({ title: text.saved });
 						}}
 						variant="secondary"
 					>
-						成績を保存する
+						{text.save}
 					</Button>
 				</div>
 			</CollapsibleContent>
@@ -239,14 +261,14 @@ function BaselineForm({ goal }: { goal: Goal }) {
 
 function Choice({
 	label,
+	format,
 	options,
-	unit,
 	value,
 	onChange,
 }: {
 	label: string;
 	options: number[];
-	unit: string;
+	format: (value: number) => string;
 	value: number;
 	onChange: (value: number) => void;
 }) {
@@ -263,8 +285,7 @@ function Choice({
 			>
 				{options.map((n) => (
 					<ToggleGroupItem key={n} value={String(n)}>
-						{n}
-						{unit}
+						{format(n)}
 					</ToggleGroupItem>
 				))}
 			</ToggleGroup>

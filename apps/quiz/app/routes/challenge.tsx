@@ -1,3 +1,4 @@
+import { Fill, fill } from "app-kit/copy";
 import { useNavigate, useSearchParams } from "react-router";
 import {
 	Button,
@@ -7,19 +8,23 @@ import {
 	EmptyStateTitle,
 } from "takibi-design-system";
 import { parseChallenge } from "~/lib/challenge";
-import { genreById } from "~/lib/genres";
+import { useCopy, useLocalePath } from "~/lib/locale";
 import { metaById } from "~/lib/question-index";
 import { useStartQuiz } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { useHydrated } from "~/lib/store";
 
-export const meta = () => [
-	...pageMeta("挑戦状", "届いた問題を解いて、送った人と点を比べます。"),
+const challengeMeta = pageMeta((copy) => copy.challenge);
+export const meta = (args: Parameters<typeof challengeMeta>[0]) => [
+	...challengeMeta(args),
 	{ name: "robots", content: "noindex" },
 ];
 
 /** 届いた挑戦状。同じ問題を解いて、送った人と点を比べる */
 export default function ChallengePage() {
+	const copy = useCopy();
+	const text = copy.challenge;
+	const path = useLocalePath();
 	const navigate = useNavigate();
 	const { start, pending } = useStartQuiz();
 	const [params] = useSearchParams();
@@ -27,16 +32,16 @@ export default function ChallengePage() {
 	const hydrated = useHydrated();
 	const challenge = hydrated ? parseChallenge(params) : undefined;
 
-	if (!hydrated) return <h1 className="sr-only">挑戦状</h1>;
+	if (!hydrated) return <h1 className="sr-only">{text.page}</h1>;
 	if (!challenge) {
 		return (
 			<EmptyState>
-				<EmptyStateTitle>挑戦状を読み取れませんでした</EmptyStateTitle>
-				<EmptyStateDescription>
-					リンクが途中で切れているかもしれません。送った人に確かめてください。
-				</EmptyStateDescription>
+				<EmptyStateTitle>{text.broken}</EmptyStateTitle>
+				<EmptyStateDescription>{text.brokenHint}</EmptyStateDescription>
 				<EmptyStateActions>
-					<Button onClick={() => navigate("/")}>ホームへ</Button>
+					<Button onClick={() => navigate(path("/"))}>
+						{copy.common.backHome}
+					</Button>
 				</EmptyStateActions>
 			</EmptyState>
 		);
@@ -48,21 +53,24 @@ export default function ChallengePage() {
 		...new Set(
 			questionIds.flatMap((id) => {
 				const question = metaById(id);
-				return question ? [genreById(question.genre).name] : [];
+				return question ? [copy.genres[question.genre].name] : [];
 			}),
 		),
 	];
 	return (
 		<div className="flex flex-col gap-8">
 			<div className="flex flex-col gap-2">
-				<h1 className="text-fg-muted text-sm">挑戦状が届きました</h1>
+				<h1 className="text-fg-muted text-sm">{text.title}</h1>
 				<p className="font-semibold text-2xl text-fg-strong">
-					{total}問中
-					<span className="text-4xl text-brand">{score}</span>問正解
+					<Fill
+						text={text.score}
+						values={{
+							total,
+							score: <span className="text-4xl text-brand">{score}</span>,
+						}}
+					/>
 				</p>
-				<p className="text-base text-fg">
-					送った人の点です。同じ{total}問を解いて、比べましょう。
-				</p>
+				<p className="text-base text-fg">{fill(text.lead, { total })}</p>
 			</div>
 			<Button
 				disabled={pending}
@@ -71,11 +79,15 @@ export default function ChallengePage() {
 				}
 				size="lg"
 			>
-				挑戦を受ける
+				{text.accept}
 			</Button>
 			<div className="space-y-2 text-fg-muted text-sm">
-				<p>出題：{genres.join("、")}</p>
-				<p>4択で、1問ごとに解説が出ます。ログインは要りません。</p>
+				<p>
+					{fill(text.subjects, {
+						names: genres.join(copy.common.listSeparator),
+					})}
+				</p>
+				<p>{text.noLogin}</p>
 			</div>
 		</div>
 	);

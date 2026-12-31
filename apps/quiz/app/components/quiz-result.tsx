@@ -1,3 +1,4 @@
+import { fill } from "app-kit/copy";
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Button, Progress } from "takibi-design-system";
@@ -10,15 +11,17 @@ import { percent } from "~/components/share-bar";
 import { compareScore } from "~/lib/challenge";
 import { examVerdict } from "~/lib/coach";
 import { dayKey, EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
-import { genreById } from "~/lib/genres";
 import { highlightsOf } from "~/lib/highlights";
-import { MODE_LABELS } from "~/lib/progress";
+import { useCopy, useLocalePath } from "~/lib/locale";
 import { loadedQuestion } from "~/lib/questions";
 import type { QuizSession } from "~/lib/quiz";
 import { useStartQuiz } from "~/lib/quiz-actions";
 import { goalStore, progressStore } from "~/lib/store";
 
 export function QuizResult({ session }: { session: QuizSession }) {
+	const copy = useCopy();
+	const text = copy.result;
+	const path = useLocalePath();
 	const navigate = useNavigate();
 	const { start, pending } = useStartQuiz();
 	const results = session.items.flatMap((item) => {
@@ -41,6 +44,7 @@ export function QuizResult({ session }: { session: QuizSession }) {
 	const goal = goalStore.use();
 	const finishedAt = session.finishedAt ?? session.startedAt;
 	const highlights = highlightsOf({
+		copy,
 		before: session.before,
 		finishedAt,
 		results: results.map((r) => ({
@@ -63,23 +67,31 @@ export function QuizResult({ session }: { session: QuizSession }) {
 		<main className="mx-auto flex min-h-dvh w-full max-w-narrow flex-col gap-10 px-4 pt-8 pb-12 text-fg">
 			<div className="flex flex-col gap-1">
 				<h1 className="text-fg-muted text-sm">
-					{MODE_LABELS[session.mode]}の結果
+					{fill(text.title, { mode: copy.modes[session.mode] })}
 				</h1>
 				<p className="font-semibold text-4xl text-fg-strong">
 					{correct}
-					<span className="text-fg-muted text-xl">/{results.length}問正解</span>
+					<span className="text-fg-muted text-xl">
+						{fill(text.score, { total: results.length })}
+					</span>
 				</p>
 				<p className="text-fg-muted text-sm">
-					正答率{" "}
-					{percent(results.length ? correct / results.length : undefined)}
+					{fill(text.accuracy, {
+						rate: percent(
+							results.length ? correct / results.length : undefined,
+						),
+					})}
 					{session.mode === "mock" &&
-						` ・ ${minutes}分（本番の速さでは${Math.round((results.length * SECONDS_PER_QUESTION) / 60)}分）`}
+						` · ${fill(text.time, {
+							minutes,
+							pace: Math.round((results.length * SECONDS_PER_QUESTION) / 60),
+						})}`}
 				</p>
 				{session.mode === "challenge" && rival !== undefined && (
 					<p className="mt-2 font-semibold text-fg-strong text-lg">
-						{compareScore(correct, rival)}
+						{compareScore(copy, correct, rival)}
 						<span className="block font-normal text-fg text-sm">
-							相手は{rival}問、あなたは{correct}問正解でした。
+							{fill(text.versus, { rival, score: correct })}
 						</span>
 					</p>
 				)}
@@ -87,13 +99,15 @@ export function QuizResult({ session }: { session: QuizSession }) {
 					<p
 						className={`mt-2 font-semibold text-lg ${verdict.passed ? "text-success" : "text-danger"}`}
 					>
-						{verdict.passed
-							? "合格の基準を満たしました"
-							: "合格の基準に届きませんでした"}
+						{verdict.passed ? text.passed : text.failed}
 						{verdict.short.length > 0 && (
 							<span className="block font-normal text-fg text-sm">
-								{EXAM.passPerGenre}点に届かなかった領域：
-								{verdict.short.map((g) => genreById(g).name).join("、")}
+								{fill(text.short, {
+									points: EXAM.passPerGenre,
+									names: verdict.short
+										.map((g) => copy.genres[g].name)
+										.join(copy.common.listSeparator),
+								})}
 							</span>
 						)}
 					</p>
@@ -104,7 +118,7 @@ export function QuizResult({ session }: { session: QuizSession }) {
 				<HighlightList items={highlights} />
 				{today > 0 && today < goal.daily && (
 					<Progress
-						label={`今日の目標まであと${goal.daily - today}問`}
+						label={fill(text.toGoal, { count: goal.daily - today })}
 						value={(today / goal.daily) * 100}
 					/>
 				)}
@@ -122,7 +136,7 @@ export function QuizResult({ session }: { session: QuizSession }) {
 						}
 						size="lg"
 					>
-						間違えた{missed.length}問を解き直す
+						{fill(text.retry, { count: missed.length })}
 					</Button>
 				)}
 				<Button
@@ -138,10 +152,10 @@ export function QuizResult({ session }: { session: QuizSession }) {
 					size="lg"
 					variant={missed.length > 0 ? "secondary" : "primary"}
 				>
-					次の問題を解く
+					{text.next}
 				</Button>
-				<Button onClick={() => navigate("/")} size="lg" variant="ghost">
-					ホームへ戻る
+				<Button onClick={() => navigate(path("/"))} size="lg" variant="ghost">
+					{copy.common.backHome}
 				</Button>
 			</div>
 
@@ -158,7 +172,7 @@ export function QuizResult({ session }: { session: QuizSession }) {
 
 			<section className="flex flex-col gap-4">
 				<h2 className="font-semibold text-fg-strong text-lg">
-					ジャンルごとの正解
+					{text.bySubject}
 				</h2>
 				<GenreBreakdown results={results} />
 			</section>
@@ -166,12 +180,14 @@ export function QuizResult({ session }: { session: QuizSession }) {
 			{missed.length > 0 && (
 				<section className="flex flex-col gap-4">
 					<h2 className="font-semibold text-fg-strong text-lg">
-						間違えた問題と解説
+						{text.missed}
 					</h2>
 					<QuestionList
 						items={missed.map((m) => ({
 							question: m.question,
-							note: m.chosen ? `選んだ答え: ${m.chosen}` : "わからない",
+							note: m.chosen
+								? fill(text.chose, { answer: m.chosen })
+								: text.dontKnow,
 						}))}
 					/>
 				</section>

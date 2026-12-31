@@ -2,7 +2,7 @@ import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
 import { QuestionFigure } from "~/components/question-figure";
 import { WikiPanel } from "~/components/wiki-panel";
-import { genreById } from "~/lib/genres";
+import { useCopy } from "~/lib/locale";
 import type { Question } from "~/lib/questions";
 
 export interface QuestionListItem {
@@ -23,6 +23,7 @@ export function QuestionList({ items }: { items: QuestionListItem[] }) {
 }
 
 function Row({ item: { question, note } }: { item: QuestionListItem }) {
+	const { genres } = useCopy();
 	// 閉じている間は記事を読みに行かないように、開いたときだけ中身を描く
 	const [open, setOpen] = useState(false);
 	return (
@@ -35,11 +36,16 @@ function Row({ item: { question, note } }: { item: QuestionListItem }) {
 			>
 				<span className="min-w-0 flex-1 space-y-1">
 					<span className="block text-fg-muted text-xs">
-						{genreById(question.genre).name}
-						{note && ` ・ ${note}`}
+						{genres[question.genre].name}
+						{note && ` · ${note}`}
 					</span>
-					<span className="block text-fg text-sm">{question.question}</span>
-					<span className="block font-semibold text-fg-strong text-sm">
+					<span className="block text-fg text-sm" lang="ja">
+						{question.question}
+					</span>
+					<span
+						className="block font-semibold text-fg-strong text-sm"
+						lang="ja"
+					>
 						{question.answer}
 					</span>
 				</span>
@@ -57,7 +63,9 @@ function Row({ item: { question, note } }: { item: QuestionListItem }) {
 							showCredit
 						/>
 					)}
-					<p className="text-fg text-sm">{question.explanation}</p>
+					<p className="text-fg text-sm" lang="ja">
+						{question.explanation}
+					</p>
 					<WikiPanel article={question.article} related={question.related} />
 				</div>
 			)}

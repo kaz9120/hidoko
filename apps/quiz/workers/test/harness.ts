@@ -170,8 +170,12 @@ export class Device {
 	}
 
 	/** アカウントのサイトでログインして戻ってくる。戻った先の URL を返す。 */
-	async login(user: string, overrides: Record<string, string> = {}) {
-		const start = await this.request("/auth/login");
+	async login(
+		user: string,
+		overrides: Record<string, string> = {},
+		path = "/auth/login",
+	) {
+		const start = await this.request(path);
 		const authorize = new URL(start.headers.get("location") ?? "");
 		const res = await this.request(
 			`/auth/callback?${new URLSearchParams({

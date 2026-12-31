@@ -1,3 +1,4 @@
+import { Fill, fill } from "app-kit/copy";
 import { ArrowLeftIcon, ArrowRightIcon, FlameIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
@@ -15,7 +16,7 @@ import { Sparks } from "~/components/sparks";
 import { WikiPanel } from "~/components/wiki-panel";
 import { SECONDS_PER_QUESTION } from "~/lib/exam";
 import { correctRun, isRunMilestone } from "~/lib/highlights";
-import { MODE_LABELS } from "~/lib/progress";
+import { useCopy, useLocalePath } from "~/lib/locale";
 import { loadedQuestion } from "~/lib/questions";
 import { type QuizSession, revealsAtEnd } from "~/lib/quiz";
 import { answerCurrent, finishQuiz, moveTo } from "~/lib/quiz-actions";
@@ -24,12 +25,15 @@ import { progressStore, sessionStore, useHydrated } from "~/lib/store";
 import { commit } from "~/lib/sync";
 import { useQuestions } from "~/lib/use-questions";
 
-export const meta = () => [
-	...pageMeta("問題"),
+const quizMeta = pageMeta((copy) => ({ page: copy.quiz.page }));
+export const meta = (args: Parameters<typeof quizMeta>[0]) => [
+	...quizMeta(args),
 	{ name: "robots", content: "noindex" },
 ];
 
 export default function Quiz() {
+	const { quiz, common } = useCopy();
+	const path = useLocalePath();
 	const navigate = useNavigate();
 	const session = sessionStore.use();
 	const hydrated = useHydrated();
@@ -39,9 +43,11 @@ export default function Quiz() {
 		return (
 			<main className="flex min-h-dvh items-center justify-center bg-surface text-fg">
 				<EmptyState>
-					<EmptyStateTitle>解いている問題はありません</EmptyStateTitle>
+					<EmptyStateTitle>{quiz.none}</EmptyStateTitle>
 					<EmptyStateActions>
-						<Button onClick={() => navigate("/")}>ホームへ戻る</Button>
+						<Button onClick={() => navigate(path("/"))}>
+							{common.backHome}
+						</Button>
 					</EmptyStateActions>
 				</EmptyState>
 			</main>
@@ -68,6 +74,8 @@ function Loaded({ session }: { session: QuizSession }) {
 }
 
 function Playing({ session }: { session: QuizSession }) {
+	const { quiz, modes } = useCopy();
+	const path = useLocalePath();
 	const navigate = useNavigate();
 	const progress = progressStore.use();
 	const { index, items } = session;
@@ -107,9 +115,9 @@ function Playing({ session }: { session: QuizSession }) {
 		return (
 			<main className="flex min-h-dvh items-center justify-center bg-surface text-fg">
 				<EmptyState>
-					<EmptyStateTitle>この問題は見つかりませんでした</EmptyStateTitle>
+					<EmptyStateTitle>{quiz.missing}</EmptyStateTitle>
 					<EmptyStateActions>
-						<Button onClick={next}>次へ進む</Button>
+						<Button onClick={next}>{quiz.next}</Button>
 					</EmptyStateActions>
 				</EmptyState>
 			</main>
@@ -132,15 +140,15 @@ function Playing({ session }: { session: QuizSession }) {
 			<header className="sticky top-0 z-10 border-line-subtle border-b bg-surface">
 				<div className="mx-auto flex h-14 w-full max-w-narrow items-center gap-3 px-4">
 					<Button
-						aria-label="中断してホームへ戻る"
-						onClick={() => navigate("/")}
+						aria-label={quiz.quit}
+						onClick={() => navigate(path("/"))}
 						size="icon"
 						variant="ghost"
 					>
 						<XIcon />
 					</Button>
 					<Progress
-						aria-label="進み具合"
+						aria-label={quiz.progress}
 						className="flex-1"
 						size="sm"
 						value={((index + (answered ? 1 : 0)) / items.length) * 100}
@@ -159,7 +167,10 @@ function Playing({ session }: { session: QuizSession }) {
 
 			<main className="mx-auto flex w-full max-w-narrow flex-1 flex-col gap-6 px-4 pt-5 pb-32">
 				<h1 className="sr-only">
-					{MODE_LABELS[session.mode]} {index + 1}問目
+					{fill(quiz.number, {
+						mode: modes[session.mode],
+						number: index + 1,
+					})}
 				</h1>
 				<QuestionCard
 					bookmarked={progress.bookmarks.includes(question.id)}
@@ -182,7 +193,16 @@ function Playing({ session }: { session: QuizSession }) {
 							<p
 								className={`font-semibold text-lg ${isCorrect ? "text-success" : "text-danger"}`}
 							>
-								{isCorrect ? "正解です" : `正解は「${question.answer}」です`}
+								{isCorrect ? (
+									quiz.correct
+								) : (
+									<Fill
+										text={quiz.answer}
+										values={{
+											answer: <span lang="ja">{question.answer}</span>,
+										}}
+									/>
+								)}
 							</p>
 							{isCorrect && isRunMilestone(run) && (
 								<p className="motion-flare relative flex w-fit items-center gap-1.5 rounded-md bg-surface-raised px-3 py-1.5 font-semibold text-fg-strong text-sm">
@@ -191,10 +211,12 @@ function Playing({ session }: { session: QuizSession }) {
 										aria-hidden="true"
 										className="size-4 text-chart-1"
 									/>
-									{run}問続けて正解
+									{fill(quiz.run, { count: run })}
 								</p>
 							)}
-							<p className="text-base text-fg">{question.explanation}</p>
+							<p className="text-base text-fg" lang="ja">
+								{question.explanation}
+							</p>
 						</div>
 					)}
 				</div>
@@ -211,7 +233,7 @@ function Playing({ session }: { session: QuizSession }) {
 				<div className="mx-auto flex w-full max-w-narrow gap-3 px-4 py-3">
 					{atEnd && index > 0 && (
 						<Button
-							aria-label="前の問題へ"
+							aria-label={quiz.previous}
 							className="size-11"
 							onClick={() => moveTo(index - 1)}
 							size="icon"
@@ -232,11 +254,11 @@ function Playing({ session }: { session: QuizSession }) {
 						>
 							{isLast
 								? atEnd
-									? "採点する"
-									: "結果を見る"
+									? quiz.grade
+									: quiz.results
 								: answered
-									? "次の問題へ"
-									: "わからないので次へ"}
+									? quiz.next
+									: quiz.skip}
 							<ArrowRightIcon />
 						</Button>
 					) : (
@@ -246,7 +268,7 @@ function Playing({ session }: { session: QuizSession }) {
 							size="lg"
 							variant="secondary"
 						>
-							わからない
+							{quiz.dontKnow}
 						</Button>
 					)}
 				</div>
@@ -257,6 +279,7 @@ function Playing({ session }: { session: QuizSession }) {
 
 /** 模試の残り時間。過ぎても続けられるように、止めずに超えた時間を出す */
 function Remaining({ since, limit }: { since: number; limit: number }) {
+	const { quiz } = useCopy();
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {
 		const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -268,8 +291,9 @@ function Remaining({ since, limit }: { since: number; limit: number }) {
 		<span
 			className={`shrink-0 text-sm tabular-nums ${left < 0 ? "text-danger" : "text-fg-muted"}`}
 		>
-			{left < 0 ? "超過" : "残り"}
-			{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+			{fill(left < 0 ? quiz.timeOver : quiz.timeLeft, {
+				time: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`,
+			})}
 		</span>
 	);
 }

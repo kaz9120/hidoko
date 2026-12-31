@@ -1,5 +1,6 @@
 import { DownloadIcon, LinkIcon, Share2Icon } from "lucide-react";
 import { Button, toast } from "takibi-design-system";
+import { useCopy } from "~/lib/locale";
 import { SITE_URL } from "~/lib/site";
 import { useHydrated } from "~/lib/store";
 
@@ -12,6 +13,7 @@ export interface ShareContent {
 
 /** 端末の共有メニュー、X、リンクのコピー。画像を渡すと、保存もできる */
 export function ShareButtons({ text, path, image }: ShareContent) {
+	const { share: label } = useCopy();
 	const hydrated = useHydrated();
 	const url = new URL(path, SITE_URL).href;
 	const canShare = hydrated && typeof navigator.share === "function";
@@ -26,16 +28,16 @@ export function ShareButtons({ text, path, image }: ShareContent) {
 		} catch (err) {
 			// 共有メニューを閉じただけのときは、何も出さない
 			if (err instanceof DOMException && err.name === "AbortError") return;
-			toast.add({ title: "共有できませんでした" });
+			toast.add({ title: label.failed });
 		}
 	};
 
 	const copy = async () => {
 		try {
 			await navigator.clipboard.writeText(url);
-			toast.add({ title: "リンクをコピーしました" });
+			toast.add({ title: label.copied });
 		} catch {
-			toast.add({ title: "リンクをコピーできませんでした" });
+			toast.add({ title: label.copyFailed });
 		}
 	};
 
@@ -61,21 +63,21 @@ export function ShareButtons({ text, path, image }: ShareContent) {
 			{canShare && (
 				<Button onClick={share} variant="secondary">
 					<Share2Icon />
-					共有する
+					{label.share}
 				</Button>
 			)}
 			<Button onClick={post} variant="secondary">
 				<XLogoIcon />
-				Xに投稿
+				{label.post}
 			</Button>
 			<Button onClick={copy} variant="secondary">
 				<LinkIcon />
-				リンクをコピー
+				{label.copy}
 			</Button>
 			{image && (
 				<Button onClick={save} variant="secondary">
 					<DownloadIcon />
-					画像を保存
+					{label.saveImage}
 				</Button>
 			)}
 		</div>

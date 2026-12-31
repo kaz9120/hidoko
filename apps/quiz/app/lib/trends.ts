@@ -1,6 +1,6 @@
 import trends from "~/data/exam-trends.json";
 import {
-	EXAM_GENRES,
+	EXAM_GENRE_IDS,
 	type ExamGenreId,
 	type GenreId,
 	isExamGenreId,
@@ -44,24 +44,17 @@ export function topicTrends(genre: ExamGenreId): TopicTrend[] {
 export const examShare = (genre: GenreId, topic: TopicId) =>
 	isExamGenreId(genre)
 		? (topicTrends(genre).find((t) => t.topic === topic)?.share ?? 0) /
-			EXAM_GENRES.length
+			EXAM_GENRE_IDS.length
 		: 0;
 
-export const FORM_LABELS = {
-	direct: "短い文で答えを直接問う",
-	choose: "「次のうち」から選ぶ",
-	meaning: "言葉や用語の意味を問う",
-	image: "画像を見て答える",
-	negative: "間違い・当てはまらないものを選ぶ",
-} as const;
-export type FormId = keyof typeof FORM_LABELS;
+const FORM_IDS = ["direct", "choose", "meaning", "image", "negative"] as const;
+/** 問い方。名前は app/copy の questionStyles にある */
+export type FormId = (typeof FORM_IDS)[number];
 
 export function formTrends() {
 	const forms = trends.forms as Record<string, Record<FormId, number>>;
-	const ids = Object.keys(FORM_LABELS) as FormId[];
-	const rows = ids.map((id) => ({
+	const rows = FORM_IDS.map((id) => ({
 		id,
-		label: FORM_LABELS[id],
 		count: TREND_YEARS.reduce((sum, y) => sum + forms[String(y)][id], 0),
 	}));
 	const total = rows.reduce((sum, r) => sum + r.count, 0);

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ReportCard } from "./report-card";
+import { withPage } from "./story-page";
 
 /**
  * 教養の通知表。10 教科の 5 段階の評価と、得意に合わせた二つ名を見せる。
@@ -9,6 +10,7 @@ import { ReportCard } from "./report-card";
 const meta = {
 	title: "quiz/ReportCard",
 	component: ReportCard,
+	decorators: [withPage],
 	args: {
 		report: {
 			type: "science",
@@ -37,3 +39,6 @@ export const AllRound: Story = {
 		},
 	},
 };
+
+/** @summary 英語の画面 */
+export const English: Story = { parameters: { path: "/en/" } };

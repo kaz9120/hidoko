@@ -1,14 +1,16 @@
 // draw-og.ts がブラウザの中で動かす部分。
 
+import { fill, type Locale } from "app-kit/copy";
+import { type Copy, getCopy } from "../app/copy";
 import { CHALLENGE_SIZE } from "../app/lib/challenge";
-import { EXAM_GENRES } from "../app/lib/genres";
-import { TYPES, type TypeId } from "../app/lib/report";
+import { EXAM_GENRE_IDS } from "../app/lib/genres";
+import type { TypeId } from "../app/lib/report";
 import {
 	COLOR,
 	dot,
 	drawBase,
+	drawWithFonts,
 	HEIGHT,
-	loadFonts,
 	MARGIN,
 	text,
 	WIDTH,
@@ -16,74 +18,71 @@ import {
 
 type Context = CanvasRenderingContext2D;
 
-function drawSite(ctx: Context) {
-	text(ctx, "10ジャンルの教養を、", MARGIN, 220, 80);
-	text(ctx, "4択で試す", MARGIN, 324, 80);
-	text(
-		ctx,
-		"解説つきの4,000問以上。ログインなしで始められます。",
-		MARGIN,
-		410,
-		32,
-		COLOR.muted,
-	);
+function drawSite(ctx: Context, { image }: Copy) {
+	text(ctx, image.siteLine1, MARGIN, 220, 80);
+	text(ctx, image.siteLine2, MARGIN, 324, 80);
+	text(ctx, image.siteLead, MARGIN, 410, 32, COLOR.muted);
 }
 
-function drawChallenge(ctx: Context, score: number | undefined) {
-	text(ctx, "挑戦状", MARGIN, 124, 32, COLOR.muted);
+function drawChallenge(ctx: Context, copy: Copy, score: number | undefined) {
+	const { image } = copy;
+	text(ctx, copy.challenge.page, MARGIN, 124, 32, COLOR.muted);
 	if (score === undefined) {
-		text(ctx, "この問題、", MARGIN, 260, 84);
-		text(ctx, "何問わかりますか", MARGIN, 368, 84);
+		text(ctx, image.challengeLine1, MARGIN, 260, 84);
+		text(ctx, image.challengeLine2, MARGIN, 368, 84);
 		return;
 	}
-	text(ctx, `${CHALLENGE_SIZE}問中`, MARGIN, 270, 64);
-	const lead = ctx.measureText(`${CHALLENGE_SIZE}問中`).width;
-	text(ctx, `${score}`, MARGIN + lead + 20, 280, 170, COLOR.brand);
-	const number = ctx.measureText(`${score}`).width;
-	text(ctx, "問正解", MARGIN + lead + number + 40, 270, 64);
+	// 点だけを大きく描く
+	const [before, after] = fill(image.challengeScore, {
+		score: "\n",
+		total: CHALLENGE_SIZE,
+	}).split("\n");
+	let x = MARGIN;
+	if (before) {
+		text(ctx, before, x, 270, 64);
+		x += ctx.measureText(before).width + 20;
+	}
+	text(ctx, `${score}`, x, 280, 170, COLOR.brand);
+	x += ctx.measureText(`${score}`).width + 20;
+	text(ctx, after, x, 270, 64);
 	for (let i = 0; i < CHALLENGE_SIZE; i++) {
 		dot(ctx, MARGIN + 24 + i * 72, 362, 24, i < score);
 	}
-	text(ctx, "同じ10問で、点を比べませんか", MARGIN, 470, 40);
+	text(ctx, image.challengeLead, MARGIN, 470, 40);
 }
 
-function drawReportCover(ctx: Context, type: TypeId) {
-	text(ctx, "教養の通知表", MARGIN, 124, 32, COLOR.muted);
-	text(ctx, TYPES[type], MARGIN, 290, 88);
-	EXAM_GENRES.forEach((genre, i) => {
-		const x = MARGIN + (i % 5) * 212;
-		const y = 390 + Math.floor(i / 5) * 60;
-		const best = type === "all" || genre.id === type;
+function drawReportCover(ctx: Context, copy: Copy, type: TypeId, en: boolean) {
+	text(ctx, copy.report.page, MARGIN, 124, 32, COLOR.muted);
+	text(ctx, copy.titles[type], MARGIN, 290, 88);
+	// 英語の名前は長いので、列を減らす
+	const [columns, width, size, row] = en ? [4, 300, 24, 50] : [5, 212, 28, 60];
+	EXAM_GENRE_IDS.forEach((id, i) => {
+		const x = MARGIN + (i % columns) * width;
+		const y = 390 + Math.floor(i / columns) * row;
+		const best = type === "all" || id === type;
 		dot(ctx, x + 10, y - 10, 10, best);
-		text(ctx, genre.name, x + 32, y, 28, best ? COLOR.strong : COLOR.muted);
+		const color = best ? COLOR.strong : COLOR.muted;
+		text(ctx, copy.genres[id].name, x + 32, y, size, color);
 	});
 }
 
-async function drawOg(name: string): Promise<string> {
+async function drawOg(locale: Locale, name: string): Promise<string> {
 	const canvas = document.createElement("canvas");
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
 	const ctx = canvas.getContext("2d") as Context;
-	const draw = () => {
-		drawBase(ctx);
-		if (name === "site") drawSite(ctx);
+	const copy = getCopy(locale);
+	await drawWithFonts(ctx, () => {
+		drawBase(ctx, copy);
+		if (name === "site") drawSite(ctx, copy);
 		else if (name.startsWith("report-")) {
-			drawReportCover(ctx, name.slice("report-".length) as TypeId);
+			const type = name.slice("report-".length) as TypeId;
+			drawReportCover(ctx, copy, type, locale === "en");
 		} else {
 			const score = name.split("-")[1];
-			drawChallenge(ctx, score === undefined ? undefined : Number(score));
+			drawChallenge(ctx, copy, score === undefined ? undefined : Number(score));
 		}
-	};
-	// 使う文字を集めるために一度描き、書体を読み込んでから描き直す
-	let used = "";
-	const fillText = ctx.fillText.bind(ctx);
-	ctx.fillText = (value, x, y) => {
-		used += value;
-		fillText(value, x, y);
-	};
-	draw();
-	await loadFonts(used);
-	draw();
+	});
 	return canvas.toDataURL("image/png").split(",")[1];
 }
 

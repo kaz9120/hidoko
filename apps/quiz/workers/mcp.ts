@@ -3,9 +3,9 @@
 import { OAuthResourceServer } from "@cloudflare/workers-oauth-provider";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
+import { getCopy } from "../app/copy";
 import { EMPTY_STATE, type StudyState } from "../app/lib/changes";
-import { GENRE_IDS, GENRES, TOPIC_IDS } from "../app/lib/genres";
-import { SITE_NAME } from "../app/lib/site";
+import { GENRE_IDS, TOPIC_IDS } from "../app/lib/genres";
 import { missedQuestions, overview, reviews, topics, trend } from "./analysis";
 import { mcpResourceOf } from "./oauth";
 import type { Env } from "./types";
@@ -15,19 +15,23 @@ const METADATA_PATH = "/.well-known/oauth-protected-resource/mcp";
 export const isMcpPath = (pathname: string) =>
 	pathname === "/mcp" || pathname === METADATA_PATH;
 
-const INSTRUCTIONS = `${SITE_NAME}は、知識検定（4択500問、10ジャンル各50問）の対策アプリ。ここでは、利用者本人の成績を読める。
+const { genres, site } = getCopy("ja");
 
-- 学習の相談には、まず get_overview で試験までの日数、予想得点、目標との差をつかみ、必要に応じてほかのツールで掘り下げる。
-- 苦手の中身を説明するときは、get_missed_questions で実際に間違えた問題を読み、共通する傾向を探す。
-- 解いた数が少ない分野の正答率は、たまたま振れていることがある。数も添えて伝える。
-- 予想得点は目安で、本番の点を保証しない。
-- 成績は、端末がアプリで同期した時点のもの。ここから書き換えることはできない。問題はアプリで解いてもらう。`;
+// 説明を読むのは AI なので英語で書き、答える言語は利用者に合わせてもらう
+const INSTRUCTIONS = `Kyoyo Quiz (${site.name}) is a practice app for Chishiki Kentei, a Japanese general knowledge exam with 500 four-choice questions, 50 in each of 10 genres. These tools read the study data of the signed-in user.
+
+- Reply in the language the user writes in. Questions, answers, and genre names are in Japanese, so quote them as they are.
+- For study advice, call get_overview first to see the days left, the estimated score, and the gap to the goal. Then use the other tools to look closer.
+- To explain what the user is weak at, read the questions they actually missed with get_missed_questions and look for patterns.
+- Accuracy in a topic with few answers can be off by chance. Give the number of answers along with it.
+- The estimated score is a guide, not a guarantee.
+- The data is as of the last time a device synced. It can't be changed from here, and questions are answered in the app.`;
 
 const genre = z
 	.enum(GENRE_IDS)
 	.optional()
 	.describe(
-		`ジャンル。省くと全部。${GENRES.map((g) => `${g.id}=${g.name}`).join("、")}`,
+		`Genre. Omit for all. ${GENRE_IDS.map((id) => `${id}=${genres[id].name}`).join(", ")}`,
 	);
 
 const READ_ONLY = {
@@ -50,7 +54,7 @@ function createServer(env: Env, userId: string) {
 	const server = new McpServer(
 		{
 			name: "kyoyo-quiz",
-			title: SITE_NAME,
+			title: site.name,
 			version: "1.0.0",
 			websiteUrl: `${origin}/`,
 			icons: [
@@ -67,9 +71,9 @@ function createServer(env: Env, userId: string) {
 	server.registerTool(
 		"get_overview",
 		{
-			title: "学習の状況",
+			title: "Study overview",
 			description:
-				"学習の全体像。試験までの日数、予想得点と目標との差（ジャンルごとの内訳つき）、学習のペース、復習のたまり具合、学習した問題の数を返す。相談の初めに使う。",
+				"The big picture: days until the exam, estimated score and gap to the goal (with a breakdown by genre), study pace, reviews due, and how many questions have been studied. Use it at the start of a conversation.",
 			inputSchema: z.object({}),
 			annotations: READ_ONLY,
 		},
@@ -79,9 +83,9 @@ function createServer(env: Env, userId: string) {
 	server.registerTool(
 		"get_topic_performance",
 		{
-			title: "分野ごとの成績",
+			title: "Results by topic",
 			description:
-				"ジャンルの中の分野ごとの正答率と、本番での出題の割合。本番で落としそうな点（expectedPointsLost）の大きい順なので、上から取り組むと点が伸びやすい。まだ解いていない分野は、正答率を 50% とみなして並べる。firstTryAccuracyPercent は初めて解いたときの正答率で、本番の実力に近い。",
+				"Accuracy for each topic within a genre, and its share of the real exam. Sorted by the points likely to be lost on the exam (expectedPointsLost), so working from the top raises the score fastest. Topics with no answers yet are ranked as if accuracy were 50%. firstTryAccuracyPercent counts only the first answer to each question and is closer to real exam performance.",
 			inputSchema: z.object({
 				genre,
 				limit: z
@@ -89,7 +93,7 @@ function createServer(env: Env, userId: string) {
 					.min(1)
 					.max(60)
 					.default(15)
-					.describe("返す分野の数。すべて見るときは 60"),
+					.describe("Number of topics to return. Use 60 for all"),
 			}),
 			annotations: READ_ONLY,
 		},
@@ -99,16 +103,16 @@ function createServer(env: Env, userId: string) {
 	server.registerTool(
 		"get_accuracy_trend",
 		{
-			title: "正答率の推移",
+			title: "Accuracy over time",
 			description:
-				"日ごと、または週ごとの解いた数と正答率と、最近の出題の結果 20 回分。正答率には、復習で解き直した分も入る。",
+				"Answers and accuracy by day or week, plus the last 20 sessions. Accuracy includes questions answered again in review.",
 			inputSchema: z.object({
 				days: z
 					.int()
 					.min(1)
 					.max(365)
 					.default(28)
-					.describe("今日までの何日分を見るか"),
+					.describe("Number of days to look back, ending today"),
 				unit: z.enum(["day", "week"]).default("day"),
 			}),
 			annotations: READ_ONLY,
@@ -119,9 +123,9 @@ function createServer(env: Env, userId: string) {
 	server.registerTool(
 		"get_review_status",
 		{
-			title: "復習のたまり具合",
+			title: "Reviews due",
 			description:
-				"時期の来た復習の数とジャンルごとの内訳、遅れている日数、この先 14 日に時期が来る数。復習に出るのは、一度でも間違えた問題。",
+				"Reviews due now with a breakdown by genre, how many days they are overdue, and how many come due in the next 14 days. Any question missed at least once goes into review.",
 			inputSchema: z.object({}),
 			annotations: READ_ONLY,
 		},
@@ -131,21 +135,21 @@ function createServer(env: Env, userId: string) {
 	server.registerTool(
 		"get_missed_questions",
 		{
-			title: "間違えた問題",
+			title: "Missed questions",
 			description:
-				"間違えたことのある問題の本文、正解、誤答の選択肢、解説。いま間違えたままのもの、間違えた回数の多いものから返す。苦手の傾向を探したり、覚え方を教えたりするときに使う。どの誤答を選んだかは残っていない。",
+				"Text, correct answer, wrong options, and explanation for questions the user has missed. Questions not yet answered correctly since the miss come first, then those missed most often. Use it to find patterns or to teach ways to remember. Which wrong option was chosen is not recorded.",
 			inputSchema: z.object({
 				genre,
 				topic: z
 					.enum(TOPIC_IDS)
 					.optional()
 					.describe(
-						"分野の記号。get_topic_performance の topicId。genre と一緒に指定する",
+						"Topic letter: the topicId from get_topic_performance. Use together with genre",
 					),
 				onlyDue: z
 					.boolean()
 					.default(false)
-					.describe("復習の時期が来たものだけにする"),
+					.describe("Only questions that are due for review"),
 				limit: z.int().min(1).max(50).default(20),
 			}),
 			annotations: READ_ONLY,
@@ -163,7 +167,7 @@ export const mcpServer = (env: Env) =>
 		resourceMetadata: {
 			resource: mcpResourceOf(env),
 			authorization_servers: [env.ID_ORIGIN],
-			resource_name: SITE_NAME,
+			resource_name: site.name,
 		},
 		validateToken:
 			({ IDENTITY }) =>

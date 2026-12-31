@@ -1,4 +1,6 @@
+import { Fill } from "app-kit/copy";
 import { Link } from "takibi-design-system";
+import { useCopy } from "~/lib/locale";
 import type { QuestionImage } from "~/lib/questions";
 
 const commonsUrl = (file: string) =>
@@ -17,10 +19,12 @@ export function QuestionFigure({
 	image: QuestionImage;
 	showCredit: boolean;
 }) {
+	const { quiz } = useCopy();
 	return (
 		<figure className="flex flex-col gap-2">
 			<img
 				alt={image.alt}
+				lang="ja"
 				className="mx-auto h-auto max-h-72 w-auto max-w-full rounded-lg border border-line-subtle object-contain"
 				height={image.height}
 				src={`/images/${questionId}.webp`}
@@ -28,18 +32,24 @@ export function QuestionFigure({
 			/>
 			{showCredit && (
 				<figcaption className="text-center text-fg-muted text-xs">
-					<Link external href={commonsUrl(image.file)} variant="muted">
-						画像
-					</Link>
-					：{image.author}（
-					{image.licenseUrl ? (
-						<Link external href={image.licenseUrl} variant="muted">
-							{image.license}
-						</Link>
-					) : (
-						image.license
-					)}
-					）、大きさを変更
+					<Fill
+						text={quiz.imageCredit}
+						values={{
+							image: (
+								<Link external href={commonsUrl(image.file)} variant="muted">
+									{quiz.image}
+								</Link>
+							),
+							author: image.author,
+							license: image.licenseUrl ? (
+								<Link external href={image.licenseUrl} variant="muted">
+									{image.license}
+								</Link>
+							) : (
+								image.license
+							),
+						}}
+					/>
 				</figcaption>
 			)}
 		</figure>

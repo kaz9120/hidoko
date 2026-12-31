@@ -11,7 +11,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
-import { GENRES, isGenreId, topicIdsOf } from "../app/lib/genres";
+import { getCopy } from "../app/copy";
+import { GENRE_IDS, isGenreId, topicIdsOf } from "../app/lib/genres";
 import {
 	archiveDraft,
 	DRAFT_DIR,
@@ -200,12 +201,13 @@ function importDraft(name: string | undefined) {
 }
 
 if (command === "topics") {
-	for (const g of GENRES) {
-		const questions = readGenre(g.id);
-		console.log(`${g.id}（${g.name}）${questions.length} 問`);
-		for (const t of topicIdsOf(g.id))
+	const { genres } = getCopy("ja");
+	for (const id of GENRE_IDS) {
+		const questions = readGenre(id);
+		console.log(`${id}（${genres[id].name}）${questions.length} 問`);
+		for (const t of topicIdsOf(id))
 			console.log(
-				`  ${t} ${g.topics[t]}: ${questions.filter((q) => q.topic === t).length} 問`,
+				`  ${t} ${genres[id][t]}: ${questions.filter((q) => q.topic === t).length} 問`,
 			);
 	}
 } else if (command === "check") {

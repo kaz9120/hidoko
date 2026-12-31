@@ -1,7 +1,9 @@
+import { fill } from "app-kit/copy";
 import { Link as RouterLink } from "react-router";
 import { Button, Link, Progress } from "takibi-design-system";
 import { forecast } from "~/lib/coach";
 import { dayKey, daysUntil } from "~/lib/exam";
+import { useCopy, useLocalePath } from "~/lib/locale";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import type { QuizRequest } from "~/lib/quiz";
 import { goalStore, progressStore, useHydrated, useNow } from "~/lib/store";
@@ -19,6 +21,8 @@ export function PlanCard({
 	onStart: (request: QuizRequest) => void;
 	pending: boolean;
 }) {
+	const { plan, modes } = useCopy();
+	const path = useLocalePath();
 	const goal = goalStore.use();
 	const progress = progressStore.use();
 	const now = useNow();
@@ -30,7 +34,7 @@ export function PlanCard({
 
 	return (
 		<section
-			aria-label="今日の学習"
+			aria-label={modes.plan}
 			className="flex flex-col gap-4 rounded-lg border border-line-subtle bg-surface-raised p-5 shadow-card"
 		>
 			<StreakWeek
@@ -39,24 +43,24 @@ export function PlanCard({
 			/>
 			<div className="flex items-end justify-between gap-4 border-line-subtle border-t pt-4">
 				<div>
-					<p className="text-fg-muted text-sm">
-						{!hydrated || days > 0
-							? "試験まで"
-							: days === 0
-								? "試験当日"
-								: "試験は終了"}
-					</p>
+					<p className="text-fg-muted text-sm">{plan.untilExam}</p>
 					<p className="font-semibold text-2xl text-fg-strong">
-						{!hydrated ? "—" : days > 0 ? `${days}日` : "おつかれさまです"}
+						{!hydrated
+							? "—"
+							: days > 0
+								? fill(plan.days, { days })
+								: days === 0
+									? plan.examToday
+									: plan.examOver}
 					</p>
 				</div>
 				<div className="text-right">
-					<p className="text-fg-muted text-sm">予想得点の目安</p>
+					<p className="text-fg-muted text-sm">{plan.forecast}</p>
 					<p className="font-semibold text-2xl text-fg-strong">
 						{Math.round(total)}
 						<span className="text-base text-fg-muted">
 							{" "}
-							/ 目標{goal.target}点
+							{fill(plan.target, { target: goal.target })}
 						</span>
 					</p>
 				</div>
@@ -64,8 +68,8 @@ export function PlanCard({
 			<Progress
 				label={
 					today >= goal.daily
-						? `今日の目標を達成（${today}問）`
-						: `今日 ${today}/${goal.daily}問`
+						? fill(plan.todayDone, { done: today })
+						: fill(plan.today, { done: today, goal: goal.daily })
 				}
 				value={Math.min(100, (today / goal.daily) * 100)}
 			/>
@@ -75,9 +79,9 @@ export function PlanCard({
 					onClick={() => onStart({ mode: "plan", count: SESSION })}
 					size="lg"
 				>
-					{today >= goal.daily
-						? `もう${SESSION}問解く`
-						: `今日の学習を${SESSION}問解く`}
+					{fill(today >= goal.daily ? plan.more : plan.start, {
+						count: SESSION,
+					})}
 				</Button>
 				{today === 0 && (
 					<Button
@@ -86,16 +90,16 @@ export function PlanCard({
 						size="lg"
 						variant="ghost"
 					>
-						{SHORT_SESSION}問だけ解く
+						{fill(plan.short, { count: SHORT_SESSION })}
 					</Button>
 				)}
 			</div>
 			<Link
 				className="self-center text-sm"
-				render={<RouterLink to="/goal" />}
+				render={<RouterLink to={path("/goal")} />}
 				variant="muted"
 			>
-				目標と領域ごとの予想を見る
+				{plan.goalLink}
 			</Link>
 		</section>
 	);

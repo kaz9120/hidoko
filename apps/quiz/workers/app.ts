@@ -1,5 +1,6 @@
 // quiz の Worker。画面は静的な HTML のまま配信し、ログインと成績の同期だけをここで受ける。
 
+import { basePath, localePath } from "app-kit/locale";
 import { MAX_CHANGES, parseChange } from "../app/lib/changes";
 import { shareMeta } from "../app/lib/share-meta";
 import { SITE_URL } from "../app/lib/site";
@@ -67,14 +68,21 @@ async function authenticate(request: Request, env: Env) {
 }
 
 /** GET /auth/login — アカウントのサイトへ送る */
-async function handleLogin(_: Request, env: Env): Promise<Response> {
+async function handleLogin(request: Request, env: Env): Promise<Response> {
 	const state = randomToken();
 	const verifier = randomToken();
+	// 戻ってきたときに、始めた画面と同じ言語で開く
+	const lang = new URL(request.url).searchParams.get("lang");
+	const locale = lang === "en" ? "en" : "ja";
 	return new Response(null, {
 		status: 302,
 		headers: {
 			Location: await authorizeUrl(env, state, verifier),
-			"Set-Cookie": cookie(LOGIN_COOKIE, `${state}.${verifier}`, LOGIN_SECONDS),
+			"Set-Cookie": cookie(
+				LOGIN_COOKIE,
+				`${state}.${verifier}.${locale}`,
+				LOGIN_SECONDS,
+			),
 		},
 	});
 }
@@ -84,12 +92,14 @@ async function handleCallback(request: Request, env: Env): Promise<Response> {
 	const params = new URL(request.url).searchParams;
 	const headers = new Headers();
 	headers.append("Set-Cookie", cookie(LOGIN_COOKIE, "", 0));
+	const [state, verifier, lang] =
+		readCookie(request, LOGIN_COOKIE)?.split(".") ?? [];
+	const account = localePath(lang === "en" ? "en" : "ja", "/account");
 	const back = (result: string) => {
-		headers.set("Location", `${env.PUBLIC_ORIGIN}/account#${result}`);
+		headers.set("Location", `${env.PUBLIC_ORIGIN}${account}#${result}`);
 		return new Response(null, { status: 302, headers });
 	};
 
-	const [state, verifier] = readCookie(request, LOGIN_COOKIE)?.split(".") ?? [];
 	const code = params.get("code");
 	// 自分で始めたログインだけを受け取る。他人のアカウントにログインさせられるのを防ぐ
 	if (
@@ -105,8 +115,8 @@ async function handleCallback(request: Request, env: Env): Promise<Response> {
 		const tokens = await exchangeCode(env, code, verifier);
 		if (!tokens) return back("login-failed");
 		const token = randomToken();
-		const account = await (await sessionOf(env, token)).start(tokens);
-		if (!account) return back("login-failed");
+		const started = await (await sessionOf(env, token)).start(tokens);
+		if (!started) return back("login-failed");
 		const old = readCookie(request, SESSION_COOKIE);
 		if (old) await (await sessionOf(env, old)).end();
 		headers.append("Set-Cookie", sessionCookie(token));
@@ -231,7 +241,7 @@ async function route(
 	const isMcp = isMcpPath(pathname);
 	if (
 		request.method === "GET" &&
-		SHARE_PAGES.includes(pathname.replace(/\/$/, ""))
+		SHARE_PAGES.includes(basePath(pathname).replace(/\/$/, ""))
 	) {
 		return sharePage(request, env);
 	}

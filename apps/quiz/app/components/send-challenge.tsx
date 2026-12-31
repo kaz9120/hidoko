@@ -1,5 +1,7 @@
+import { fill } from "app-kit/copy";
 import { ShareButtons } from "~/components/share-buttons";
 import { challengePath, challengeText, createChallenge } from "~/lib/challenge";
+import { useCopy, useLocalePath } from "~/lib/locale";
 
 /** 解いた問題を、ほかの人に同じ問題で試してもらう欄 */
 export function SendChallenge({
@@ -10,6 +12,9 @@ export function SendChallenge({
 	/** 挑戦状に答えたときの、相手の正解数 */
 	rival?: number;
 }) {
+	const copy = useCopy();
+	const text = copy.challenge;
+	const path = useLocalePath();
 	const challenge = createChallenge(results);
 	if (!challenge) return null;
 	const { score, marks } = challenge;
@@ -18,11 +23,11 @@ export function SendChallenge({
 	return (
 		<section className="flex flex-col gap-4 rounded-lg border border-line-subtle bg-surface-raised p-5 shadow-card">
 			<div className="space-y-1">
-				<h2 className="font-semibold text-fg-strong text-lg">挑戦状を送る</h2>
+				<h2 className="font-semibold text-fg-strong text-lg">{text.send}</h2>
 				<p className="text-fg-muted text-sm">
 					{picked
-						? `解いた問題から${marks.length}問を選んで送ります。その中であなたが正解したのは${score}問です。`
-						: `同じ${marks.length}問を解いてもらい、点を比べられます。`}
+						? fill(text.sendPicked, { count: marks.length, score })
+						: fill(text.sendSame, { count: marks.length })}
 				</p>
 			</div>
 			<div aria-hidden="true" className="flex gap-2">
@@ -35,12 +40,10 @@ export function SendChallenge({
 				))}
 			</div>
 			<ShareButtons
-				path={challengePath(challenge)}
-				text={challengeText(marks, rival)}
+				path={path(challengePath(challenge))}
+				text={challengeText(copy, marks, rival)}
 			/>
-			<p className="text-fg-muted text-xs">
-				リンクに入るのは、問題の番号と正解の数だけです。
-			</p>
+			<p className="text-fg-muted text-xs">{text.linkContents}</p>
 		</section>
 	);
 }

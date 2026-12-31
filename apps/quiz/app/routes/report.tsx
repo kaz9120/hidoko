@@ -1,9 +1,11 @@
+import { fill } from "app-kit/copy";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Button, Progress } from "takibi-design-system";
 import { GradeTable, ReportCard } from "~/components/report-card";
 import { ShareButtons } from "~/components/share-buttons";
 import { EXAM_GENRE_IDS } from "~/lib/genres";
+import { useCopy, useLocalePath } from "~/lib/locale";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { useStartQuiz } from "~/lib/quiz-actions";
 import {
@@ -24,14 +26,11 @@ import { activeDays } from "~/lib/streak";
 
 const SESSION = 10;
 
-export const meta = () =>
-	pageMeta(
-		"教養の通知表",
-		"10ジャンルの4択問題を解くと、教科ごとの5段階の評価と、得意に合わせた二つ名がつきます。",
-	);
+export const meta = pageMeta((copy) => copy.report);
 
 /** 自分の通知表。リンクに通知表が載っていれば、それを作った人のものを見せる */
 export default function ReportPage() {
+	const { report } = useCopy();
 	const [params] = useSearchParams();
 	// prerender の HTML には検索部も成績もないので、hydration のあとに読む
 	const hydrated = useHydrated();
@@ -40,7 +39,7 @@ export default function ReportPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<h1 className="font-semibold text-2xl text-fg-strong">
-				{shared ? "届いた通知表" : "教養の通知表"}
+				{shared ? report.sharedTitle : report.page}
 			</h1>
 			{hydrated && (shared ? <Shared report={shared} /> : <Mine />)}
 		</div>
@@ -48,6 +47,8 @@ export default function ReportPage() {
 }
 
 function Shared({ report }: { report: Report }) {
+	const { report: text } = useCopy();
+	const path = useLocalePath();
 	const navigate = useNavigate();
 	const subjects = subjectsOf(QUESTION_INDEX, progressStore.use());
 	const started = subjects.some((s) => s.seen > 0);
@@ -56,18 +57,17 @@ function Shared({ report }: { report: Report }) {
 			<ReportCard report={report} />
 			<section className="flex flex-col gap-3">
 				<h2 className="font-semibold text-fg-strong text-lg">
-					あなたの通知表も作れます
+					{text.getYours}
 				</h2>
 				<p className="text-fg text-sm">
-					10教科を{MIN_PER_SUBJECT}
-					問ずつ解くと、評価と二つ名がつきます。ログインは要りません。
+					{fill(text.getYoursLead, { count: MIN_PER_SUBJECT })}
 				</p>
 				{started ? (
-					<Button onClick={() => navigate("/report")} size="lg">
-						自分の通知表を見る
+					<Button onClick={() => navigate(path("/report"))} size="lg">
+						{text.seeYours}
 					</Button>
 				) : (
-					<StartMissing label={`まず${SESSION}問解いてみる`} />
+					<StartMissing label={fill(text.tryFirst, { count: SESSION })} />
 				)}
 			</section>
 		</>
@@ -75,6 +75,7 @@ function Shared({ report }: { report: Report }) {
 }
 
 function Mine() {
+	const { report: text } = useCopy();
 	const progress = progressStore.use();
 	const subjects = subjectsOf(QUESTION_INDEX, progress);
 	const report = buildReport(subjects, activeDays(progress.days).length);
@@ -85,22 +86,23 @@ function Mine() {
 	return (
 		<>
 			<p className="text-fg text-sm">
-				各教科を{MIN_PER_SUBJECT}
-				問解くと、5段階の評価がつきます。全教科にそろうと、得意に合わせた二つ名がつき、人に見せられます。
+				{fill(text.lead, { count: MIN_PER_SUBJECT })}
 			</p>
 			<Progress
-				label={`あと${remaining}問で完成`}
+				label={fill(text.remaining, { count: remaining })}
 				value={((total - remaining) / total) * 100}
 			/>
-			<StartMissing label="足りない教科を解く" />
+			<StartMissing label={text.continue} />
 			<section
-				aria-label="教科ごとの評価"
+				aria-label={text.grades}
 				className="rounded-lg border border-line-subtle bg-surface-raised p-5"
 			>
 				<GradeTable
 					rows={subjects.map((s) => ({
 						grade: s.grade,
-						note: `あと${MIN_PER_SUBJECT - s.seen}問`,
+						note: fill(text.subjectRemaining, {
+							count: MIN_PER_SUBJECT - s.seen,
+						}),
 					}))}
 				/>
 			</section>
@@ -109,15 +111,19 @@ function Mine() {
 }
 
 function Complete({ report }: { report: Report }) {
+	const copy = useCopy();
+	const path = useLocalePath();
 	const image = useReportImage(report);
 	return (
 		<>
 			<ReportCard report={report} />
 			<section className="flex flex-col gap-4">
-				<h2 className="font-semibold text-fg-strong text-lg">人に見せる</h2>
+				<h2 className="font-semibold text-fg-strong text-lg">
+					{copy.report.share}
+				</h2>
 				{image && (
 					<img
-						alt="人に見せる通知表の画像"
+						alt={copy.report.imageAlt}
 						className="w-full rounded-lg border border-line-subtle"
 						height={630}
 						src={image.url}
@@ -126,16 +132,12 @@ function Complete({ report }: { report: Report }) {
 				)}
 				<ShareButtons
 					image={image?.file}
-					path={reportPath(report)}
-					text={reportText(report)}
+					path={path(reportPath(report))}
+					text={reportText(copy, report)}
 				/>
-				<p className="text-fg-muted text-xs">
-					リンクに入るのは、評価、正答率、学習した日の数、二つ名だけです。
-				</p>
+				<p className="text-fg-muted text-xs">{copy.report.linkContents}</p>
 			</section>
-			<p className="text-fg-muted text-sm">
-				評価は、問題を初めて解いたときの正答率で決まります。5は85%以上、4は70%以上、3は55%以上、2は40%以上です。解いた数が増えると変わります。
-			</p>
+			<p className="text-fg-muted text-sm">{copy.report.gradeRule}</p>
 		</>
 	);
 }
@@ -164,13 +166,14 @@ function StartMissing({ label }: { label: string }) {
 
 /** 押してから作ると、共有メニューを開く許可が切れるブラウザがあるので、先に作っておく */
 function useReportImage(report: Report) {
+	const copy = useCopy();
 	const [image, setImage] = useState<{ file: File; url: string }>();
 	const key = reportPath(report);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: 中身が同じなら作り直さない
 	useEffect(() => {
 		let url: string | undefined;
 		let cancelled = false;
-		reportImage(report).then(
+		reportImage(copy, report).then(
 			(blob) => {
 				if (cancelled) return;
 				url = URL.createObjectURL(blob);
@@ -186,6 +189,6 @@ function useReportImage(report: Report) {
 			cancelled = true;
 			if (url) URL.revokeObjectURL(url);
 		};
-	}, [key]);
+	}, [copy, key]);
 	return image;
 }

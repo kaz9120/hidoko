@@ -1,21 +1,34 @@
-export const SITE_NAME = "教養クイズ";
-export const SITE_URL = "https://quiz.y-kaz.com/";
-export const SITE_DESCRIPTION =
-	"知識検定の対策用に作った4択の問題集。10ジャンルと2026年の時事の問題を、解説とWikipediaの記事で周りの知識ごと学べます。";
+import type { Locale } from "app-kit/copy";
+import { localeMeta, localeOf } from "app-kit/locale";
+import { type Copy, getCopy } from "~/copy";
 
-export const pageMeta = (title?: string, description = SITE_DESCRIPTION) => {
-	const full = title
-		? `${title} | ${SITE_NAME}`
-		: `${SITE_NAME} — 知識検定の対策問題集`;
-	return [
-		{ title: full },
-		{ name: "description", content: description },
-		{ property: "og:title", content: full },
-		{ property: "og:description", content: description },
-		{ property: "og:type", content: "website" },
-		{ property: "og:url", content: SITE_URL },
-		{ property: "og:image", content: `${SITE_URL}og/site.jpg` },
-		{ name: "twitter:card", content: "summary_large_image" },
-		{ name: "twitter:site", content: "@kyamamoto9120" },
-	];
-};
+export const SITE_URL = "https://quiz.y-kaz.com/";
+
+/** ページの meta。pick で、文言の中のページの名前と説明を選ぶ。省くとサイト全体のものになる */
+export const pageMeta =
+	(pick?: (copy: Copy) => { page: string; description?: string }) =>
+	({ location }: { location: { pathname: string } }) => {
+		const locale = localeOf(location.pathname);
+		const copy = getCopy(locale);
+		const page = pick?.(copy);
+		const title = page ? `${page.page} | ${copy.site.name}` : copy.site.title;
+		const description = page?.description ?? copy.site.description;
+		return [
+			{ title },
+			{ name: "description", content: description },
+			{ property: "og:title", content: title },
+			{ property: "og:description", content: description },
+			{ property: "og:type", content: "website" },
+			{
+				property: "og:image",
+				content: new URL(ogImage(locale, "site"), SITE_URL).href,
+			},
+			{ name: "twitter:card", content: "summary_large_image" },
+			{ name: "twitter:site", content: "@kyamamoto9120" },
+			...localeMeta(SITE_URL, location.pathname),
+		];
+	};
+
+/** リンクを貼ったときに出る画像。scripts/draw-og.ts で作る */
+export const ogImage = (locale: Locale, name: string) =>
+	`/og/${locale === "en" ? "en/" : ""}${name}.jpg`;
