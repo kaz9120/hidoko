@@ -1,5 +1,12 @@
 # hidoko-id
 
+## [0.23.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.22.2...hidoko-id-v0.23.0) (2026-12-31)
+
+
+### Features
+
+* **hokuchi:** 記事とスライドを、つないだ AI と作る場所を足す ([#462](https://github.com/kaz9120/hidoko/issues/462)) ([b10b1b8](https://github.com/kaz9120/hidoko/commit/b10b1b8da720ab206383dad69c400d59d97940d5))
+
 ## [0.22.2](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.22.1...hidoko-id-v0.22.2) (2026-12-31)
 
 

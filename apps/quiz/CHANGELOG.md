@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.17.2](https://github.com/kaz9120/hidoko/compare/quiz-v1.17.1...quiz-v1.17.2) (2026-12-31)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * login bumped to 1.1.0
+
 ## [1.17.1](https://github.com/kaz9120/hidoko/compare/quiz-v1.17.0...quiz-v1.17.1) (2026-12-31)
 
 
