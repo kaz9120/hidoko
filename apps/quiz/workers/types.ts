@@ -17,7 +17,10 @@ export interface Env {
 	IDENTITY: IdentityService;
 	/** アカウントのサイト。トークンの発行と取り消しに使う */
 	ID_SITE: { fetch(request: Request): Promise<Response> };
+	/** 問題ごとの、全員の解答を足した数 */
+	QUESTION_STATS: D1Database;
 	RL_CLIENT: RateLimit;
+	RL_ANSWERS: RateLimit;
 	PUBLIC_ORIGIN: string;
 	ID_ORIGIN: string;
 	/** 空なら、このサイトで公開している文書の URL を名乗る */
