@@ -1,5 +1,12 @@
 # hidoko-id
 
+## [0.16.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.15.0...hidoko-id-v0.16.0) (2026-12-31)
+
+
+### Features
+
+* **hidoko-id:** パスキーでのサインインと Turnstile を加える ([#406](https://github.com/kaz9120/hidoko/issues/406)) ([b18a491](https://github.com/kaz9120/hidoko/commit/b18a4916b87312507b51af5a002b0f405f84a08e))
+
 ## [0.15.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.14.1...hidoko-id-v0.15.0) (2026-12-30)
 
 
