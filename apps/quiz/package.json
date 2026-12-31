@@ -15,6 +15,7 @@
 		"typegen": "react-router typegen && wrangler types",
 		"typecheck": "bun run typegen && tsc -b",
 		"verify:questions": "bun scripts/verify-questions.ts",
+		"coverage": "bun scripts/coverage.ts",
 		"draft": "bun scripts/draft.ts",
 		"article": "bun scripts/article.ts",
 		"draw:og": "bun scripts/draw-og.ts"

@@ -10,6 +10,7 @@ description: 教養クイズ（apps/quiz、知識検定の対策アプリ）の�
 | 道具 | 使うとき |
 |---|---|
 | `bun scripts/draft.ts topics` | ジャンル、分野の記号、今の問題数を見る |
+| `bun scripts/coverage.ts missing` | まだ問題のない重要な記事を見て、題材を選ぶ |
 | `bun scripts/article.ts` | Wikipedia の記事を取り、本文を引く |
 | `bun scripts/draft.ts check` | 下書きの形、重複、過去問との近さ、出典を調べる |
 | `bun scripts/draft.ts import` | 調べ終えた下書きを問題データに足す |
