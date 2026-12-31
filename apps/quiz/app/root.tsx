@@ -17,21 +17,30 @@ import {
 } from "takibi-design-system";
 import faviconUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import type { Route } from "./+types/root";
+import interUrl from "./fonts/inter.woff2?url";
+import regularUrl from "./fonts/line-seed-400.woff2?url";
+import boldUrl from "./fonts/line-seed-700.woff2?url";
 import "./globals.css";
 import { startAnswerStats } from "./lib/answer-stats";
 import { handoverScript, receiveHandover } from "./lib/handover";
 import { useCopy, useLocale } from "./lib/locale";
+import { startOffline } from "./lib/offline";
 import { warmQuestions } from "./lib/questions";
 import { startSync } from "./lib/sync";
+import { warmPages, warmReview } from "./lib/warm";
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "icon", type: "image/svg+xml", href: faviconUrl },
-	// 書体の CSS は fonts.css にある（bun run fonts）
-	{
-		rel: "preconnect",
-		href: "https://fonts.gstatic.com",
-		crossOrigin: "anonymous",
-	},
+	// 画面の文字の書体（bun run fonts）。CSS を読み終える前に受け取り始める
+	...[interUrl, regularUrl, boldUrl].map((href) => ({
+		rel: "preload",
+		as: "font",
+		type: "font/woff2",
+		href,
+		crossOrigin: "anonymous" as const,
+		// CSS と JavaScript を先に届けて、画面が出るのを遅らせない
+		fetchPriority: "low" as const,
+	})),
 ];
 
 // 描く前に、保存した夜と昼の設定を当てる。Takibi の useThemePreference と同じキーを読む
@@ -91,7 +100,12 @@ export default function App() {
 	}, []);
 	useEffect(() => startSync(), []);
 	useEffect(() => {
-		warmQuestions().catch(() => {});
+		warmPages()
+			.then(warmQuestions)
+			.then(warmReview)
+			// 読み終えたものを使い回せるように、最後に始める
+			.then(startOffline)
+			.catch(() => {});
 	}, []);
 	useEffect(() => startAnswerStats(), []);
 	return (

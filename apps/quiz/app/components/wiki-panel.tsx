@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, Link, Skeleton } from "takibi-design-system";
 import { useCopy, useLocale } from "~/lib/locale";
-import { useWikiSummary, wikiUrl } from "~/lib/wikipedia";
+import { preloadSummary, useWikiSummary, wikiUrl } from "~/lib/wikipedia";
 
 /** 記事名から「 (曖昧さ回避の補足)」を外す。外すと同じ名前が並ぶときは、そのまま出す */
 function shortTitles(titles: string[]) {
@@ -34,9 +34,10 @@ export function WikiPanel({
 				{titles.map((title, i) => (
 					<button
 						aria-pressed={title === current}
-						className="min-h-9 rounded-full border border-line px-3 text-fg-muted text-sm transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand"
+						className="min-h-9 rounded-full border border-line px-3 text-fg-muted text-sm hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand"
 						key={title}
 						onClick={() => setCurrent(title)}
+						onPointerEnter={() => preloadSummary(title)}
 						type="button"
 					>
 						{labels[i]}

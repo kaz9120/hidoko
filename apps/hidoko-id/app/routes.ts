@@ -14,7 +14,7 @@ export default [
 	route("reset/new", "routes/reset.new.tsx"),
 	route("reset/done", "routes/reset.done.tsx"),
 	// アカウント設定はレイアウト + Outlet でネストする。
-	route("account", "routes/account.tsx", [
+	route("ja?/account", "routes/account.tsx", [
 		index("routes/account._index.tsx"),
 		route("profile", "routes/account.profile.tsx"),
 		route("credentials", "routes/account.credentials.tsx"),

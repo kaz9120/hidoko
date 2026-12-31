@@ -15,12 +15,11 @@ import { audit } from "../audit";
 import { readHostCookie, serializeHostCookie } from "../cookies";
 import { sendPasskeyNotice } from "../email";
 import { allowAccount, allowClient, tooManyRequests } from "../rate-limit";
-import { resolveRedirect } from "../return-to";
-import { createSession } from "../session";
 import { now, randomToken, sha256Hex } from "../tokens";
 import type { Env } from "../types";
 import { requireRecentAuth, requireUser } from "./account";
 import { inBackground, jsonError, jsonOk, localeOf, readJson } from "./helpers";
+import { signedIn } from "./signed-in";
 
 const MAX_PASSKEYS = 10;
 const CHALLENGE_TTL_MS = 10 * 60 * 1000;
@@ -348,10 +347,7 @@ export async function handlePasskeySigninVerify(
 	)
 		.bind(result.authenticationInfo.newCounter, now(), passkey.id)
 		.run();
-	const { cookie } = await createSession(env, passkey.user_id, request);
+	const res = await signedIn(request, env, passkey.user_id, body.returnTo);
 	audit("signin_succeeded", { userId: passkey.user_id, method: "passkey" });
-	return jsonOk(
-		{ redirectTo: resolveRedirect(env, body.returnTo) },
-		{ headers: { "Set-Cookie": cookie } },
-	);
+	return res;
 }

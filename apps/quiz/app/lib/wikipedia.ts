@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { prefersLessData, preloadImage, preloadText } from "./preload";
 
 export interface WikiSummary {
 	title: string;
@@ -38,6 +39,23 @@ export async function fetchSummary(
 	return summary;
 }
 
+const fetching = new Map<string, Promise<unknown>>();
+
+/** 開く前に、要約と画像を読んでおく。失敗したら、開いたときに読み直す */
+export function preloadSummary(title: string) {
+	if (cache.has(title) || fetching.has(title) || prefersLessData()) return;
+	fetching.set(
+		title,
+		fetchSummary(title)
+			.then(({ extract, thumbnail }) => {
+				preloadText(extract);
+				if (thumbnail) preloadImage(thumbnail.source);
+			})
+			.catch(() => {})
+			.finally(() => fetching.delete(title)),
+	);
+}
+
 export type SummaryState =
 	| { status: "loading" }
 	| { status: "error" }
@@ -52,9 +70,12 @@ export function useWikiSummary(title: string) {
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: attempt は読み直しの合図
 	useEffect(() => {
+		if (cache.has(title)) return;
 		const controller = new AbortController();
 		setState({ title, status: "loading" });
-		fetchSummary(title, controller.signal)
+		// 先に読みに行っていれば、同じものを 2 度読まずに待つ
+		Promise.resolve(fetching.get(title))
+			.then(() => fetchSummary(title, controller.signal))
 			.then((summary) => setState({ title, status: "ready", summary }))
 			.catch(() => {
 				if (!controller.signal.aborted) setState({ title, status: "error" });
@@ -62,7 +83,11 @@ export function useWikiSummary(title: string) {
 		return () => controller.abort();
 	}, [title, attempt]);
 
-	const current: SummaryState =
-		state.title === title ? state : { status: "loading" };
+	const cached = cache.get(title);
+	const current: SummaryState = cached
+		? { status: "ready", summary: cached }
+		: state.title === title
+			? state
+			: { status: "loading" };
 	return { state: current, retry: () => setAttempt((n) => n + 1) };
 }

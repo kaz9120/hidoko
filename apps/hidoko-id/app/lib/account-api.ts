@@ -1,23 +1,7 @@
 // /account 配下から呼ぶ /api/* のラッパ。401 を ApiError として bubble up する。
 
-import { ApiError, postJson, readJsonOk } from "./auth-api";
+import { ApiError, type Me, postJson, readJsonOk } from "./auth-api";
 import { getLocale } from "./locale";
-
-export interface MeResponse {
-	ok: true;
-	user: {
-		id: string;
-		email: string;
-		emailVerified: boolean;
-		displayName: string | null;
-		avatarUrl: string | null;
-	};
-	login: {
-		hasPassword: boolean;
-		/** Google と連携していなければ null。email は、次に Google でログインするまで不明なことがある。 */
-		google: { email: string | null } | null;
-	};
-}
 
 export interface SessionSummary {
 	id: string;
@@ -27,11 +11,6 @@ export interface SessionSummary {
 	userAgent: string | null;
 	ip: string | null;
 	isCurrent: boolean;
-}
-
-export interface SessionsResponse {
-	ok: true;
-	sessions: SessionSummary[];
 }
 
 /**
@@ -47,14 +26,15 @@ export function redirectForReauth(err: unknown, returnTo: string): boolean {
 	return true;
 }
 
-export async function fetchMe(): Promise<MeResponse> {
+export async function fetchMe(): Promise<Me> {
 	const res = await fetch("/api/me", { credentials: "same-origin" });
-	return readJsonOk<MeResponse>(res);
+	return readJsonOk<{ ok: true } & Me>(res);
 }
 
-export async function fetchSessions(): Promise<SessionsResponse> {
+export async function fetchSessions(): Promise<SessionSummary[]> {
 	const res = await fetch("/api/sessions", { credentials: "same-origin" });
-	return readJsonOk<SessionsResponse>(res);
+	const json = await readJsonOk<{ ok: true; sessions: SessionSummary[] }>(res);
+	return json.sessions;
 }
 
 export async function revokeSession(id: string): Promise<void> {

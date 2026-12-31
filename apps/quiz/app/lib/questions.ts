@@ -1,4 +1,5 @@
 import { GENRE_IDS, type GenreId, type TopicId } from "./genres";
+import { idle, prefersLessData } from "./preload";
 import { metaById, type QuestionMeta } from "./question-index";
 
 export interface QuestionImage {
@@ -54,6 +55,10 @@ const LOADERS: Record<GenreId, Loader> = {
 
 const loaded = new Map<string, Question>();
 const loading = new Map<GenreId, Promise<void>>();
+const done = new Set<GenreId>();
+
+/** 読み込みを終えたジャンルか */
+export const isGenreLoaded = (genre: GenreId) => done.has(genre);
 
 export function loadGenre(genre: GenreId) {
 	const running = loading.get(genre);
@@ -62,6 +67,7 @@ export function loadGenre(genre: GenreId) {
 		.then(({ default: questions }) => {
 			for (const q of questions)
 				loaded.set(q.id, { ...q, genre, topic: q.topic as TopicId });
+			done.add(genre);
 		})
 		.catch((error: unknown) => {
 			// 通信が切れたときなどに、次の操作で読み直せるようにする
@@ -72,16 +78,9 @@ export function loadGenre(genre: GenreId) {
 	return promise;
 }
 
-const idle = () =>
-	new Promise<void>((resolve) => {
-		if ("requestIdleCallback" in window) requestIdleCallback(() => resolve());
-		else setTimeout(resolve, 200);
-	});
-
 /** 始めるボタンを押してから待たせないよう、手の空いたときに問題を順に読んでおく */
 export async function warmQuestions(): Promise<void> {
-	const { connection } = navigator as { connection?: { saveData?: boolean } };
-	if (connection?.saveData) return;
+	if (prefersLessData()) return;
 	for (const genre of GENRE_IDS) {
 		await idle();
 		// 通信が切れていたらやめる。始めるときに読み直す

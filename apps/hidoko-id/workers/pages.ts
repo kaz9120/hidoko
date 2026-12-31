@@ -8,6 +8,12 @@ import { readSessionToken } from "./session";
 const PRERENDERED: Record<string, (param: string) => boolean> = {
 	// 再認証の知らせやエラーを出すときは、開いてから組み立てる。
 	"/signin": (param) => param === "return_to",
+	// 枠とメニューだけ。中身は、届いたあとに initialMe で描く。
+	"/account": () => true,
+	"/account/credentials": () => true,
+	"/account/apps": () => true,
+	"/account/sessions": () => true,
+	"/account/danger": () => true,
 	"/terms": () => true,
 	"/privacy": () => true,
 };
@@ -58,8 +64,32 @@ const signinPath = (returnTo: string | null) =>
 		? `/signin?${new URLSearchParams({ return_to: returnTo })}`
 		: "/signin";
 
-/** 開いてすぐ呼ぶ API を、画面の部品と並行して読ませるためのヘッダ。 */
-export const pagePreload = (request: Request): string | null =>
-	isAccount(pathOf(new URL(request.url)))
-		? "</api/me>; rel=preload; as=fetch; crossorigin"
-		: null;
+/** アカウントの画面なら、/api/me の答えを一緒に渡す（withInitialMe）。 */
+export const needsMe = (request: Request): boolean =>
+	request.method === "GET" && isAccount(pathOf(new URL(request.url)));
+
+/**
+ * /api/me の答えを HTML の最後に入れる。画面が開いてから聞きに行く往復が要らなくなる。
+ * 枠は答えを待たずに先に送る。取れなかったときは入れず、画面から聞かせる。
+ */
+export function withInitialMe(page: Response, me: Promise<Response>): Response {
+	const json = me
+		.then((res) => (res.ok || res.status === 401 ? res.text() : null))
+		.catch(() => null);
+	return new HTMLRewriter()
+		.on("body", {
+			element(body) {
+				body.onEndTag(async (end) => {
+					const text = await json;
+					if (!text) return;
+					// "<" を残すと、表示名などで script を閉じられてしまう。
+					const safe = text.replaceAll("<", "\\u003c");
+					end.before(
+						`<script type="application/json" id="initial-me">${safe}</script>`,
+						{ html: true },
+					);
+				});
+			},
+		})
+		.transform(page);
+}

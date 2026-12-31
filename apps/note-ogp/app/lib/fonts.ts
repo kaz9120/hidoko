@@ -1,5 +1,3 @@
-import { UI_FONTS_HREF } from "app-kit/fonts-href";
-
 // note OGP の台紙は本文 UI と別の書体で組むため、追加 Web フォントを読む。
 //
 // ウェイトは台紙が実際に使うものだけに絞る。
@@ -16,5 +14,5 @@ export const OGP_FONTS_HREF =
 		"display=swap",
 	].join("&");
 
-/** fonts.css に入れる書体（scripts/build-fonts.ts が読む） */
-export const FONT_HREFS = [UI_FONTS_HREF, OGP_FONTS_HREF];
+/** fonts.css に足す書体（scripts/build-fonts.ts が読む） */
+export const EXTRA_FONT_HREFS = [OGP_FONTS_HREF];

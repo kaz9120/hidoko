@@ -6,12 +6,11 @@ import {
 	verifyPassword,
 } from "../password";
 import { allowAccount, allowClient, tooManyRequests } from "../rate-limit";
-import { resolveRedirect } from "../return-to";
-import { createSession } from "../session";
 import { now } from "../tokens";
 import { rejectBot } from "../turnstile";
 import type { Env } from "../types";
 import { jsonError, jsonOk, readJson, str } from "./helpers";
+import { signedIn } from "./signed-in";
 
 interface SigninBody {
 	email: string;
@@ -91,12 +90,7 @@ export async function handleSignin(
 		);
 	}
 
-	const { cookie } = await createSession(env, user.id, request);
-
+	const res = await signedIn(request, env, user.id, body.returnTo);
 	audit("signin_succeeded", { userId: user.id, method: "password" });
-
-	return jsonOk(
-		{ redirectTo: resolveRedirect(env, body.returnTo) },
-		{ headers: { "Set-Cookie": cookie } },
-	);
+	return res;
 }

@@ -4,6 +4,7 @@ import { QuestionFigure } from "~/components/question-figure";
 import { WikiPanel } from "~/components/wiki-panel";
 import { useCopy } from "~/lib/locale";
 import type { Question } from "~/lib/questions";
+import { preloadSummary } from "~/lib/wikipedia";
 
 export interface QuestionListItem {
 	question: Question;
@@ -27,11 +28,13 @@ function Row({ item: { question, note } }: { item: QuestionListItem }) {
 	// 閉じている間は記事を読みに行かないように、開いたときだけ中身を描く
 	const [open, setOpen] = useState(false);
 	return (
-		<li>
+		// 画面の外にある行は、並べる計算を後回しにする
+		<li className="[contain-intrinsic-size:auto_7rem] [content-visibility:auto]">
 			<button
 				aria-expanded={open}
 				className="flex w-full items-start gap-3 px-4 py-3.5 text-left focus-visible:outline-2 focus-visible:outline-focus"
 				onClick={() => setOpen((v) => !v)}
+				onPointerEnter={() => preloadSummary(question.article)}
 				type="button"
 			>
 				<span className="min-w-0 flex-1 space-y-1">
@@ -51,7 +54,7 @@ function Row({ item: { question, note } }: { item: QuestionListItem }) {
 				</span>
 				<ChevronDownIcon
 					aria-hidden="true"
-					className={`mt-1 size-4 shrink-0 text-fg-muted transition-transform duration-(--duration-fast) ${open ? "rotate-180" : ""}`}
+					className={`mt-1 size-4 shrink-0 text-fg-muted ${open ? "rotate-180" : ""}`}
 				/>
 			</button>
 			{open && (

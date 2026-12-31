@@ -11,17 +11,24 @@ import {
 import { restoreTheme, Toaster, TooltipProvider } from "takibi-design-system";
 import faviconUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import type { Route } from "./+types/root";
+import interUrl from "./fonts/inter.woff2?url";
+import regularUrl from "./fonts/line-seed-400.woff2?url";
+import boldUrl from "./fonts/line-seed-700.woff2?url";
 import "./globals.css";
 import { useCopy, useLocale, useLocalePath } from "./lib/locale";
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "icon", type: "image/svg+xml", href: faviconUrl },
-	// 書体の CSS は fonts.css にある（bun run fonts）
-	{
-		rel: "preconnect",
-		href: "https://fonts.gstatic.com",
-		crossOrigin: "anonymous",
-	},
+	// 画面の文字の書体（bun run fonts）。CSS を読み終える前に受け取り始める
+	...[interUrl, regularUrl, boldUrl].map((href) => ({
+		rel: "preload",
+		as: "font",
+		type: "font/woff2",
+		href,
+		crossOrigin: "anonymous" as const,
+		// CSS と JavaScript を先に届けて、画面が出るのを遅らせない
+		fetchPriority: "low" as const,
+	})),
 ];
 
 /*

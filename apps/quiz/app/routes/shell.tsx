@@ -1,3 +1,4 @@
+import { useInstantPress } from "app-kit";
 import { basePath, localePath } from "app-kit/locale";
 import {
 	ChartColumnIcon,
@@ -6,7 +7,8 @@ import {
 	LanguagesIcon,
 	RotateCcwIcon,
 } from "lucide-react";
-import { Link, Outlet, useLocation } from "react-router";
+import type { ComponentProps } from "react";
+import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { buttonVariants } from "takibi-design-system";
 import { AccountLink } from "~/components/account-link";
 import { ThemeToggle } from "~/components/theme-toggle";
@@ -66,21 +68,26 @@ export default function Shell() {
 				<ul className="mx-auto flex max-w-narrow">
 					{TABS.map(({ to, label, icon: Icon }) => (
 						<li className="flex-1" key={to}>
-							<Link
+							<TabLink
 								aria-current={to === current ? "page" : undefined}
 								className="flex h-16 flex-col items-center justify-center gap-1 text-fg-muted text-xs focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:font-semibold aria-[current=page]:text-brand"
-								prefetch="viewport"
 								to={path(to)}
 							>
 								<Icon aria-hidden="true" className="size-5" />
 								{copy.shell[label]}
-							</Link>
+							</TabLink>
 						</li>
 					))}
 				</ul>
 			</nav>
 		</div>
 	);
+}
+
+function TabLink(props: ComponentProps<typeof Link>) {
+	const navigate = useNavigate();
+	const press = useInstantPress(() => navigate(props.to));
+	return <Link {...props} {...press} draggable={false} prefetch="viewport" />;
 }
 
 /** 同じページを、もう一方の言語で開く */
