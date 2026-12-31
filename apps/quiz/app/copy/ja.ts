@@ -295,6 +295,8 @@ export const ja: Translation<typeof en> = {
 		share: "共有する",
 		failed: "共有できませんでした",
 		// ここから下は、パソコンのアイコン（マウスを乗せると出る名前）
+		// 結果の画面で、下のボタンに重ねたときの名前。{what} は「この10問で挑戦状を送る」
+		named: "{what}（{action}）",
 		post: "Xに投稿",
 		copy: "リンクをコピー",
 		// 読み上げ用

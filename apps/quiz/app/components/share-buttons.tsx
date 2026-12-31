@@ -1,17 +1,13 @@
 import { useDone } from "app-kit";
+import { fill } from "app-kit/copy";
 import { CheckIcon, DownloadIcon, LinkIcon, Share2Icon } from "lucide-react";
 import type { ReactNode } from "react";
-import {
-	Button,
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-	toast,
-} from "takibi-design-system";
+import { Button, toast } from "takibi-design-system";
 import { useCopy } from "~/lib/locale";
 import { SITE_URL } from "~/lib/site";
 import { useHydrated } from "~/lib/store";
 import { OVER_FIRE } from "./campfire";
+import { NamedIcon } from "./named-icon";
 
 export interface ShareContent {
 	text: string;
@@ -37,6 +33,9 @@ export function ShareButtons({
 	const hydrated = useHydrated();
 	const [copied, markCopied] = useDone();
 	const size = iconLabel ? LARGE : undefined;
+	/** 何を共有するボタンかを、操作の名前に添える */
+	const named = (action: string) =>
+		iconLabel ? fill(label.named, { what: iconLabel, action }) : action;
 	const url = new URL(path, SITE_URL).href;
 	const canShare =
 		hydrated &&
@@ -100,10 +99,10 @@ export function ShareButtons({
 	}
 	return (
 		<div className="flex flex-wrap gap-2">
-			<IconButton className={size} label={label.post} onClick={post}>
+			<IconButton className={size} label={named(label.post)} onClick={post}>
 				<XLogoIcon />
 			</IconButton>
-			<IconButton className={size} label={label.copy} onClick={copy}>
+			<IconButton className={size} label={named(label.copy)} onClick={copy}>
 				{copied ? <CheckIcon className="text-success" /> : <LinkIcon />}
 			</IconButton>
 			{image && (
@@ -133,22 +132,16 @@ function IconButton({
 	children: ReactNode;
 }) {
 	return (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					<Button
-						aria-label={label}
-						className={className}
-						onClick={onClick}
-						size="icon"
-						variant="secondary"
-					/>
-				}
+		<NamedIcon label={label}>
+			<Button
+				className={className}
+				onClick={onClick}
+				size="icon"
+				variant="secondary"
 			>
 				{children}
-			</TooltipTrigger>
-			<TooltipContent>{label}</TooltipContent>
-		</Tooltip>
+			</Button>
+		</NamedIcon>
 	);
 }
 

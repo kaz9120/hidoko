@@ -1,6 +1,7 @@
 import { CircleUserRoundIcon } from "lucide-react";
 import { Link } from "react-router";
 import { buttonVariants } from "takibi-design-system";
+import { NamedIcon } from "~/components/named-icon";
 import { useCopy, useLocalePath } from "~/lib/locale";
 import { syncStore } from "~/lib/sync";
 
@@ -10,14 +11,15 @@ export function AccountLink() {
 	const path = useLocalePath();
 	const { owner, expired } = syncStore.use();
 	return !expired ? (
-		<Link
-			aria-label={owner ? shell.account : shell.login}
-			className={buttonVariants({ variant: "ghost", size: "icon" })}
-			prefetch="viewport"
-			to={path("/account")}
-		>
-			<CircleUserRoundIcon />
-		</Link>
+		<NamedIcon label={owner ? shell.account : shell.login}>
+			<Link
+				className={buttonVariants({ variant: "ghost", size: "icon" })}
+				prefetch="viewport"
+				to={path("/account")}
+			>
+				<CircleUserRoundIcon />
+			</Link>
+		</NamedIcon>
 	) : (
 		<Link
 			className={buttonVariants({ variant: "ghost", size: "sm" })}

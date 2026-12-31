@@ -165,6 +165,21 @@ export function selectQuestions(
 	}
 }
 
+/** 結果の画面から続けて解くときの出題。数は、実際に出せる問題の数に合わせる */
+export function nextRequest(
+	{ mode, request }: QuizSession,
+	questions: QuestionMeta[],
+	progress: Progress,
+	now: number,
+): QuizRequest {
+	const quick: QuizRequest = { mode: "quick", count: 10 };
+	// 挑戦状の問題は解き終えたので、続きはおまかせで出す
+	if (mode === "challenge") return quick;
+	const { length } = selectQuestions(request, questions, progress, now);
+	// 復習する問題が残っていないときも、おまかせにする
+	return length > 0 ? { ...request, count: length } : quick;
+}
+
 export const createSession = (
 	request: QuizRequest,
 	selected: Question[],

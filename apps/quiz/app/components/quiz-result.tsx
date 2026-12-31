@@ -15,8 +15,9 @@ import { examVerdict } from "~/lib/coach";
 import { EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
 import { highlightsOf } from "~/lib/highlights";
 import { useCopy, useLocalePath } from "~/lib/locale";
+import { QUESTION_INDEX } from "~/lib/question-index";
 import { loadedQuestion } from "~/lib/questions";
-import type { QuizRequest, QuizSession } from "~/lib/quiz";
+import { nextRequest, type QuizSession } from "~/lib/quiz";
 import { useStartQuiz } from "~/lib/quiz-actions";
 import { progressStore } from "~/lib/store";
 
@@ -57,11 +58,10 @@ export function QuizResult({ session }: { session: QuizSession }) {
 	const minutes = Math.round((finishedAt - session.startedAt) / 60_000);
 
 	const { rival } = session.request;
-	const next: QuizRequest =
-		// 挑戦状の問題は解き終えたので、続きはおまかせで出す
-		session.mode === "challenge"
-			? { mode: "quick", count: 10 }
-			: session.request;
+	const next = useMemo(
+		() => nextRequest(session, QUESTION_INDEX, progress, Date.now()),
+		[session, progress],
+	);
 	const stars = useMemo(
 		() =>
 			session.items.flatMap((item) => {

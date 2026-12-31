@@ -10,7 +10,7 @@ import {
 } from "./progress";
 import { QUESTION_INDEX } from "./question-index";
 import { loadQuestions } from "./questions";
-import { createSession, selectQuestions } from "./quiz";
+import { createSession, nextRequest, selectQuestions } from "./quiz";
 import { examShare } from "./trends";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -80,6 +80,22 @@ describe("出題", () => {
 				.map((q) => q.id)
 				.sort(),
 		);
+	});
+
+	test("続けて解く数は、残っている復習の数に合わせ、なければおまかせにする", () => {
+		const session = createSession({ mode: "review", count: 20 }, [], NOW);
+		const progress = QUESTION_INDEX.slice(0, 3).reduce(
+			(p, q) => applyAnswer(p, q.id, false, NOW),
+			EMPTY_PROGRESS,
+		);
+		expect(nextRequest(session, QUESTION_INDEX, progress, NOW)).toEqual({
+			mode: "review",
+			count: 3,
+		});
+		expect(nextRequest(session, QUESTION_INDEX, EMPTY_PROGRESS, NOW)).toEqual({
+			mode: "quick",
+			count: 10,
+		});
 	});
 
 	test("復習は、時期が来た問題だけを出す", () => {

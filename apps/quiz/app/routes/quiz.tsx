@@ -109,6 +109,8 @@ function Playing({ session }: { session: QuizSession }) {
 	const revealed = answered && !atEnd;
 	const isLast = index === items.length - 1;
 	const answerRef = useRef<HTMLDivElement>(null);
+	const nextRef = useRef<HTMLButtonElement>(null);
+	const headingRef = useRef<HTMLHeadingElement>(null);
 
 	// 答えたらすぐ解説を読めて、次の問題もすぐ出るように、先に読んでおく
 	const article = atEnd ? undefined : question?.article;
@@ -126,12 +128,17 @@ function Playing({ session }: { session: QuizSession }) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: 問題が替わったときだけ先頭へ戻す
 	useEffect(() => {
 		window.scrollTo({ top: 0 });
+		// 「次へ」は「わからない」に変わるので、続けて Enter を押しても答えたことにならないようにする
+		if (document.activeElement === nextRef.current)
+			headingRef.current?.focus({ preventScroll: true });
 	}, [index]);
 
 	// 画像のある問題では答えが下に隠れるので、答えたら見える位置まで送る
 	useEffect(() => {
 		if (!revealed) return;
 		answerRef.current?.scrollIntoView({ block: "nearest" });
+		// 選んだ選択肢は消えるので、キーボードで続けて進めるように、次へのボタンへ移す
+		nextRef.current?.focus({ preventScroll: true });
 	}, [revealed]);
 
 	useEffect(() => {
@@ -233,7 +240,7 @@ function Playing({ session }: { session: QuizSession }) {
 			</header>
 
 			<main className="mx-auto flex w-full max-w-narrow flex-1 flex-col gap-4 px-5 pt-5 pb-48">
-				<h1 className="sr-only">
+				<h1 className="sr-only" ref={headingRef} tabIndex={-1}>
 					{fill(quiz.number, {
 						mode: modes[session.mode],
 						number: index + 1,
@@ -251,8 +258,9 @@ function Playing({ session }: { session: QuizSession }) {
 						))}
 				</p>
 				{revealed ? (
-					<div className="flex scroll-mb-36 flex-col gap-4" ref={answerRef}>
+					<div className="flex flex-col gap-4">
 						<AnswerCard
+							answerRef={answerRef}
 							chosen={item.chosen ?? null}
 							key={question.id}
 							question={question}
@@ -307,6 +315,7 @@ function Playing({ session }: { session: QuizSession }) {
 								if (!answered) answerCurrent(null);
 								next();
 							}}
+							ref={nextRef}
 							size="lg"
 							variant={answered ? "primary" : "secondary"}
 						>
@@ -323,6 +332,8 @@ function Playing({ session }: { session: QuizSession }) {
 						<Button
 							className={`h-13 flex-1 rounded-lg font-semibold ${OVER_FIRE}`}
 							onClick={() => answerCurrent(null)}
+							// 答えたあとの「次へ」と同じボタンが使い回されるので、ここにも付けないと届かない
+							ref={nextRef}
 							size="lg"
 							variant="secondary"
 						>

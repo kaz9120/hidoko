@@ -11,6 +11,7 @@ import type { ComponentProps } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { buttonVariants } from "takibi-design-system";
 import { AccountLink } from "~/components/account-link";
+import { NamedIcon } from "~/components/named-icon";
 import { ThemeToggle } from "~/components/theme-toggle";
 import { useCopy, useLocale, useLocalePath } from "~/lib/locale";
 import packageJson from "../../package.json";
@@ -96,14 +97,15 @@ function LanguageLink() {
 	const copy = useCopy();
 	const other = useLocale() === "ja" ? "en" : "ja";
 	return (
-		<Link
-			aria-label={copy.shell.otherLanguage}
-			className={buttonVariants({ variant: "ghost", size: "icon" })}
-			hrefLang={other}
-			lang={other}
-			to={{ pathname: localePath(other, basePath(pathname)), search, hash }}
-		>
-			<LanguagesIcon />
-		</Link>
+		<NamedIcon label={copy.shell.otherLanguage}>
+			<Link
+				className={buttonVariants({ variant: "ghost", size: "icon" })}
+				hrefLang={other}
+				lang={other}
+				to={{ pathname: localePath(other, basePath(pathname)), search, hash }}
+			>
+				<LanguagesIcon />
+			</Link>
+		</NamedIcon>
 	);
 }

@@ -236,6 +236,7 @@ export const en = {
 	share: {
 		share: "Share",
 		failed: "Couldn’t share",
+		named: "{what} ({action})",
 		post: "Post on X",
 		copy: "Copy link",
 		copied: "Link copied",
