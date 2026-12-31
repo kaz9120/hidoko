@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.18.0...quiz-v1.19.0) (2026-12-31)
+
+
+### Features
+
+* **quiz:** 学習の記録で育つ焚き火と星空の画面に作り替える ([#475](https://github.com/kaz9120/hidoko/issues/475)) ([a99febc](https://github.com/kaz9120/hidoko/commit/a99febc5c44740c86be23a3936f3e6d81865619b))
+
 ## [1.18.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.17.4...quiz-v1.18.0) (2026-12-31)
 
 
