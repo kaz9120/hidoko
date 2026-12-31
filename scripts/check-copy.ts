@@ -16,7 +16,9 @@ const JAPANESE = /[\p{sc=Hira}\p{sc=Kana}\p{sc=Han}]/u;
 // 長い文章そのものがページの中身なので、画面のファイルに書く。
 const PROSE =
 	/\/(about|privacy|terms|legal-page|(privacy|terms)-content)\.tsx$/;
-const SKIP = /\.(test|stories)\.tsx?$|\/test\/|\/app\/copy\//;
+// og-templates は、カバー画像に描く字と、字の種類の表を持つ。
+const SKIP =
+	/\.(test|stories)\.tsx?$|\/test\/|\/app\/copy\/|\/lib\/og-templates\//;
 
 /** 開発者だけが見る、ログと例外の文か */
 function isForDevelopers(node: ts.Node): boolean {

@@ -1,18 +1,13 @@
 import { LegalPage, LegalSection } from "~/components/layout/legal-page";
+import { useCopy } from "~/lib/locale";
+import { pageMeta } from "~/lib/site";
 
-export function meta() {
-	return [
-		{ title: "プライバシーポリシー | note カバー画像" },
-		{
-			name: "description",
-			content: "note カバー画像のプライバシーポリシー",
-		},
-	];
-}
+export const meta = pageMeta(({ legal }) => legal.privacy);
 
 export default function Privacy() {
+	const { legal } = useCopy();
 	return (
-		<LegalPage lastUpdated="2026-08-12" title="プライバシーポリシー">
+		<LegalPage lastUpdated="2026-08-12" title={legal.privacy}>
 			<LegalSection heading="基本方針">
 				<p>
 					note カバー画像（以下「本サービス」）は、note のカバー画像（1280×670

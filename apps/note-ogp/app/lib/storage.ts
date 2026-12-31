@@ -1,3 +1,4 @@
+import { getCopy } from "~/copy";
 import type { Fields, KumiId, Milestone, Mode } from "./og-templates";
 import {
 	KUMI_IDS as KUMI_ID_VALUES,
@@ -16,11 +17,16 @@ const STORAGE_KEY = "hidoko-note-ogp:v4";
 // 放置するのは、古い版に戻したときに手入力が失われないようにするため。
 const LEGACY_STORAGE_KEY = "hidoko-note-ogp:v3";
 
-export const DEFAULTS: Fields = {
-	title: "夜更けにコードを書く理由",
+/** はじめて開いたときに入れておく見本の文字。言語ごとに違う */
+type Sample = { title: string; brand: string };
+
+const SAMPLES: Sample[] = [getCopy("ja").sample, getCopy("en").sample];
+
+export const defaultsOf = ({ title, brand }: Sample): Fields => ({
+	title,
 	issue: "013",
 	date: "2026.5.16",
-	brand: "焚き火を愛するエンジニア",
+	brand,
 	showMark: true,
 	image: null,
 	// 写真の静かな面を自分で探す h1 を既定にする。どれを選べばいいか分からない
@@ -29,7 +35,17 @@ export const DEFAULTS: Fields = {
 	mode: "normal",
 	milestone: "watermark",
 	scrim: false,
-};
+});
+
+/** 見本の文字に手を付けていなければ、表示中の言語の見本に入れ替える */
+export function withSample(state: Fields, sample: Sample): Fields {
+	const untouched = SAMPLES.some(
+		({ title, brand }) => title === state.title && brand === state.brand,
+	);
+	return untouched
+		? { ...state, title: sample.title, brand: sample.brand }
+		: state;
+}
 
 // types.ts の const 配列を runtime validator に流用する。値を増やしたら
 // types.ts 1 箇所だけ更新すれば、Set もこれを通して自動で拡張される。
@@ -76,47 +92,53 @@ function readRaw(key: string): Record<string, unknown> | null {
 }
 
 /** v3 と v10 で意味が変わらないフィールド（テキストとプロフィール） */
-function pickCarriedOver(stored: Record<string, unknown>) {
+function pickCarriedOver(stored: Record<string, unknown>, defaults: Fields) {
 	return {
-		title: pickString(stored.title, DEFAULTS.title),
-		issue: pickString(stored.issue, DEFAULTS.issue),
-		date: pickString(stored.date, DEFAULTS.date),
-		brand: pickString(stored.brand, DEFAULTS.brand),
-		showMark: pickBool(stored.showMark, DEFAULTS.showMark),
+		title: pickString(stored.title, defaults.title),
+		issue: pickString(stored.issue, defaults.issue),
+		date: pickString(stored.date, defaults.date),
+		brand: pickString(stored.brand, defaults.brand),
+		showMark: pickBool(stored.showMark, defaults.showMark),
 		image: pickImage(stored.image),
 	};
 }
 
-function parseFields(stored: Record<string, unknown>): Fields {
+function parseFields(
+	stored: Record<string, unknown>,
+	defaults: Fields,
+): Fields {
 	return {
-		...pickCarriedOver(stored),
-		kumi: pickEnum(stored.kumi, KUMI_IDS, DEFAULTS.kumi),
-		mode: pickEnum(stored.mode, MODES, DEFAULTS.mode),
-		milestone: pickEnum(stored.milestone, MILESTONES, DEFAULTS.milestone),
-		scrim: pickBool(stored.scrim, DEFAULTS.scrim),
+		...pickCarriedOver(stored, defaults),
+		kumi: pickEnum(stored.kumi, KUMI_IDS, defaults.kumi),
+		mode: pickEnum(stored.mode, MODES, defaults.mode),
+		milestone: pickEnum(stored.milestone, MILESTONES, defaults.milestone),
+		scrim: pickBool(stored.scrim, defaults.scrim),
 	};
 }
 
 /**
  * v3 の state を v10 へ移す。引き継ぐのはテキストとプロフィールだけで、
  * 意匠（titleSlot / numberTreatment / numberOpts / 方向つき scrim）は v10 に
- * 対応する値が無いので DEFAULTS の組みで立ち上げる。
+ * 対応する値が無いので 初期値 の組みで立ち上げる。
  */
-function migrateFromLegacy(stored: Record<string, unknown>): Fields {
+function migrateFromLegacy(
+	stored: Record<string, unknown>,
+	defaults: Fields,
+): Fields {
 	return {
-		...DEFAULTS,
-		...pickCarriedOver(stored),
+		...defaults,
+		...pickCarriedOver(stored, defaults),
 	};
 }
 
 /**
  * 復元できる state があるかを確認する。useNoteOgpState 初期化時に「これは初回
- * 起動か？」を判定するために使う（DEFAULTS の date を当月に差し替えるかどうかの
+ * 起動か？」を判定するために使う（初期値 の date を当月に差し替えるかどうかの
  * 分岐に効く）。移行対象の v3 も「保存済み」として数える。
  *
  * 判定は loadState() と同じ readRaw を通す。キーが存在するだけで真にすると、
  * 壊れた文字列しか残っていない環境が「保存済み」に倒れ、loadState() は
- * DEFAULTS を返すのに初回起動の処理（号数の採番と当月の日付）だけが永久に
+ * 初期値 を返すのに初回起動の処理（号数の採番と当月の日付）だけが永久に
  * 飛ばされる。
  */
 export function hasStoredState(): boolean {
@@ -124,17 +146,18 @@ export function hasStoredState(): boolean {
 	return readRaw(STORAGE_KEY) !== null || readRaw(LEGACY_STORAGE_KEY) !== null;
 }
 
-export function loadState(): Fields {
-	if (typeof window === "undefined") return DEFAULTS;
+export function loadState(sample: Sample): Fields {
+	const defaults = defaultsOf(sample);
+	if (typeof window === "undefined") return defaults;
 
 	const current = readRaw(STORAGE_KEY);
-	if (current) return parseFields(current);
+	if (current) return withSample(parseFields(current, defaults), sample);
 
 	const legacy = readRaw(LEGACY_STORAGE_KEY);
-	if (!legacy) return DEFAULTS;
+	if (!legacy) return defaults;
 
 	// 次回からは v4 だけを見れば済むように、移行結果をその場で保存する
-	const migrated = migrateFromLegacy(legacy);
+	const migrated = migrateFromLegacy(legacy, defaults);
 	saveState(migrated);
 	return migrated;
 }
@@ -151,6 +174,6 @@ export function saveState(state: Fields): void {
 		};
 		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
 	} catch {
-		// quota error 等は黙って捨てる。次回ロード時には DEFAULTS が出るだけ
+		// quota error 等は黙って捨てる。次回ロード時には 初期値 が出るだけ
 	}
 }

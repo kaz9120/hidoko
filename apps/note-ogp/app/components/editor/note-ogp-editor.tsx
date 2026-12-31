@@ -5,6 +5,7 @@ import { SiteFooter } from "~/components/layout/site-footer";
 import { SiteHeader } from "~/components/layout/site-header";
 import { useNoteOgpState } from "~/hooks/use-note-ogp-state";
 import { buildFileName, downloadPng } from "~/lib/download-png";
+import { useCopy } from "~/lib/locale";
 import {
 	loadSidebarCollapsed,
 	saveSidebarCollapsed,
@@ -13,6 +14,7 @@ import { ControlPanel } from "./control-panel";
 import { Stage } from "./stage";
 
 export function NoteOgpEditor() {
+	const { preview, save } = useCopy();
 	const { state, update, reset, recordExport } = useNoteOgpState();
 	const frameRef = useRef<HTMLDivElement | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -58,22 +60,15 @@ export function NoteOgpEditor() {
 			const fileName = buildFileName(state.title, state.issue);
 			await downloadPng(frameRef.current, fileName);
 			recordExport(state.issue);
-			toast.add({
-				title: "PNG をダウンロードしました",
-				description: fileName,
-				type: "success",
-			});
 		} catch (error) {
-			const message = error instanceof Error ? error.message : String(error);
-			toast.add({
-				title: "書き出しに失敗しました",
-				description: message,
-				type: "danger",
-			});
+			console.error(error);
+			toast.add({ title: save.failed, type: "danger" });
 		} finally {
 			setBusy(false);
 		}
-	}, [busy, state.title, state.issue, recordExport]);
+	}, [busy, state.title, state.issue, recordExport, save]);
+
+	const panelLabel = sidebarCollapsed ? preview.showPanel : preview.hidePanel;
 
 	return (
 		<div className="flex min-h-screen flex-col bg-surface md:h-screen">
@@ -95,10 +90,8 @@ export function NoteOgpEditor() {
 						type="button"
 						onClick={() => setSidebarCollapsed((c) => !c)}
 						className="absolute top-1/2 right-0 z-10 hidden h-12 w-3.5 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-line bg-surface-raised text-fg-muted shadow-rim transition-colors hover:border-brand/40 hover:text-fg md:flex"
-						aria-label={
-							sidebarCollapsed ? "サイドパネルを開く" : "サイドパネルを閉じる"
-						}
-						title={`${sidebarCollapsed ? "開く" : "閉じる"} (⌘\\)`}
+						aria-label={panelLabel}
+						title={`${panelLabel} (⌘\\)`}
 					>
 						{sidebarCollapsed ? (
 							<ChevronLeftIcon

@@ -1,18 +1,13 @@
 import { LegalPage, LegalSection } from "~/components/layout/legal-page";
+import { useCopy } from "~/lib/locale";
+import { pageMeta } from "~/lib/site";
 
-export function meta() {
-	return [
-		{ title: "利用規約 | note カバー画像" },
-		{
-			name: "description",
-			content: "note カバー画像の利用規約",
-		},
-	];
-}
+export const meta = pageMeta(({ legal }) => legal.terms);
 
 export default function Terms() {
+	const { legal } = useCopy();
 	return (
-		<LegalPage lastUpdated="2026-06-11" title="利用規約">
+		<LegalPage lastUpdated="2026-06-11" title={legal.terms}>
 			<LegalSection heading="第1条（適用）">
 				<p>
 					本規約は、運営者（@kyamamoto9120）が個人として無償で提供するカバー画像作成ツール「note

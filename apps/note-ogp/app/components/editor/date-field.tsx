@@ -1,5 +1,7 @@
 import { CalendarIcon } from "lucide-react";
 import { useState } from "react";
+import { enUS } from "react-day-picker/locale/en-US";
+import { ja } from "react-day-picker/locale/ja";
 import {
 	Calendar,
 	Input,
@@ -8,6 +10,7 @@ import {
 	PopoverTrigger,
 } from "takibi-design-system";
 import { formatDateValue, parseDateValue } from "~/lib/date-value";
+import { useCopy, useLocale } from "~/lib/locale";
 
 /**
  * 台紙に載せる日付の入力。手入力とカレンダーの両方から決める。
@@ -25,6 +28,8 @@ export function DateField({
 	value: string;
 	onChange: (next: string) => void;
 }) {
+	const { title } = useCopy();
+	const locale = useLocale() === "ja" ? ja : enUS;
 	const [open, setOpen] = useState(false);
 	const selected = parseDateValue(value);
 
@@ -38,7 +43,7 @@ export function DateField({
 			/>
 			<Popover open={open} onOpenChange={setOpen}>
 				<PopoverTrigger
-					aria-label="カレンダーから選ぶ"
+					aria-label={title.openCalendar}
 					className="motion-press-glyph absolute inset-y-0 right-0 flex w-9 cursor-pointer items-center justify-center rounded-r-md text-fg-muted outline-none transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset data-popup-open:text-brand"
 				>
 					<CalendarIcon className="size-4" />
@@ -46,6 +51,7 @@ export function DateField({
 				<PopoverContent align="end" className="w-auto p-0">
 					<Calendar
 						mode="single"
+						locale={locale}
 						selected={selected}
 						defaultMonth={selected}
 						onSelect={(date) => {

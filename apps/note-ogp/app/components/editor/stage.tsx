@@ -1,6 +1,7 @@
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useFitScale } from "~/hooks/use-fit-scale";
+import { useCopy } from "~/lib/locale";
 import type { Fields } from "~/lib/og-templates";
 import { Cover, FRAME_HEIGHT, FRAME_WIDTH } from "~/lib/og-templates";
 import { loadTimelineOpen, saveTimelineOpen } from "~/lib/ui-state-storage";
@@ -28,6 +29,7 @@ export function Stage({
 	onScaleChange?: (scale: number) => void;
 	onTitleFontSizeChange?: (fontSize: number | null) => void;
 }) {
+	const { preview } = useCopy();
 	const wrapRef = useRef<HTMLDivElement | null>(null);
 	const scale = useFitScale(wrapRef, FRAME_WIDTH, FRAME_HEIGHT, "contain");
 	const [titleFontSize, setTitleFontSize] = useState<number | null>(null);
@@ -93,7 +95,7 @@ export function Stage({
 								strokeWidth={1.75}
 							/>
 						)}
-						タイムライン実寸を{timelineOpen ? "閉じる" : "確認"}
+						{preview.inFeed}
 					</button>
 					{timelineOpen && <TimelinePreview fields={fields} />}
 				</div>

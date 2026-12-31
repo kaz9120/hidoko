@@ -4,8 +4,15 @@ import {
 	computeToday,
 	saveLastIssue,
 } from "~/lib/issue-storage";
+import { useCopy } from "~/lib/locale";
 import type { Fields } from "~/lib/og-templates";
-import { DEFAULTS, hasStoredState, loadState, saveState } from "~/lib/storage";
+import {
+	defaultsOf,
+	hasStoredState,
+	loadState,
+	saveState,
+	withSample,
+} from "~/lib/storage";
 
 export type NoteOgpStateHook = {
 	state: Fields;
@@ -19,7 +26,8 @@ export type NoteOgpStateHook = {
 };
 
 export function useNoteOgpState(): NoteOgpStateHook {
-	const [state, setState] = useState<Fields>(() => loadState());
+	const { sample } = useCopy();
+	const [state, setState] = useState<Fields>(() => loadState(sample));
 	// 「初回起動か」は最初のレンダリング中に確定させる。effect で見に行くと、
 	// 先に宣言した保存 effect が localStorage を埋めた後になり、必ず
 	// 「保存済み」に倒れる。loadState() は v3 からの移行時だけ書き込むので、
@@ -30,14 +38,19 @@ export function useNoteOgpState(): NoteOgpStateHook {
 		saveState(state);
 	}, [state]);
 
-	// 初回起動のときは、DEFAULTS の固定値ではなく前号 +1 と今日で立ち上げる。
-	// DEFAULTS.date を `new Date()` 由来にすると prerender で焼き込まれた古い日付が
-	// 出てしまうため、SSR では DEFAULTS を保ち、クライアントマウント後に上書きする。
+	// 言語を切り替えたとき、見本のままの文字も切り替える
+	useEffect(() => {
+		setState((s) => withSample(s, sample));
+	}, [sample]);
+
+	// 初回起動のときは、初期値 の固定値ではなく前号 +1 と今日で立ち上げる。
+	// 初期値の date を `new Date()` 由来にすると prerender で焼き込まれた古い日付が
+	// 出てしまうため、SSR では 初期値 を保ち、クライアントマウント後に上書きする。
 	useEffect(() => {
 		if (!isFirstRun) return;
 		setState((s) => ({
 			...s,
-			issue: computeNextIssue(DEFAULTS.issue),
+			issue: computeNextIssue(s.issue),
 			date: computeToday(),
 		}));
 	}, [isFirstRun]);
@@ -49,12 +62,13 @@ export function useNoteOgpState(): NoteOgpStateHook {
 	const reset = useCallback(() => {
 		// 「新しい号を作る」操作なので、issue は前号 +1、date は今月で初期化する
 		// (Issue #137)。手で上書きした値は通常の保存ルートで残る。
+		const defaults = defaultsOf(sample);
 		setState({
-			...DEFAULTS,
-			issue: computeNextIssue(DEFAULTS.issue),
+			...defaults,
+			issue: computeNextIssue(defaults.issue),
 			date: computeToday(),
 		});
-	}, []);
+	}, [sample]);
 
 	const recordExport = useCallback((issue: string) => {
 		saveLastIssue(issue);
