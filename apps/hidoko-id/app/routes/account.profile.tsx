@@ -6,17 +6,17 @@ import { useOutletContext } from "react-router";
 import { AccountPage } from "~/components/account-page";
 import { AuthButton } from "~/components/auth-button";
 import { AuthField, AuthInput } from "~/components/auth-input";
-import { copy } from "~/copy";
 import { updateProfile } from "~/lib/account-api";
 import { errorMessage } from "~/lib/auth-api";
+import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 import type { AccountContext } from "./account";
 
-const text = copy.account.profile;
-
-export const meta = () => pageMeta(text.editTitle);
+export const meta = () => pageMeta((copy) => copy.account.profile.editTitle);
 
 export default function AccountProfileEditRoute() {
+	const copy = useCopy();
+	const text = copy.account.profile;
 	const { user } = useOutletContext<AccountContext>();
 
 	const [displayName, setDisplayName] = useState(user.displayName ?? "");

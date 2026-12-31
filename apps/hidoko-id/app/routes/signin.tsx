@@ -12,8 +12,9 @@ import { Divider } from "~/components/divider";
 import { Embers } from "~/components/embers";
 import { GoogleGIcon } from "~/components/google-g-icon";
 import { TurnstileSlot } from "~/components/turnstile-slot";
-import { copy, errorText } from "~/copy";
+import { errorText } from "~/copy";
 import { ApiError, errorMessage, signin } from "~/lib/auth-api";
+import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 import {
 	isPasskeyCanceled,
@@ -23,9 +24,10 @@ import {
 } from "~/lib/passkeys";
 import { turnstileToken } from "~/lib/turnstile";
 
-export const meta = () => pageMeta(copy.common.login);
+export const meta = () => pageMeta((copy) => copy.common.login);
 
 export default function SigninRoute() {
+	const copy = useCopy();
 	const [params] = useSearchParams();
 	const initialEmail = params.get("email") ?? "";
 	const justVerified = params.get("verified") === "1";
@@ -40,7 +42,7 @@ export default function SigninRoute() {
 	const [error, setError] = useState<string | null>(
 		// 本人が Google の画面で取り消しただけなら、エラーを出さない。
 		oauthError && oauthError !== "oauth_access_denied"
-			? errorText(oauthError, copy.login.googleFailed)
+			? errorText(copy, oauthError, copy.login.googleFailed)
 			: null,
 	);
 	const [canUsePasskey, setCanUsePasskey] = useState(false);

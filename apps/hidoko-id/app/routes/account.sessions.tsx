@@ -7,7 +7,7 @@ import { Clock, LogOut, Monitor } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AccountPage, Note } from "~/components/account-page";
 import { AuthButton } from "~/components/auth-button";
-import { copy } from "~/copy";
+import type { Copy } from "~/copy";
 import {
 	fetchSessions,
 	revokeOtherSessions,
@@ -16,13 +16,15 @@ import {
 } from "~/lib/account-api";
 import { errorMessage } from "~/lib/auth-api";
 import { formatDateTime } from "~/lib/format";
+import { useCopy, useLocale } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 
-const text = copy.account.sessions;
+export const meta = () => pageMeta((copy) => copy.account.nav.sessions);
 
-export const meta = () => pageMeta(copy.account.nav.sessions);
-
-function summarizeUserAgent(ua: string | null): string {
+function summarizeUserAgent(
+	text: Copy["account"]["sessions"],
+	ua: string | null,
+): string {
 	if (!ua) return text.unknownDevice;
 	// よく出るブラウザ・OS を簡易抽出。完全な UA パーサは入れない。
 	const browser = /Edg\//.test(ua)
@@ -45,10 +47,13 @@ function summarizeUserAgent(ua: string | null): string {
 					: /Linux/.test(ua)
 						? "Linux"
 						: "";
-	return os ? `${browser}・${os}` : browser;
+	return os ? `${browser} · ${os}` : browser;
 }
 
 export default function AccountSessionsRoute() {
+	const copy = useCopy();
+	const locale = useLocale();
+	const text = copy.account.sessions;
 	const [sessions, setSessions] = useState<SessionSummary[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [busyId, setBusyId] = useState<string | null>(null);
@@ -139,7 +144,7 @@ export default function AccountSessionsRoute() {
 							<div className="min-w-0 flex-1">
 								<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
 									<span className="text-[14px] text-fg-strong">
-										{summarizeUserAgent(s.userAgent)}
+										{summarizeUserAgent(text, s.userAgent)}
 									</span>
 									{s.isCurrent ? (
 										<span
@@ -159,7 +164,7 @@ export default function AccountSessionsRoute() {
 									<span className="flex items-center gap-1">
 										<Clock aria-hidden className="size-3" />
 										{fill(text.lastSeen, {
-											time: formatDateTime(s.lastSeenAt ?? s.createdAt),
+											time: formatDateTime(locale, s.lastSeenAt ?? s.createdAt),
 										})}
 									</span>
 									{s.ip ? <span>{s.ip}</span> : null}

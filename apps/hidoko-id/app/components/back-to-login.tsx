@@ -1,8 +1,9 @@
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
-import { copy } from "~/copy";
+import { useCopy } from "~/lib/locale";
 
 export function BackToLogin() {
+	const copy = useCopy();
 	return (
 		<div className="mt-8 text-center">
 			<Link

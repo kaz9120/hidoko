@@ -1,11 +1,14 @@
-// 画面、エラー、メールの文言。直すときは、このファイルの "" の中だけを書き換える。
+// 画面、エラー、メールの日本語の文言。直すときは、このファイルの "" の中だけを書き換える。
 //
 // - {email} のような波かっこは、表示するときに値が入る場所。名前は変えない。
 // - 説明を足す前に、見出し、ラベル、ボタンの言葉で伝わらないかを考える。
 // - 文は「です・ます」、ボタンと見出しは短い言葉にする。
 // - 利用規約とプライバシーポリシーだけは、routes/terms.tsx と routes/privacy.tsx にある。
 
-export const copy = {
+import type { Translation } from "app-kit/copy";
+import type { en } from "./en";
+
+export const ja: Translation<typeof en> = {
 	common: {
 		site: "アカウント",
 		email: "メールアドレス",
@@ -24,6 +27,14 @@ export const copy = {
 		save: "保存",
 		backToLogin: "ログインに戻る",
 		loading: "読み込み中…",
+		listSeparator: "、",
+		otherLanguage: "English",
+	},
+
+	// 許可の画面と、接続済みアプリの一覧に出るアプリの名前。左の名前は OAUTH_RESOURCES と合わせる
+	apps: {
+		"note-ogp": "note カバー画像",
+		quiz: "教養クイズ",
 	},
 
 	// アプリの接続を許可する画面（Claude などをつなぐとき）
@@ -204,6 +215,9 @@ export const copy = {
 		apple: "Appleのパスワード",
 		google: "Googleパスワードマネージャー",
 		macChrome: "MacのChrome",
+		windows: "Windows Hello",
+		onePassword: "1Password",
+		bitwarden: "Bitwarden",
 	},
 
 	// メール。body は 1 行が 1 段落になる
@@ -239,14 +253,4 @@ export const copy = {
 			body: "アカウントからパスキーが削除されました。",
 		},
 	},
-} as const;
-
-/** エラーコードに対応する文言。なければ `fallback`。 */
-export function errorText(
-	code: string | null | undefined,
-	fallback: string = copy.errors.default,
-): string {
-	return code && Object.hasOwn(copy.errors, code)
-		? copy.errors[code as keyof typeof copy.errors]
-		: fallback;
-}
+};

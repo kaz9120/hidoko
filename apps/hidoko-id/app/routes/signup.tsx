@@ -8,8 +8,8 @@ import { AuthPage, PageTitle } from "~/components/auth-page";
 import { Divider } from "~/components/divider";
 import { GoogleGIcon } from "~/components/google-g-icon";
 import { TurnstileSlot } from "~/components/turnstile-slot";
-import { copy } from "~/copy";
 import { errorMessage, signup } from "~/lib/auth-api";
+import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 import {
 	isAcceptablePassword,
@@ -18,9 +18,10 @@ import {
 } from "~/lib/password";
 import { turnstileToken } from "~/lib/turnstile";
 
-export const meta = () => pageMeta(copy.common.createAccount);
+export const meta = () => pageMeta((copy) => copy.common.createAccount);
 
 export default function SignupRoute() {
+	const copy = useCopy();
 	const navigate = useNavigate();
 	const [params] = useSearchParams();
 	const returnTo = params.get("return_to") ?? "";

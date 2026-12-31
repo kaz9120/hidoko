@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import { cn } from "takibi-design-system";
+import { LocaleSwitch } from "~/components/locale-switch";
 import { LogoMark } from "~/components/logo-mark";
-import { copy } from "~/copy";
+import { useCopy } from "~/lib/locale";
 
 interface AuthPageProps {
-	/** 右上に置くリンク */
-	corner?: ReactNode;
 	/** 中身の後ろに敷く飾り */
 	backdrop?: ReactNode;
 	className?: string;
@@ -13,18 +12,14 @@ interface AuthPageProps {
 }
 
 /** ログインの前後で使う、中央に 1 列だけ置く画面。 */
-export function AuthPage({
-	corner,
-	backdrop,
-	className,
-	children,
-}: AuthPageProps) {
+export function AuthPage({ backdrop, className, children }: AuthPageProps) {
+	const copy = useCopy();
 	return (
 		<main className="relative grid min-h-dvh place-items-center overflow-hidden bg-surface px-6 py-20 text-fg">
 			{backdrop}
 			<div className="absolute inset-x-6 top-6 flex items-center justify-between text-[13px]">
 				<LogoMark size={22} title={copy.common.site} />
-				{corner}
+				<LocaleSwitch />
 			</div>
 			<div className={cn("relative w-full max-w-[380px]", className)}>
 				{children}

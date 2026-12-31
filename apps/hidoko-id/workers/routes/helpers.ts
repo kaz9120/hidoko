@@ -1,6 +1,7 @@
 // JSON レスポンスの共通ヘルパ。エラーの shape は SPA 側 `lib/auth-api.ts` の
 // `ApiErrorBody` と一致させる。
 
+import type { Locale } from "app-kit/copy";
 import type { Env } from "../types";
 
 interface JsonInit {
@@ -20,7 +21,7 @@ export function jsonOk<T extends object>(
 	});
 }
 
-/** 画面に出す文は、SPA が `app/copy.ts` の errors からコードで引く。 */
+/** 画面に出す文は、SPA が `app/copy` の errors からコードで引く。 */
 export function jsonError(
 	status: number,
 	code: string,
@@ -68,6 +69,11 @@ export function parseEmail(value: unknown): string | null {
 	const email = str(value).trim().toLowerCase();
 	if (email.length > 254) return null;
 	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
+}
+
+/** メールなどを書く言語。画面は、表示中の言語を Accept-Language に入れて送ってくる。 */
+export function localeOf(request: Request): Locale {
+	return request.headers.get("accept-language")?.startsWith("ja") ? "ja" : "en";
 }
 
 /** メール内リンクなどに使う、このサイトのベース URL。 */

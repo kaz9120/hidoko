@@ -4,8 +4,9 @@ import { type ReactNode, useEffect, useState } from "react";
 import { AuthButton } from "~/components/auth-button";
 import { AuthPage, Lead, PageTitle } from "~/components/auth-page";
 import { BackToLogin } from "~/components/back-to-login";
-import { copy } from "~/copy";
+import type { Copy } from "~/copy";
 import { errorMessage } from "~/lib/auth-api";
+import { useCopy } from "~/lib/locale";
 
 const RESEND_COOLDOWN_SEC = 60;
 
@@ -23,7 +24,7 @@ function inboxUrl(email: string): string | null {
 
 interface MailSentProps {
 	email: string;
-	text: typeof copy.mailSent.verify | typeof copy.mailSent.reset;
+	text: Copy["mailSent"]["verify" | "reset"];
 	onResend: () => Promise<void>;
 	/** dev でメールを送らないとき、ここにリンクを出してそのまま踏めるようにする。 */
 	devUrl: string | null;
@@ -38,6 +39,7 @@ export function MailSent({
 	devUrl,
 	children,
 }: MailSentProps) {
+	const copy = useCopy();
 	const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SEC);
 	const [resending, setResending] = useState(false);
 	const [error, setError] = useState<string | null>(null);

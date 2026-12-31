@@ -3,13 +3,14 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { AuthPage, Lead, PageTitle } from "~/components/auth-page";
 import { BackToLogin } from "~/components/back-to-login";
-import { copy } from "~/copy";
+import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 import { extractHost, isLikelyValidReturnTo } from "~/lib/return-to";
 
 export const meta = () => pageMeta();
 
 export default function OAuthReturnRoute() {
+	const copy = useCopy();
 	const [params] = useSearchParams();
 	const next = params.get("next") ?? params.get("return_to") ?? "";
 	const valid = isLikelyValidReturnTo(next);

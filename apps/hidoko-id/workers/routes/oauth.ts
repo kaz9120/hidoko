@@ -148,7 +148,7 @@ export async function handleBeginConsent(
 				redirectHost: details.redirectHost,
 				redirectIsLoopback: details.redirectIsLoopback,
 				scopes: details.scope,
-				appName: oauthResources(env).get(auth.resource ?? "") ?? "",
+				app: oauthResources(env).get(auth.resource ?? "") ?? "",
 				account: { id: user.id, email: user.email },
 			},
 		},
@@ -218,7 +218,7 @@ export async function handleListConnections(
 					id: grant.id,
 					clientName,
 					clientDomain,
-					appName: resources.get(String(grant.resource)) ?? "",
+					app: resources.get(String(grant.resource)) ?? "",
 					scopes: grant.scope,
 					createdAt: grant.createdAt * 1000,
 				};

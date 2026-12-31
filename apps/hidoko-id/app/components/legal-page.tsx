@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { LogoMark } from "~/components/logo-mark";
-import { copy } from "~/copy";
+import { useCopy } from "~/lib/locale";
 
 /** 利用規約とプライバシーポリシーの枠 */
 export function LegalPage({
@@ -13,8 +13,10 @@ export function LegalPage({
 	updated: string;
 	children: ReactNode;
 }) {
+	const copy = useCopy();
 	return (
-		<main className="min-h-dvh bg-surface px-6 py-10 text-fg">
+		// 規約の文章は日本語だけなので、ほかの画面の言語によらず日本語と示す
+		<main lang="ja" className="min-h-dvh bg-surface px-6 py-10 text-fg">
 			<div className="mx-auto flex max-w-prose flex-col gap-8">
 				<Link aria-label={copy.common.site} className="self-start" to="/">
 					<LogoMark size={22} title={copy.common.site} />

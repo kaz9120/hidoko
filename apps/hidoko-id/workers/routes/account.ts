@@ -24,6 +24,7 @@ import {
 	baseUrlOf,
 	jsonError,
 	jsonOk,
+	localeOf,
 	parseEmail,
 	readJson,
 	str,
@@ -346,6 +347,7 @@ export async function handleRequestEmailChange(
 	try {
 		const sendResult = await sendEmailChangeVerification(env, {
 			to: newEmail,
+			locale: localeOf(request),
 			verifyUrl,
 			currentEmail: user.email,
 		});
@@ -358,6 +360,7 @@ export async function handleRequestEmailChange(
 	try {
 		await sendEmailChangeNotice(env, {
 			to: user.email,
+			locale: localeOf(request),
 			newEmail,
 		});
 	} catch (err) {

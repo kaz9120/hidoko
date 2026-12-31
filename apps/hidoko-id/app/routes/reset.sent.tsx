@@ -1,13 +1,14 @@
 import { Navigate, useSearchParams } from "react-router";
 import { MailSent } from "~/components/mail-sent";
-import { copy } from "~/copy";
 import { resetRequest } from "~/lib/auth-api";
 import { safeDevUrl } from "~/lib/dev-url";
+import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 
-export const meta = () => pageMeta(copy.mailSent.title);
+export const meta = () => pageMeta((copy) => copy.mailSent.title);
 
 export default function ResetSentRoute() {
+	const copy = useCopy();
 	const [params, setParams] = useSearchParams();
 	const email = params.get("email");
 	if (!email) return <Navigate to="/reset" replace />;

@@ -13,21 +13,21 @@ import {
 	NewPasswordFields,
 	useNewPassword,
 } from "~/components/new-password-fields";
-import { copy } from "~/copy";
 import {
 	changePassword,
 	redirectForReauth,
 	requestEmailChange,
 } from "~/lib/account-api";
 import { errorMessage } from "~/lib/auth-api";
+import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 import type { AccountContext } from "./account";
 
-const { email: emailText, password: passwordText } = copy.account;
-
-export const meta = () => pageMeta(copy.account.nav.credentials);
+export const meta = () => pageMeta((copy) => copy.account.nav.credentials);
 
 export default function AccountCredentialsRoute() {
+	const copy = useCopy();
+	const { email: emailText, password: passwordText } = copy.account;
 	const { user } = useOutletContext<AccountContext>();
 	const [searchParams] = useSearchParams();
 

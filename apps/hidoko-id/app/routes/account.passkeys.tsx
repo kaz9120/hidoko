@@ -5,7 +5,6 @@ import { KeyRound, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AccountPage, Note } from "~/components/account-page";
 import { AuthButton } from "~/components/auth-button";
-import { copy } from "~/copy";
 import {
 	deletePasskey,
 	fetchPasskeys,
@@ -13,6 +12,7 @@ import {
 	redirectForReauth,
 } from "~/lib/account-api";
 import { formatDate } from "~/lib/format";
+import { useCopy, useLocale } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 import {
 	passkeyErrorMessage,
@@ -22,11 +22,12 @@ import {
 
 const PATH = "/account/passkeys";
 
-const text = copy.account.passkeys;
-
-export const meta = () => pageMeta(copy.account.nav.passkeys);
+export const meta = () => pageMeta((copy) => copy.account.nav.passkeys);
 
 export default function AccountPasskeysRoute() {
+	const copy = useCopy();
+	const locale = useLocale();
+	const text = copy.account.passkeys;
 	const [passkeys, setPasskeys] = useState<Passkey[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	/** 処理中のパスキーの ID。登録中は "new"。 */
@@ -83,9 +84,11 @@ export default function AccountPasskeysRoute() {
 									{item.name}
 								</p>
 								<p className="mt-1 mb-0 text-[12px] text-fg-subtle">
-									{fill(text.created, { date: formatDate(item.createdAt) })}
+									{fill(text.created, {
+										date: formatDate(locale, item.createdAt),
+									})}
 									{item.lastUsedAt
-										? `・${fill(text.lastUsed, { date: formatDate(item.lastUsedAt) })}`
+										? ` · ${fill(text.lastUsed, { date: formatDate(locale, item.lastUsedAt) })}`
 										: null}
 								</p>
 							</div>
@@ -94,7 +97,7 @@ export default function AccountPasskeysRoute() {
 								variant="ghost"
 								aria-label={fill(text.removeLabel, {
 									name: item.name,
-									date: formatDate(item.createdAt),
+									date: formatDate(locale, item.createdAt),
 								})}
 								disabled={busy !== null}
 								onClick={() => run(item.id, () => deletePasskey(item.id))}

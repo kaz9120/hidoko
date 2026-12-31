@@ -10,7 +10,7 @@ import {
 	verifyRegistrationResponse,
 } from "@simplewebauthn/server";
 import { isoBase64URL, isoUint8Array } from "@simplewebauthn/server/helpers";
-import { copy } from "../../app/copy";
+import { type Copy, getCopy } from "../../app/copy";
 import { audit } from "../audit";
 import { readHostCookie, serializeHostCookie } from "../cookies";
 import { sendPasskeyNotice } from "../email";
@@ -20,7 +20,7 @@ import { createSession } from "../session";
 import { now, randomToken, sha256Hex } from "../tokens";
 import type { Env } from "../types";
 import { requireRecentAuth, requireUser } from "./account";
-import { inBackground, jsonError, jsonOk, readJson } from "./helpers";
+import { inBackground, jsonError, jsonOk, localeOf, readJson } from "./helpers";
 
 const MAX_PASSKEYS = 10;
 const CHALLENGE_TTL_MS = 10 * 60 * 1000;
@@ -32,16 +32,16 @@ const ALGORITHMS = [-8, -7, -257];
 const CHALLENGE_COOKIE = "hidoko_webauthn";
 
 // 登録したパスキーの保管先の名前。一覧で見分けるためだけに使う。
-const PROVIDERS: Record<string, string> = {
-	"fbfc3007-154e-4ecc-8c0b-6e020557d7bd": copy.passkeyNames.apple,
-	"dd4ec289-e01d-41c9-bb89-70fa845d4bf2": copy.passkeyNames.apple,
-	"ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4": copy.passkeyNames.google,
-	"adce0002-35bc-c60a-648b-0b25f1f05503": copy.passkeyNames.macChrome,
-	"08987058-cadc-4b81-b6e1-30de50dcbe96": "Windows Hello",
-	"9ddd1817-af5a-4672-a2b5-3e3dd95000a9": "Windows Hello",
-	"6028b017-b1d4-4c02-b4b3-afcdafc96bb2": "Windows Hello",
-	"bada5566-a7aa-401f-bd96-45619a55120d": "1Password",
-	"d548826e-79b4-db40-a3d8-11116f7e8349": "Bitwarden",
+const PROVIDERS: Record<string, keyof Copy["passkeyNames"]> = {
+	"fbfc3007-154e-4ecc-8c0b-6e020557d7bd": "apple",
+	"dd4ec289-e01d-41c9-bb89-70fa845d4bf2": "apple",
+	"ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4": "google",
+	"adce0002-35bc-c60a-648b-0b25f1f05503": "macChrome",
+	"08987058-cadc-4b81-b6e1-30de50dcbe96": "windows",
+	"9ddd1817-af5a-4672-a2b5-3e3dd95000a9": "windows",
+	"6028b017-b1d4-4c02-b4b3-afcdafc96bb2": "windows",
+	"bada5566-a7aa-401f-bd96-45619a55120d": "onePassword",
+	"d548826e-79b4-db40-a3d8-11116f7e8349": "bitwarden",
 };
 
 interface PasskeyRow {
@@ -154,7 +154,7 @@ export async function handlePasskeyRegisterOptions(
 
 	const { challenge, cookie } = await issueChallenge(env, request, user.id);
 	const options = await generateRegistrationOptions({
-		rpName: copy.passkeyNames.service,
+		rpName: getCopy(localeOf(request)).passkeyNames.service,
 		rpID: relyingParty(env, request).id,
 		userID: isoUint8Array.fromUTF8String(user.id),
 		userName: user.email,
@@ -210,7 +210,9 @@ export async function handlePasskeyRegisterVerify(
 	}
 
 	const { credential } = info;
-	const name = PROVIDERS[info.aaguid] ?? copy.passkeyNames.unknown;
+	const name = getCopy(localeOf(request)).passkeyNames[
+		PROVIDERS[info.aaguid] ?? "unknown"
+	];
 	const inserted = await env.DB.prepare(
 		`INSERT INTO passkeys (id, user_id, public_key, counter, transports, name, created_at)
 		 VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING id`,
@@ -230,7 +232,11 @@ export async function handlePasskeyRegisterVerify(
 	}
 	audit("passkey_added", { userId: user.id });
 	await inBackground(env, ctx, "passkey notice", () =>
-		sendPasskeyNotice(env, { to: user.email, change: "added" }),
+		sendPasskeyNotice(env, {
+			to: user.email,
+			locale: localeOf(request),
+			change: "added",
+		}),
 	);
 	return jsonOk({});
 }
@@ -258,7 +264,11 @@ export async function handleDeletePasskey(
 	}
 	audit("passkey_removed", { userId: user.id });
 	await inBackground(env, ctx, "passkey notice", () =>
-		sendPasskeyNotice(env, { to: user.email, change: "removed" }),
+		sendPasskeyNotice(env, {
+			to: user.email,
+			locale: localeOf(request),
+			change: "removed",
+		}),
 	);
 	return jsonOk({});
 }

@@ -14,10 +14,11 @@ import {
 } from "react-router";
 import { AccountNav } from "~/components/account-nav";
 import { AuthButton } from "~/components/auth-button";
+import { LocaleSwitch } from "~/components/locale-switch";
 import { LogoMark } from "~/components/logo-mark";
-import { copy } from "~/copy";
 import { fetchMe, type MeResponse, signout } from "~/lib/account-api";
 import { ApiError } from "~/lib/auth-api";
+import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 
 export const meta = () => pageMeta();
@@ -42,6 +43,7 @@ export async function clientLoader({
 }
 
 export default function AccountLayout() {
+	const copy = useCopy();
 	const { user } = useLoaderData() as LoaderData;
 	const navigate = useNavigate();
 	const [signingOut, setSigningOut] = useState(false);
@@ -72,6 +74,7 @@ export default function AccountLayout() {
 						</span>
 					</Link>
 					<div className="flex items-center gap-4 text-[13px]">
+						<LocaleSwitch />
 						<span className="font-mono text-[12px] text-fg-subtle max-md:hidden">
 							{user.email}
 						</span>

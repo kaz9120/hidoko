@@ -108,7 +108,7 @@ export class TestApp {
 			RL_MAIL: limiter("RL_MAIL"),
 			RL_TOKEN: limiter("RL_TOKEN"),
 			OAUTH_KV: fakeKV(this.kv),
-			OAUTH_RESOURCES: `アプリ=${RESOURCE},別のアプリ=${OTHER_RESOURCE}`,
+			OAUTH_RESOURCES: `app=${RESOURCE},other=${OTHER_RESOURCE}`,
 			FIRST_PARTY_ORIGINS: APP_ORIGIN,
 			PUBLIC_BASE_URL: ORIGIN,
 			EMAIL_DEV_LOG: "false",
