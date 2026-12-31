@@ -1,6 +1,6 @@
 {
 	"name": "quiz",
-	"version": "1.17.4",
+	"version": "1.18.0",
 	"private": true,
 	"sideEffects": false,
 	"type": "module",

@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.18.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.17.4...quiz-v1.18.0) (2026-12-31)
+
+
+### Features
+
+* **quiz:** アカウント画面の言葉を減らし、押して分かる形にする ([#472](https://github.com/kaz9120/hidoko/issues/472)) ([aba75f8](https://github.com/kaz9120/hidoko/commit/aba75f8fe8f51972ed239e260e1e53237ee313e2))
+* ボタンの言葉を減らし、対象そのものを押せるようにする ([#473](https://github.com/kaz9120/hidoko/issues/473)) ([d522bf2](https://github.com/kaz9120/hidoko/commit/d522bf2320d0de734277c55d06da1ecebb58962f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * app-kit bumped to 1.4.0
+
 ## [1.17.4](https://github.com/kaz9120/hidoko/compare/quiz-v1.17.3...quiz-v1.17.4) (2026-12-31)
 
 
