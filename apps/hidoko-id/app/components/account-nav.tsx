@@ -7,7 +7,6 @@ import { useCopy } from "~/lib/locale";
 const NAV = [
 	{ page: "profile", to: "/account" },
 	{ page: "credentials", to: "/account/credentials" },
-	{ page: "passkeys", to: "/account/passkeys" },
 	{ page: "apps", to: "/account/apps" },
 	{ page: "sessions", to: "/account/sessions" },
 	{ page: "delete", to: "/account/danger" },

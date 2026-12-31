@@ -74,6 +74,11 @@ export async function handleMe(request: Request, env: Env): Promise<Response> {
 	const guard = await requireUser(request, env);
 	if (guard instanceof Response) return guard;
 	const { user } = guard;
+	const login = await env.DB.prepare(
+		"SELECT password_hash, EXISTS (SELECT 1 FROM identities WHERE user_id = users.id AND provider = 'google') AS google FROM users WHERE id = ?",
+	)
+		.bind(user.id)
+		.first<{ password_hash: string; google: number }>();
 	return jsonOk({
 		user: {
 			id: user.id,
@@ -81,6 +86,11 @@ export async function handleMe(request: Request, env: Env): Promise<Response> {
 			emailVerified: user.emailVerified,
 			displayName: user.displayName,
 			avatarUrl: user.avatarUrl,
+		},
+		login: {
+			hasPassword:
+				login !== null && login.password_hash !== EXTERNAL_ONLY_PASSWORD_HASH,
+			google: login?.google === 1,
 		},
 	});
 }

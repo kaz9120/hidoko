@@ -12,6 +12,10 @@ export interface MeResponse {
 		displayName: string | null;
 		avatarUrl: string | null;
 	};
+	login: {
+		hasPassword: boolean;
+		google: boolean;
+	};
 }
 
 export interface SessionSummary {
@@ -130,16 +134,14 @@ export interface UpdateProfileBody {
 	avatarUrl: string | null;
 }
 
-export async function updateProfile(
-	body: UpdateProfileBody,
-): Promise<MeResponse> {
+export async function updateProfile(body: UpdateProfileBody): Promise<void> {
 	const res = await fetch("/api/account", {
 		method: "PATCH",
 		headers: { "Content-Type": "application/json" },
 		credentials: "same-origin",
 		body: JSON.stringify(body),
 	});
-	return readJsonOk<MeResponse>(res);
+	await readJsonOk<{ ok: true }>(res);
 }
 
 export interface ChangePasswordBody {

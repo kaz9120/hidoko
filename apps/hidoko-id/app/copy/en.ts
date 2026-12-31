@@ -99,8 +99,7 @@ export const en = {
 		nav: {
 			label: "Account settings",
 			profile: "Profile",
-			credentials: "Email and password",
-			passkeys: "Passkeys",
+			credentials: "Login methods",
 			apps: "Connected apps",
 			sessions: "Your devices",
 			delete: "Delete account",
@@ -109,6 +108,11 @@ export const en = {
 			displayName: "Display name",
 			avatarUrl: "Avatar image URL",
 			saved: "Saved",
+		},
+		login: {
+			change: "Change",
+			changeLabel: "Change {name}",
+			google: "Connected",
 		},
 		email: {
 			newEmail: "New email",
@@ -123,6 +127,7 @@ export const en = {
 			changed: "Your password has been changed.",
 		},
 		passkeys: {
+			title: "Passkeys",
 			empty: "No passkeys yet.",
 			created: "Added {date}",
 			lastUsed: "Last used {date}",

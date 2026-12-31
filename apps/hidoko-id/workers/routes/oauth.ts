@@ -4,6 +4,7 @@ import {
 	AuthorizationError,
 	type AuthRequest,
 	CimdFetchError,
+	type GrantSummary,
 	type OAuthHelpers,
 } from "@cloudflare/workers-oauth-provider";
 import { audit } from "../audit";
@@ -200,6 +201,15 @@ export async function handleDecideConsent(
 	}
 }
 
+/**
+ * 一覧で 1 行にまとめる単位。許可はログインした端末の数だけあるが、利用者から見れば
+ * 1 つのアプリなので分けない。
+ */
+function connectionKey(env: Env, grant: GrantSummary): string {
+	const app = oauthResources(env).get(String(grant.resource)) ?? "";
+	return JSON.stringify([grant.clientId, app]);
+}
+
 /** GET /api/connections — アカウントにつないだアプリの一覧。 */
 export async function handleListConnections(
 	request: Request,
@@ -209,24 +219,30 @@ export async function handleListConnections(
 	if (guard instanceof Response) return guard;
 	const resources = oauthResources(env);
 	const grants = await listGrants(env, baseUrlOf(env, request), guard.user.id);
+	// 新しい順に並べ、同じアプリは最後の許可で代表させる。
+	const latest = new Map<string, GrantSummary>();
+	const scopes = new Map<string, Set<string>>();
+	for (const grant of grants.sort((a, b) => b.createdAt - a.createdAt)) {
+		const key = connectionKey(env, grant);
+		if (!latest.has(key)) latest.set(key, grant);
+		scopes.set(key, new Set([...(scopes.get(key) ?? []), ...grant.scope]));
+	}
 	return jsonOk({
-		connections: grants
-			.sort((a, b) => b.createdAt - a.createdAt)
-			.map((grant) => {
-				const { clientName, clientDomain } = grant.metadata as GrantMetadata;
-				return {
-					id: grant.id,
-					clientName,
-					clientDomain,
-					app: resources.get(String(grant.resource)) ?? "",
-					scopes: grant.scope,
-					createdAt: grant.createdAt * 1000,
-				};
-			}),
+		connections: [...latest].map(([key, grant]) => {
+			const { clientName, clientDomain } = grant.metadata as GrantMetadata;
+			return {
+				id: grant.id,
+				clientName,
+				clientDomain,
+				app: resources.get(String(grant.resource)) ?? "",
+				scopes: [...(scopes.get(key) ?? [])],
+				createdAt: grant.createdAt * 1000,
+			};
+		}),
 	});
 }
 
-/** POST /api/connections/:id/revoke — 1 つの接続を取り消す。 */
+/** POST /api/connections/:id/revoke — 1 つのアプリの接続を、すべての端末の分まとめて取り消す。 */
 export async function handleRevokeConnection(
 	request: Request,
 	env: Env,
@@ -234,11 +250,17 @@ export async function handleRevokeConnection(
 ): Promise<Response> {
 	const guard = await requireUser(request, env);
 	if (guard instanceof Response) return guard;
-	// 許可は利用者の ID と組で保存されているので、他人の分には届かない。
-	await oauthServer(env, baseUrlOf(env, request))
-		.getOAuthApi(env)
-		.revokeGrant(grantId, guard.user.id);
-	audit("oauth_revoked", { userId: guard.user.id, count: 1 });
+	const issuer = baseUrlOf(env, request);
+	const userId = guard.user.id;
+	// 本人の許可だけを引くので、他人の分には届かない。
+	const grants = await listGrants(env, issuer, userId);
+	const chosen = grants.find((grant) => grant.id === grantId);
+	if (!chosen) return jsonError(404, "not_found");
+	const key = connectionKey(env, chosen);
+	const same = grants.filter((grant) => connectionKey(env, grant) === key);
+	const oauth = oauthServer(env, issuer).getOAuthApi(env);
+	await Promise.all(same.map((grant) => oauth.revokeGrant(grant.id, userId)));
+	audit("oauth_revoked", { userId, count: same.length });
 	return jsonOk({});
 }
 

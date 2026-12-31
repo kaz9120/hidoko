@@ -112,8 +112,7 @@ export const ja: Translation<typeof en> = {
 		nav: {
 			label: "アカウントの設定",
 			profile: "プロフィール",
-			credentials: "メールアドレスとパスワード",
-			passkeys: "パスキー",
+			credentials: "ログイン方法",
 			apps: "接続済みアプリ",
 			sessions: "ログイン中の端末",
 			delete: "アカウントの削除",
@@ -122,6 +121,12 @@ export const ja: Translation<typeof en> = {
 			displayName: "表示名",
 			avatarUrl: "アバター画像のURL",
 			saved: "保存しました",
+		},
+		// ログイン方法の画面。「変更」はメールアドレスとパスワードの横に出る
+		login: {
+			change: "変更",
+			changeLabel: "{name}を変更",
+			google: "連携済み",
 		},
 		email: {
 			newEmail: "新しいメールアドレス",
@@ -136,6 +141,7 @@ export const ja: Translation<typeof en> = {
 			changed: "パスワードを変更しました。",
 		},
 		passkeys: {
+			title: "パスキー",
 			empty: "パスキーはまだありません。",
 			created: "{date}に登録",
 			lastUsed: "{date}に使用",

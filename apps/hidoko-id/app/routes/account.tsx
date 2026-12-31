@@ -23,16 +23,14 @@ import { pageMeta } from "~/lib/page-meta";
 
 export const meta = () => pageMeta();
 
-interface LoaderData {
-	user: MeResponse["user"];
-}
+type LoaderData = Pick<MeResponse, "user" | "login">;
 
 export async function clientLoader({
 	request,
 }: LoaderFunctionArgs): Promise<LoaderData> {
 	try {
 		const me = await fetchMe();
-		return { user: me.user };
+		return { user: me.user, login: me.login };
 	} catch (err) {
 		if (err instanceof ApiError && err.status === 401) {
 			const here = new URL(request.url).pathname + new URL(request.url).search;
@@ -44,7 +42,7 @@ export async function clientLoader({
 
 export default function AccountLayout() {
 	const copy = useCopy();
-	const { user } = useLoaderData() as LoaderData;
+	const { user, login } = useLoaderData() as LoaderData;
 	const navigate = useNavigate();
 	const [signingOut, setSigningOut] = useState(false);
 	const [searchParams] = useSearchParams();
@@ -114,13 +112,11 @@ export default function AccountLayout() {
 					<AccountNav />
 				</aside>
 				<section className="min-w-0">
-					<Outlet context={{ user } satisfies AccountContext} />
+					<Outlet context={{ user, login } satisfies AccountContext} />
 				</section>
 			</div>
 		</main>
 	);
 }
 
-export interface AccountContext {
-	user: MeResponse["user"];
-}
+export type AccountContext = LoaderData;
