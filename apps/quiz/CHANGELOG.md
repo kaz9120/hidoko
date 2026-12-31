@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.15.0...quiz-v1.16.0) (2026-12-31)
+
+
+### Features
+
+* **quiz:** 問題ごとの全体の正答率を内部で集計する ([#453](https://github.com/kaz9120/hidoko/issues/453)) ([403271b](https://github.com/kaz9120/hidoko/commit/403271bee5f8ede23635ebe29457ac3fe441909d))
+
 ## [1.15.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.14.0...quiz-v1.15.0) (2026-12-31)
 
 
