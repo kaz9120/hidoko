@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.24.0...snapcrop-v0.25.0) (2026-12-31)
+
+
+### Features
+
+* 規約、プライバシーポリシー、教養クイズの説明に英語訳を足す ([#434](https://github.com/kaz9120/hidoko/issues/434)) ([99c43ba](https://github.com/kaz9120/hidoko/commit/99c43ba4c11a926009b6725f71b92f8f46e9bf13))
+
 ## [0.24.0](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.23.0...snapcrop-v0.24.0) (2026-12-31)
 
 
