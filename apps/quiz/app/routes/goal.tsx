@@ -26,8 +26,6 @@ export const meta = pageMeta((copy) => copy.goal);
 
 const TARGETS = [350, 400, 450];
 const DAILY = [30, 60, 100, 150];
-/** 試験の前に、新しい問題を止めて復習と模試にあてる日数 */
-const FINAL_DAYS = 7;
 
 export default function GoalPage() {
 	const copy = useCopy();
@@ -43,8 +41,6 @@ export default function GoalPage() {
 
 	const days = daysUntil(goal.examDate, now);
 	const prediction = forecast(QUESTION_INDEX, progress, goal);
-	const fresh = QUESTION_INDEX.filter((q) => !progress.records[q.id]).length;
-	const studyDays = Math.max(0, days - FINAL_DAYS);
 	const gap = Math.max(0, Math.round(goal.target - prediction.total));
 	const entryDays = daysUntil(EXAM.entryDeadline, now);
 	const set = (next: Partial<Goal>) =>
@@ -53,16 +49,11 @@ export default function GoalPage() {
 	return (
 		<div className="flex flex-col gap-10">
 			<section className="flex flex-col gap-4">
-				<h1 className="font-semibold text-2xl text-fg-strong">
-					{fill(text.title, { target: goal.target })}
-				</h1>
+				<h1 className="font-semibold text-2xl text-fg-strong">{text.page}</h1>
 				<dl className="grid grid-cols-2 gap-3">
 					<Tile
 						label={text.forecast}
-						note={fill(text.range, {
-							low: Math.round(prediction.total - prediction.margin),
-							high: Math.round(prediction.total + prediction.margin),
-						})}
+						note={gap > 0 ? fill(text.gap, { points: gap }) : text.onTrack}
 						value={fill(text.points, { points: Math.round(prediction.total) })}
 					/>
 					<Tile
@@ -73,27 +64,11 @@ export default function GoalPage() {
 						)}
 					/>
 				</dl>
-				<div className="space-y-1 text-fg-muted text-sm">
-					<p>{gap > 0 ? fill(text.gap, { points: gap }) : text.onTrack}</p>
-					<p>
-						{fill(text.passing, {
-							total: EXAM.passTotal,
-							perSubject: EXAM.passPerGenre,
-						})}
-					</p>
-				</div>
 				{(!hydrated || entryDays >= 0) && (
-					<p className="text-fg text-sm">
-						{fill(text.entry, { date: formatDay(locale, EXAM.entryDeadline) })}{" "}
-						<Link external href={EXAM.url}>
-							{text.officialSite}
-						</Link>
-					</p>
+					<Link className="self-start text-sm" external href={EXAM.url}>
+						{fill(text.entry, { date: formatDay(locale, EXAM.entryDeadline) })}
+					</Link>
 				)}
-			</section>
-
-			<section className="flex flex-col gap-4">
-				<h2 className="font-semibold text-fg-strong text-lg">{text.plan}</h2>
 				<Choice
 					label={text.target}
 					onChange={(target) => set({ target })}
@@ -108,59 +83,18 @@ export default function GoalPage() {
 					options={DAILY}
 					value={goal.daily}
 				/>
-				{(!hydrated || days > 0) && (
-					<ol className="flex flex-col gap-3 rounded-lg border border-line-subtle bg-surface-raised p-4 text-fg text-sm">
-						<li>
-							<strong className="text-fg-strong">
-								{fill(text.steps.before, {
-									rest: FINAL_DAYS,
-									days: dated(String(studyDays)),
-								})}
-							</strong>
-							<br />
-							{fill(text.steps.beforeText, {
-								total: dated((goal.daily * studyDays).toLocaleString()),
-								fresh: fresh.toLocaleString(),
-							})}
-						</li>
-						<li>
-							<strong className="text-fg-strong">{text.steps.weekly}</strong>
-							<br />
-							{text.steps.weeklyText}
-						</li>
-						<li>
-							<strong className="text-fg-strong">
-								{fill(text.steps.last, { rest: FINAL_DAYS })}
-							</strong>
-							<br />
-							{text.steps.lastText}
-						</li>
-					</ol>
-				)}
 			</section>
 
 			<section className="flex flex-col gap-4">
-				<div className="space-y-1">
-					<h2 className="font-semibold text-fg-strong text-lg">
-						{text.subjects}
-					</h2>
-					<p className="text-fg-muted text-sm">
-						{fill(text.outOf, { points: EXAM.perGenre })}
-					</p>
-				</div>
+				<h2 className="font-semibold text-fg-strong text-lg">
+					{text.subjects}
+				</h2>
 				{[...prediction.genres]
 					.sort((a, b) => b.target - b.score - (a.target - a.score))
 					.map((g) => (
 						<ShareBar
 							key={g.genre}
 							label={copy.genres[g.genre].name}
-							note={
-								g.target - g.score >= 0.5
-									? fill(text.subjectGap, {
-											points: Math.round(g.target - g.score),
-										})
-									: text.subjectOnTrack
-							}
 							value={g.rate}
 							valueText={fill(text.subjectScore, {
 								score: Math.round(g.score),
@@ -273,8 +207,8 @@ function Choice({
 	onChange: (value: number) => void;
 }) {
 	return (
-		<div className="flex flex-col gap-2">
-			<span className="text-fg text-sm">{label}</span>
+		<div className="flex items-center justify-between gap-3">
+			<span className="shrink-0 text-fg text-sm">{label}</span>
 			<ToggleGroup
 				aria-label={label}
 				onValueChange={(v) => {

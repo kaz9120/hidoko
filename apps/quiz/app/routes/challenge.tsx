@@ -9,7 +9,6 @@ import {
 } from "takibi-design-system";
 import { parseChallenge } from "~/lib/challenge";
 import { useCopy, useLocalePath } from "~/lib/locale";
-import { metaById } from "~/lib/question-index";
 import { useStartQuiz } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { useHydrated } from "~/lib/store";
@@ -49,18 +48,10 @@ export default function ChallengePage() {
 
 	const { questionIds, score } = challenge;
 	const total = questionIds.length;
-	const genres = [
-		...new Set(
-			questionIds.flatMap((id) => {
-				const question = metaById(id);
-				return question ? [copy.genres[question.genre].name] : [];
-			}),
-		),
-	];
 	return (
 		<div className="flex flex-col gap-8">
 			<div className="flex flex-col gap-2">
-				<h1 className="text-fg-muted text-sm">{text.title}</h1>
+				<h1 className="text-fg-muted text-sm">{text.page}</h1>
 				<p className="font-semibold text-2xl text-fg-strong">
 					<Fill
 						text={text.score}
@@ -70,7 +61,6 @@ export default function ChallengePage() {
 						}}
 					/>
 				</p>
-				<p className="text-base text-fg">{fill(text.lead, { total })}</p>
 			</div>
 			<Button
 				disabled={pending}
@@ -79,16 +69,8 @@ export default function ChallengePage() {
 				}
 				size="lg"
 			>
-				{text.accept}
+				{fill(text.accept, { total })}
 			</Button>
-			<div className="space-y-2 text-fg-muted text-sm">
-				<p>
-					{fill(text.subjects, {
-						names: genres.join(copy.common.listSeparator),
-					})}
-				</p>
-				<p>{text.noLogin}</p>
-			</div>
 		</div>
 	);
 }

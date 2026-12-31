@@ -1,4 +1,3 @@
-import { Fill } from "app-kit/copy";
 import { useState } from "react";
 import { Button, Link, Skeleton } from "takibi-design-system";
 import { useCopy, useLocale } from "~/lib/locale";
@@ -92,30 +91,20 @@ function WikiArticle({ title }: { title: string }) {
 						width={summary.thumbnail.width}
 					/>
 				)}
-				<h4 className="mb-1 font-semibold text-fg text-sm">{summary.title}</h4>
 				<p className="text-fg-muted text-sm">{summary.extract}</p>
 			</div>
 			<p className="text-fg-muted text-xs">
 				<Link external href={summary.url}>
 					{wiki.more}
 				</Link>
-				<span className="ml-2">
-					<Fill
-						text={wiki.credit}
-						values={{
-							title: <span lang="ja">{summary.title}</span>,
-							license: (
-								<Link
-									external
-									href={`https://creativecommons.org/licenses/by-sa/4.0/deed.${locale}`}
-									variant="muted"
-								>
-									CC BY-SA 4.0
-								</Link>
-							),
-						}}
-					/>
-				</span>
+				{" · "}
+				<Link
+					external
+					href={`https://creativecommons.org/licenses/by-sa/4.0/deed.${locale}`}
+					variant="muted"
+				>
+					CC BY-SA 4.0
+				</Link>
 			</p>
 		</article>
 	);

@@ -1,4 +1,4 @@
-import { percent, ShareBar } from "~/components/share-bar";
+import { ShareBar } from "~/components/share-bar";
 import { GENRE_IDS, type GenreId } from "~/lib/genres";
 import { useCopy } from "~/lib/locale";
 
@@ -15,13 +15,12 @@ export function GenreBreakdown({
 				const own = results.filter((r) => r.genre === genre);
 				if (own.length === 0) return null;
 				const correct = own.filter((r) => r.correct).length;
-				const rate = correct / own.length;
 				return (
 					<ShareBar
 						key={genre}
 						label={genres[genre].name}
-						value={rate}
-						valueText={`${correct}/${own.length} (${percent(rate)})`}
+						value={correct / own.length}
+						valueText={`${correct}/${own.length}`}
 					/>
 				);
 			})}

@@ -6,7 +6,7 @@ import {
 	correctRun,
 	highlightsOf,
 	isRunMilestone,
-	nextStreakMilestone,
+	isStreakMilestone,
 } from "./highlights";
 import { applyAnswer, EMPTY_PROGRESS, type Progress } from "./progress";
 
@@ -125,8 +125,7 @@ describe("節目", () => {
 	});
 
 	test("100 日からは 100 日ごと", () => {
-		expect([0, 3, 75, 100, 250].map(nextStreakMilestone)).toEqual([
-			3, 7, 100, 200, 300,
-		]);
+		const days = [0, 1, 3, 75, 80, 100, 150, 200];
+		expect(days.filter(isStreakMilestone)).toEqual([3, 75, 100, 200]);
 	});
 });

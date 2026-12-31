@@ -29,26 +29,15 @@ export function StreakWeek({
 					aria-hidden="true"
 					className={`size-7 shrink-0 ${doneToday ? "fill-current text-chart-1" : "text-fg-muted"}`}
 				/>
-				<div>
-					<p className="font-semibold text-fg-strong text-lg">
-						{!today
-							? "—"
-							: streak > 0
-								? fill(text.days, { days: streak })
-								: total > 0
-									? fill(text.total, { days: total })
-									: text.first}
-					</p>
-					{doneToday ? (
-						<p className="text-fg-muted text-sm">{text.doneToday}</p>
-					) : (
-						streak > 0 && (
-							<p className="text-fg-muted text-sm">
-								{fill(text.keepGoing, { days: streak + 1 })}
-							</p>
-						)
-					)}
-				</div>
+				<p className="font-semibold text-fg-strong text-lg">
+					{!today
+						? "—"
+						: streak > 0
+							? fill(text.days, { days: streak })
+							: total > 0
+								? fill(text.total, { days: total })
+								: text.first}
+				</p>
 			</div>
 			<ol aria-label={text.week} className="grid grid-cols-7 gap-1">
 				{Array.from({ length: 7 }, (_, i) => {

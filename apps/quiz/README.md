@@ -99,7 +99,7 @@ bun --filter quiz deploy             # Cloudflare Workers にデプロイ
 
 成績を人に見せ、見た人も解きたくなるようにする仕組み。どちらもリンクだけで成り立ち、サーバーには何も保存しない。
 
-- 教養の通知表（`/report`）は、10 教科を 5 段階で評価し、得意に合わせた二つ名をつける。評価は初めて解いたときの正答率で決め、1 教科 5 問からつける（[app/lib/report.ts](app/lib/report.ts)）。
+- 教養の通知表（`/report`）は、10 教科を 5 段階で評価し、得意に合わせた二つ名をつける。評価は初めて解いたときの正答率で決め、1 教科 5 問からつける（[app/lib/report.ts](app/lib/report.ts)）。画面に出すのは、人に送るのと同じ 1 枚の画像で、その場で描く（[app/lib/share-image.ts](app/lib/share-image.ts)）。
 - 挑戦状（`/challenge`）は、解いた 10 問と正解数を載せたリンク。受け取った人が同じ問題を解いて点を比べる（[app/lib/challenge.ts](app/lib/challenge.ts)）。リンクは問題をジャンルの順番と番号で指すので、`GENRE_IDS` に足すときは末尾に足す。
 - リンクを貼ったときに出る見出しと画像は、Worker がリンクの中身に合わせて書き換える（[app/lib/share-meta.ts](app/lib/share-meta.ts)）。
 - 画像（`public/og`）は点と二つ名ごとに作り置きしている。文言や二つ名を変えたら `bun --filter quiz draw:og` で作り直す。Chromium の場所は `CHROMIUM_PATH` で指定できる。

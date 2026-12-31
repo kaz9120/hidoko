@@ -36,14 +36,9 @@ export function HighlightList({ items }: { items: Highlight[] }) {
 							aria-hidden="true"
 							className={`size-6 shrink-0 ${item.special ? "text-chart-1" : "text-fg-muted"}`}
 						/>
-						<div>
-							<p className="font-semibold text-base text-fg-strong">
-								{item.title}
-							</p>
-							{item.note && (
-								<p className="text-fg-muted text-sm">{item.note}</p>
-							)}
-						</div>
+						<p className="font-semibold text-base text-fg-strong">
+							{item.title}
+						</p>
 					</li>
 				);
 			})}

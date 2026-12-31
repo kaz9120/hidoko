@@ -78,7 +78,7 @@ export default function Review() {
 					</EmptyState>
 				) : (
 					<>
-						{dueCount > 0 ? (
+						{dueCount > 0 && (
 							<Button
 								disabled={pending}
 								onClick={() => start({ mode: "review", count: REVIEW_COUNT })}
@@ -88,15 +88,13 @@ export default function Review() {
 									count: Math.min(dueCount, REVIEW_COUNT),
 								})}
 							</Button>
-						) : (
-							<p className="text-fg-muted text-sm">{review.none}</p>
 						)}
 						<Questions
 							items={missed.map((m) => ({
 								id: m.id,
 								note:
 									m.due <= now
-										? review.due
+										? undefined
 										: fill(review.next, {
 												days: Math.ceil((m.due - now) / DAY),
 											}),

@@ -66,14 +66,7 @@ export const ja: Translation<typeof en> = {
 		resume: "{mode}の続きを解く（{done}/{total}）",
 		// カードの並びの、読み上げ用の名前
 		moreWays: "ほかの解き方",
-		news: "時事2026",
-		// 復習のカードの説明
-		reviewDue: "{count}問が復習の時期です",
-		reviewNone: "いま復習する問題はありません",
-		mockLead: "本番と同じ、1問{seconds}秒の速さで解きます。",
 		minutes: "{minutes}分",
-		subjects: "ジャンル",
-		studied: "{done}/{total}問を学習",
 		accuracy: "正答率 {rate}",
 	},
 
@@ -84,14 +77,11 @@ export const ja: Translation<typeof en> = {
 		examToday: "当日",
 		examOver: "終了",
 		forecast: "予想得点の目安",
-		// 「312 / 目標400点」の後ろの部分
-		target: "/ 目標{target}点",
 		today: "今日 {done}/{goal}問",
 		todayDone: "今日の目標を達成（{done}問）",
 		start: "{count}問解く",
 		more: "もう{count}問解く",
 		short: "{count}問だけ解く",
-		goalLink: "目標と予想を見る",
 	},
 
 	// ホームの、連続日数と 7 日間の印
@@ -101,9 +91,6 @@ export const ja: Translation<typeof en> = {
 		total: "合計{days}日",
 		// まだ 1 日も解いていないとき
 		first: "今日が1日目",
-		doneToday: "今日の分は解きました",
-		// {days} には、今日解いたときの連続日数が入る
-		keepGoing: "今日1問でも解くと{days}日連続です",
 		// ここから下は、「今日」のほかは読み上げ用
 		week: "この7日間",
 		today: "今日",
@@ -114,41 +101,25 @@ export const ja: Translation<typeof en> = {
 	goal: {
 		page: "目標",
 		description: "目標の点と予想得点から、試験までの学習計画を立てます。",
-		title: "目標{target}点",
 		forecast: "予想得点の目安",
-		range: "およそ{low}〜{high}点",
 		untilExam: "{exam}まで",
 		points: "{points}点",
-		gap: "目標まであと{points}点です。",
-		onTrack: "目標に届く見込みです。",
-		passing:
-			"合格には、全体で{total}点以上と、どのジャンルも{perSubject}点以上が必要です。",
-		entry: "申し込みの締め切りは{date}です。",
-		officialSite: "公式サイト",
-		plan: "学習の計画",
-		target: "目標の点",
-		daily: "1日に解く数",
+		// 予想得点の下
+		gap: "目標まであと{points}点",
+		onTrack: "目標に届く見込み",
+		// 公式サイトへのリンク
+		entry: "申し込みは{date}まで",
+		target: "目標",
+		daily: "1日",
 		dailyCount: "{count}問",
-		// 計画の 3 つの段
-		steps: {
-			before: "試験の{rest}日前まで（あと{days}日）",
-			beforeText:
-				"毎日「今日の学習」を解きます。合わせて約{total}問で、まだ解いていない問題は{fresh}問です。",
-			weekly: "週に1回",
-			weeklyText: "100問の模試で、本番の速さに慣れます。",
-			last: "最後の{rest}日間",
-			lastText: "500問の模試を1回以上解き、あとは復習と時事に絞ります。",
-		},
 		subjects: "ジャンルごとの予想",
-		outOf: "{points}点満点",
-		subjectGap: "あと{points}点",
-		subjectOnTrack: "目標に届く見込み",
-		subjectScore: "{score}点 → 目標{target}点",
+		// 例: 30 / 45点
+		subjectScore: "{score} / {target}点",
 		// 前回の検定の成績を入れる欄
 		baseline: {
 			add: "前回の成績を入れる",
 			edit: "前回の成績を直す",
-			lead: "ジャンルごとの正解数（{count}問中）を入れると、予想得点が実力に近くなります。",
+			lead: "ジャンルごとの正解数（{count}問中）",
 			// 数を変える − と + のボタン（読み上げ用）
 			less: "減らす",
 			more: "増やす",
@@ -169,11 +140,6 @@ export const ja: Translation<typeof en> = {
 		all: "すべて",
 		count: "問題数",
 		countOption: "{count}問",
-		// 例: 日本史を10問解く
-		start: "{name}を{count}問解く",
-		trends: "分野ごとの出題の割合",
-		trendsLead: "過去3回の検定から",
-		own: "自分の正答率 {rate}",
 	},
 
 	review: {
@@ -189,8 +155,6 @@ export const ja: Translation<typeof en> = {
 		startNew: "10問を解く",
 		start: "{count}問を復習する",
 		startSaved: "{count}問を解く",
-		none: "いま復習する問題はありません。",
-		due: "復習の時期です",
 		next: "次の復習は{days}日後",
 		more: "もっと見る（残り{count}問）",
 	},
@@ -203,13 +167,9 @@ export const ja: Translation<typeof en> = {
 		mine: "自分の成績",
 		exam: "出題の傾向",
 		accuracy: "正答率",
-		answered: "解いた回数",
 		studied: "学習した問題",
 		calendar: "解いた日",
 		focus: "先に取り組む分野",
-		focusLead: "出題が多く、間違えやすい分野です。",
-		focusEmpty: "問題を間違えると、ここに出ます。",
-		share: "出題の{rate}%",
 		bySubject: "ジャンルごとの正答率",
 		history: "最近の記録",
 		date: "日時",
@@ -224,11 +184,8 @@ export const ja: Translation<typeof en> = {
 			"成績、目標、復習の予定、あとで見る問題が、アカウントとほかの端末からも消えます。元に戻せません。",
 		clearConfirm: "記録を消す",
 		// 「出題の傾向」の初めの説明
-		examLead:
-			"{years}年の全1,500問を、AIで分類しました。公式の分類ではありません。",
+		examLead: "{years}年の1,500問を、AIで分類しました（非公式）。",
 		styles: "問い方",
-		byYear: "{year}年 {count}問",
-		practice: "{name}を練習する",
 	},
 
 	// 「出題の傾向」の「問い方」の項目
@@ -242,21 +199,12 @@ export const ja: Translation<typeof en> = {
 
 	// 分析の「解いた日」
 	calendar: {
-		current: "いまの連続",
 		longest: "最長の連続",
 		total: "解いた日",
 		// 数の後ろに付く
 		unit: "日",
 		// 表の読み上げ用
 		summary: "この{weeks}週間では{days}日解きました",
-		since: "{date}から今日まで",
-		// 色の濃さの説明
-		levels: {
-			none: "なし",
-			half: "目標の半分まで",
-			below: "目標まで",
-			met: "目標達成",
-		},
 	},
 
 	// 問題を解く画面
@@ -305,12 +253,10 @@ export const ja: Translation<typeof en> = {
 		title: "{mode}の結果",
 		// 大きな数字の後ろの部分
 		score: "/{total}問正解",
-		accuracy: "正答率 {rate}",
 		time: "{minutes}分（本番の速さでは{pace}分）",
-		win: "{points}問の差で、あなたの勝ちです",
-		lose: "{points}問の差で、相手の勝ちです",
+		win: "あなたの勝ちです（相手は{rival}問）",
+		lose: "相手の勝ちです（相手は{rival}問）",
 		draw: "引き分けです",
-		versus: "相手は{rival}問、あなたは{score}問正解でした。",
 		passed: "合格の基準を満たしました",
 		failed: "合格の基準に届きませんでした",
 		short: "{points}点に届かなかったジャンル：{names}",
@@ -328,13 +274,8 @@ export const ja: Translation<typeof en> = {
 		// 読み上げ用
 		label: "今回の成果",
 		firstDay: "今日の分を解きました",
-		firstDayNote: "明日も解くと、2日連続になります",
-		totalDays: "これまでに合計{days}日解いています",
 		streak: "{days}日連続です",
-		longest: "これまでで最も長く続いています",
-		nextMilestone: "次の節目は{days}日です",
 		goal: "今日の目標に届きました",
-		goalNote: "今日は{count}問解きました",
 		covered: "学習した問題が{count}問に届きました",
 		perfect: "全問正解です",
 		recovered: "前に間違えた{count}問に正解しました",
@@ -348,59 +289,30 @@ export const ja: Translation<typeof en> = {
 		retry: "もう一度読み込む",
 		open: "Wikipediaで開く",
 		more: "Wikipediaで続きを読む",
-		credit: "文章は「{title}」より（{license}）",
 	},
 
 	report: {
 		page: "教養の通知表",
 		description:
 			"10ジャンルの4択問題を解くと、教科ごとの5段階の評価と、得意に合わせた二つ名がつきます。",
-		// ほかの人のリンクから開いたとき
+		// ほかの人のリンクから開いたとき（読み上げ用）
 		sharedTitle: "届いた通知表",
-		getYours: "あなたの通知表も作れます",
-		getYoursLead: "10教科を{count}問ずつ解きます。ログインは要りません。",
 		seeYours: "自分の通知表を見る",
-		tryFirst: "まず{count}問解いてみる",
-		// まだできあがっていないとき
-		lead: "各教科を{count}問ずつ解くと、通知表ができあがります。",
+		getYours: "自分の通知表を作る",
 		remaining: "あと{count}問で完成",
-		continue: "足りない教科を解く",
-		grades: "教科ごとの評価",
-		subjectRemaining: "あと{count}問",
-		// できあがったとき
-		share: "人に見せる",
-		imageAlt: "通知表の画像",
-		linkContents:
-			"リンクに入るのは、評価、正答率、学習した日の数、二つ名だけです。",
-		gradeRule:
-			"評価は、初めて解いたときの正答率で決まります。5は85%以上、4は70%以上、3は55%以上、2は40%以上です。",
-		// 分析と結果の画面にある、通知表への入口の説明
-		link: "いまは「{title}」です",
-		linkRemaining: "あと{count}問で完成します",
+		// ここから下は読み上げ用
+		subject: "教科",
+		grade: "評価（5段階）",
+		accuracyAlt: "初見の正答率{rate}%",
 	},
 
 	// 通知表の中身と、人に送るときの文
 	reportCard: {
-		label: "通知表",
-		subject: "教科",
-		grade: "評価（5段階）",
 		accuracy: "初見の正答率",
-		average: "評価の平均",
-		days: "学習した日",
-		dayUnit: "日",
-		// 二つ名の下の一言
-		even: "どの教科も同じ力で、偏りがありません。",
-		remark: "{best}が得意で、{rest}に伸びしろがあります。",
-		// {best} や {rest} に 2 つ入るときの、つなぎ
-		and: "と",
 		// X などに投稿する文。\n は改行
-		text: "教養の通知表は「{title}」でした。\n初見の正答率は{rate}%。{remark}\n#教養クイズ",
+		text: "教養の通知表は「{title}」でした。\n#教養クイズ",
 		linkTitle: "教養の通知表は「{title}」 | {site}",
-		linkDescription:
-			"初見の正答率は{rate}%。{remark}あなたの通知表も作れます。",
-		// 画像の中の文字
-		imageAverage: "評価の平均 {average}",
-		imageAverageDays: "評価の平均 {average}・学習 {days}日",
+		linkDescription: "初見の正答率は{rate}%。あなたの通知表も作れます。",
 	},
 
 	// 通知表の二つ名。変えたら、画像も作り直す
@@ -422,21 +334,13 @@ export const ja: Translation<typeof en> = {
 		page: "挑戦状",
 		description: "届いた問題を解いて、送った人と点を比べます。",
 		// 届いたリンクを開いたとき
-		title: "挑戦状が届きました",
-		score: "{total}問中{score}問正解",
-		lead: "送った人の点です。同じ{total}問を解いて、比べましょう。",
-		accept: "挑戦を受ける",
-		subjects: "出題：{names}",
-		noLogin: "ログインは要りません。",
+		score: "相手は{total}問中{score}問正解",
+		accept: "同じ{total}問に挑戦する",
 		broken: "挑戦状を読み取れませんでした",
 		brokenHint:
 			"リンクが途中で切れているかもしれません。送った人に確かめてください。",
 		// 結果の画面から送るとき
-		send: "挑戦状を送る",
-		sendPicked:
-			"解いた問題から{count}問を選んで送ります。あなたの正解は{score}問です。",
-		sendSame: "同じ{count}問を解いてもらい、点を比べます。",
-		linkContents: "リンクに入るのは、問題の番号と正解の数だけです。",
+		send: "この{count}問で挑戦状を送る",
 		// X などに投稿する文。{marks} は 🟠⚪ の並び
 		text: "教養クイズの{total}問で{score}問正解しました。\n{marks}\n同じ{total}問に挑戦できます。\n#教養クイズ",
 		textVersus:
@@ -462,10 +366,8 @@ export const ja: Translation<typeof en> = {
 		description: "ログインすると、成績をほかの端末でも使えます。",
 		checking: "確かめています…",
 		// ログインする前
-		lead: "ログインすると、ほかの端末でも続きから解けます。この端末の成績は、アカウントに足します。",
+		lead: "ログインすると、ほかの端末でも続きから解けます。",
 		login: "ログインする",
-		optional:
-			"ログインしなくても、すべての問題を解けます。成績はこの端末だけに残ります。",
 		// ログインしたあと
 		email: "メール",
 		lastSync: "最後の同期",
@@ -494,10 +396,10 @@ export const ja: Translation<typeof en> = {
 		// AI アシスタント（MCP）のつなぎ方
 		assistant: {
 			title: "AIに学習の相談をする",
-			lead: "Claudeなどのアシスタントをつなぐと、苦手な分野や、次に何を勉強するかを相談できます。アシスタントは成績を読むだけで、書き換えません。",
+			lead: "Claudeなどに、苦手な分野や次に学ぶことを相談できます。",
 			// {settings} は、下の「コネクタの設定」のリンク
-			how: "Claudeでは、{settings}からカスタムコネクタを追加し、次のURLを入れます。",
-			settings: "コネクタの設定",
+			how: "{settings}に、このURLを追加します。",
+			settings: "Claudeのコネクタの設定",
 			copy: "URLをコピー",
 			copied: "URLをコピーしました",
 			copyFailed: "コピーできませんでした",

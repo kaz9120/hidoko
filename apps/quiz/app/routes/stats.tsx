@@ -11,7 +11,6 @@ import {
 	AlertDialogTitle,
 	AlertDialogTrigger,
 	Button,
-	Link,
 	ToggleGroup,
 	ToggleGroupItem,
 } from "takibi-design-system";
@@ -85,9 +84,8 @@ function MyStats() {
 
 	return (
 		<div className="flex flex-col gap-10">
-			<dl className="grid grid-cols-3 gap-3">
+			<dl className="grid grid-cols-2 gap-3">
 				<Tile label={stats.accuracy} value={percent(accuracy(total))} />
-				<Tile label={stats.answered} value={`${total.seen}`} />
 				<Tile
 					label={stats.studied}
 					note={`/${total.total}`}
@@ -97,22 +95,15 @@ function MyStats() {
 			<ReportLink />
 
 			{hydrated && (
-				<Section title={stats.calendar}>
-					<StudyCalendar
-						daily={goal.daily}
-						days={progress.days}
-						today={dayKey(now)}
-					/>
-				</Section>
+				<StudyCalendar
+					daily={goal.daily}
+					days={progress.days}
+					today={dayKey(now)}
+				/>
 			)}
 
-			<Section
-				description={priorities.length > 0 ? stats.focusLead : undefined}
-				title={stats.focus}
-			>
-				{priorities.length === 0 ? (
-					<p className="text-fg-muted text-sm">{stats.focusEmpty}</p>
-				) : (
+			{priorities.length > 0 && (
+				<Section title={stats.focus}>
 					<ol className="divide-y divide-line-subtle rounded-lg border border-line-subtle bg-surface-raised">
 						{priorities.map((p) => {
 							const genre = genres[p.genre];
@@ -128,10 +119,6 @@ function MyStats() {
 											</span>
 											<span className="block text-fg-muted text-xs">
 												{genre.name}
-												{" · "}
-												{fill(stats.share, {
-													rate: (p.share * 100).toFixed(1),
-												})}
 											</span>
 										</span>
 										<span className="shrink-0 text-fg text-sm tabular-nums">
@@ -144,8 +131,8 @@ function MyStats() {
 							);
 						})}
 					</ol>
-				)}
-			</Section>
+				</Section>
+			)}
 
 			<Section title={stats.bySubject}>
 				{GENRE_IDS.map((genre) => {
@@ -157,12 +144,9 @@ function MyStats() {
 						<ShareBar
 							key={genre}
 							label={genres[genre].name}
-							note={fill(home.studied, { done: t.covered, total: t.total })}
 							value={accuracy(t)}
 							valueText={
-								t.seen === 0
-									? common.notStarted
-									: `${percent(accuracy(t))} (${t.correct}/${t.seen})`
+								t.seen === 0 ? common.notStarted : percent(accuracy(t))
 							}
 						/>
 					);
@@ -182,11 +166,11 @@ function History({ progress }: { progress: Progress }) {
 	return (
 		<Section title={stats.history}>
 			<table className="w-full text-sm">
-				<thead className="text-left text-fg-muted">
-					<tr className="border-line border-b">
-						<th className="py-2 font-normal">{stats.date}</th>
-						<th className="py-2 font-normal">{stats.mode}</th>
-						<th className="py-2 text-right font-normal">{stats.correct}</th>
+				<thead className="sr-only">
+					<tr>
+						<th>{stats.date}</th>
+						<th>{stats.mode}</th>
+						<th>{stats.correct}</th>
 					</tr>
 				</thead>
 				<tbody className="tabular-nums">
@@ -195,7 +179,7 @@ function History({ progress }: { progress: Progress }) {
 							<td className="py-2.5">{formatTime(locale, s.at)}</td>
 							<td className="py-2.5">{modes[s.mode]}</td>
 							<td className="py-2.5 text-right">
-								{s.correct}/{s.total} ({percent(s.correct / s.total)})
+								{s.correct}/{s.total}
 							</td>
 						</tr>
 					))}
@@ -243,7 +227,6 @@ function ResetButton() {
 
 function ExamTrends() {
 	const { stats, genres, common, questionStyles } = useCopy();
-	const path = useLocalePath();
 	const years = TREND_YEARS.join(common.listSeparator);
 	return (
 		<div className="flex flex-col gap-10">
@@ -256,7 +239,7 @@ function ExamTrends() {
 						label={questionStyles[f.id]}
 						max={SHARE_AXIS_MAX}
 						value={f.share}
-						valueText={`${percent(f.share)} (${f.count})`}
+						valueText={percent(f.share)}
 					/>
 				))}
 			</Section>
@@ -270,19 +253,10 @@ function ExamTrends() {
 								key={t.topic}
 								label={genres[genre][t.topic]}
 								max={SHARE_AXIS_MAX}
-								note={TREND_YEARS.map((year, i) =>
-									fill(stats.byYear, { year, count: t.byYear[i] }),
-								).join(" · ")}
 								value={t.share}
 								valueText={percent(t.share)}
 							/>
 						))}
-					<Link
-						className="self-start text-sm"
-						render={<RouterLink to={path(`/train?genre=${genre}`)} />}
-					>
-						{fill(stats.practice, { name: genres[genre].name })}
-					</Link>
 				</Section>
 			))}
 		</div>
@@ -291,19 +265,14 @@ function ExamTrends() {
 
 function Section({
 	title,
-	description,
 	children,
 }: {
 	title: string;
-	description?: string;
 	children: React.ReactNode;
 }) {
 	return (
 		<section className="flex flex-col gap-4">
-			<div className="space-y-1">
-				<h2 className="font-semibold text-fg-strong text-lg">{title}</h2>
-				{description && <p className="text-fg-muted text-sm">{description}</p>}
-			</div>
+			<h2 className="font-semibold text-fg-strong text-lg">{title}</h2>
 			{children}
 		</section>
 	);

@@ -81,9 +81,7 @@ export function parseChallenge(params: URLSearchParams): Challenge | undefined {
 export function compareScore(copy: Copy, own: number, rival: number): string {
 	const text = copy.result;
 	if (own === rival) return text.draw;
-	return fill(own > rival ? text.win : text.lose, {
-		points: Math.abs(own - rival),
-	});
+	return fill(own > rival ? text.win : text.lose, { rival });
 }
 
 export function challengeText(copy: Copy, marks: boolean[], rival?: number) {

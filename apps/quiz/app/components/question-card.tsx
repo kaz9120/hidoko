@@ -89,16 +89,18 @@ export function QuestionCard({
 									{option}
 								</span>
 								{state === "correct" && (
-									<span className="flex shrink-0 items-center gap-1 text-sm text-success">
-										<CheckIcon aria-hidden="true" className="size-4" />
-										{quiz.correctOption}
-									</span>
+									<CheckIcon
+										aria-label={quiz.correctOption}
+										className="size-5 shrink-0 text-success"
+										role="img"
+									/>
 								)}
 								{state === "wrong" && (
-									<span className="flex shrink-0 items-center gap-1 text-danger text-sm">
-										<XIcon aria-hidden="true" className="size-4" />
-										{quiz.yourAnswer}
-									</span>
+									<XIcon
+										aria-label={quiz.yourAnswer}
+										className="size-5 shrink-0 text-danger"
+										role="img"
+									/>
 								)}
 							</button>
 						</li>

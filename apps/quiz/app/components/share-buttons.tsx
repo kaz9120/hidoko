@@ -11,12 +11,18 @@ export interface ShareContent {
 	image?: File;
 }
 
-/** 端末の共有メニュー、X、リンクのコピー。画像を渡すと、保存もできる */
+/**
+ * スマートフォンでは、端末の共有メニューだけを出す。投稿もコピーも画像の保存もそこからできる。
+ * パソコンの共有メニューは選べる先が少ないので、X、リンクのコピー、画像の保存を並べる。
+ */
 export function ShareButtons({ text, path, image }: ShareContent) {
 	const { share: label } = useCopy();
 	const hydrated = useHydrated();
 	const url = new URL(path, SITE_URL).href;
-	const canShare = hydrated && typeof navigator.share === "function";
+	const canShare =
+		hydrated &&
+		typeof navigator.share === "function" &&
+		matchMedia("(pointer: coarse)").matches;
 
 	const share = async () => {
 		const withUrl = { text: `${text}\n${url}` };
@@ -58,14 +64,16 @@ export function ShareButtons({ text, path, image }: ShareContent) {
 		setTimeout(() => URL.revokeObjectURL(href), 1000);
 	};
 
+	if (canShare) {
+		return (
+			<Button onClick={share} size="lg" variant="secondary">
+				<Share2Icon />
+				{label.share}
+			</Button>
+		);
+	}
 	return (
 		<div className="flex flex-wrap gap-2">
-			{canShare && (
-				<Button onClick={share} variant="secondary">
-					<Share2Icon />
-					{label.share}
-				</Button>
-			)}
 			<Button onClick={post} variant="secondary">
 				<XLogoIcon />
 				{label.post}

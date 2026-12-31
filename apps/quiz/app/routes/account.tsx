@@ -86,7 +86,6 @@ function SignedOut() {
 		<>
 			<p className="text-base text-fg">{account.lead}</p>
 			<LoginButton>{account.login}</LoginButton>
-			<p className="text-fg-muted text-sm">{account.optional}</p>
 		</>
 	);
 }

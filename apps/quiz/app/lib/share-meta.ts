@@ -2,7 +2,7 @@ import { fill } from "app-kit/copy";
 import { basePath, localeOf } from "app-kit/locale";
 import { getCopy } from "~/copy";
 import { CHALLENGE_SIZE, parseChallenge } from "./challenge";
-import { parseReport, remark } from "./report";
+import { parseReport } from "./report";
 import { ogImage } from "./site";
 
 export interface ShareMeta {
@@ -28,7 +28,6 @@ export function shareMeta(url: URL): ShareMeta | undefined {
 				}),
 				description: fill(copy.reportCard.linkDescription, {
 					rate: report.percent,
-					remark: remark(copy, report),
 				}),
 				image: ogImage(locale, `report-${report.type}`),
 			}
