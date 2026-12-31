@@ -54,6 +54,9 @@ export interface QuizRequest {
 	rival?: number;
 }
 
+/** 1 回の復習で出す、最も多い数 */
+export const REVIEW_COUNT = 20;
+
 type Random = () => number;
 
 export function shuffle<T>(items: readonly T[], random: Random): T[] {
@@ -152,7 +155,7 @@ export function selectQuestions(
 			);
 		case "train":
 			return leastSeen(pool, progress, random).slice(0, request.count);
-		// 今日の学習は、目標が要るので coach.ts の selectPlan で選ぶ
+		// 前の版の「今日の学習」。途中の出題から続けて解くときに残っている
 		case "plan":
 		case "quick":
 		case "mock":

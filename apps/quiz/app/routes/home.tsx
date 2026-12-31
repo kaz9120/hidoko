@@ -1,5 +1,5 @@
 import { fill } from "app-kit/copy";
-import { ShuffleIcon, TargetIcon } from "lucide-react";
+import { RotateCcwIcon, TargetIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -8,15 +8,20 @@ import {
 	InteractiveCardDescription,
 	InteractiveCardTitle,
 } from "takibi-design-system";
-import { PlanCard } from "~/components/plan-card";
-import { EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
+import { StreakWeek } from "~/components/streak-week";
+import { dayKey, EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
 import { useCopy, useLocalePath } from "~/lib/locale";
+import { isDue } from "~/lib/progress";
+import { QUESTION_INDEX } from "~/lib/question-index";
+import { REVIEW_COUNT } from "~/lib/quiz";
 import { useStartQuiz } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
-import { sessionStore } from "~/lib/store";
+import { progressStore, sessionStore, useHydrated, useNow } from "~/lib/store";
 
 export const meta = pageMeta();
 
+const QUICK_COUNT = 10;
+const WEAK_COUNT = 10;
 const MOCK_COUNTS = [50, 100, EXAM.questions];
 
 export default function Home() {
@@ -26,6 +31,13 @@ export default function Home() {
 	const path = useLocalePath();
 	const { start, pending } = useStartQuiz();
 	const session = sessionStore.use();
+	const progress = progressStore.use();
+	const now = useNow();
+	// 作った日の日付が HTML に残っているので、画面の準備ができるまで今日を決めない
+	const hydrated = useHydrated();
+	const due = QUESTION_INDEX.filter((q) =>
+		isDue(progress.records[q.id], now),
+	).length;
 	const questions = (count: number) => fill(common.questions, { count });
 	const resumable = session && !session.finishedAt ? session : undefined;
 
@@ -46,7 +58,19 @@ export default function Home() {
 						})}
 					</Button>
 				)}
-				<PlanCard onStart={start} pending={pending} />
+				<div className="flex flex-col gap-5 rounded-lg border border-line-subtle bg-surface-raised p-5 shadow-card">
+					<StreakWeek
+						days={progress.days}
+						today={hydrated ? dayKey(now) : undefined}
+					/>
+					<Button
+						disabled={pending}
+						onClick={() => start({ mode: "quick", count: QUICK_COUNT })}
+						size="lg"
+					>
+						{fill(home.start, { count: QUICK_COUNT })}
+					</Button>
+				</div>
 				{copy.site.questionLanguage && (
 					<p className="text-fg-muted text-sm">{copy.site.questionLanguage}</p>
 				)}
@@ -54,15 +78,15 @@ export default function Home() {
 
 			<section aria-label={home.moreWays} className="grid grid-cols-2 gap-3">
 				<ModeCard
-					description={questions(10)}
-					icon={<ShuffleIcon className="size-5" />}
-					onClick={() => start({ mode: "quick", count: 10 })}
-					title={modes.quick}
+					description={questions(Math.min(due, REVIEW_COUNT))}
+					icon={<RotateCcwIcon className="size-5" />}
+					onClick={() => start({ mode: "review", count: REVIEW_COUNT })}
+					title={modes.review}
 				/>
 				<ModeCard
-					description={questions(10)}
+					description={questions(WEAK_COUNT)}
 					icon={<TargetIcon className="size-5" />}
-					onClick={() => start({ mode: "weak", count: 10 })}
+					onClick={() => start({ mode: "weak", count: WEAK_COUNT })}
 					title={modes.weak}
 				/>
 			</section>

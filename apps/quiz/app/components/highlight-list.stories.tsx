@@ -44,8 +44,8 @@ export const Milestone: Story = {
 				special: true,
 			},
 			{
-				kind: "goal",
-				title: "今日の目標に届きました",
+				kind: "covered",
+				title: "学習した問題が500問に届きました",
 				special: true,
 			},
 		],

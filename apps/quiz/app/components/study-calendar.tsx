@@ -3,9 +3,10 @@ import { useCopy, useLocale } from "~/lib/locale";
 import type { Progress } from "~/lib/progress";
 import { activeDays, addDays, longestStreak } from "~/lib/streak";
 
-const WEEKS = 16;
+/** 画面の幅に収まる分だけが見える */
+const WEEKS = 30;
 
-/** 濃さの段。1 日の目標に対して、どれだけ解いたかで決める */
+/** 濃さの段。1 日に 1 問、10 問、30 問から */
 const LEVELS = [
 	"bg-surface-sunken",
 	"bg-chart-1/35",
@@ -13,19 +14,16 @@ const LEVELS = [
 	"bg-chart-1",
 ];
 
-const levelOf = (seen: number, daily: number) =>
-	seen === 0 ? 0 : seen < daily / 2 ? 1 : seen < daily ? 2 : 3;
+const levelOf = (seen: number) =>
+	seen === 0 ? 0 : seen < 10 ? 1 : seen < 30 ? 2 : 3;
 
-/** 最も長く続いた日数、解いた日の数と、16 週間の日ごとの解いた数。縦が日曜から土曜、右端が今週 */
+/** 最も長く続いた日数、解いた日の数と、日ごとの解いた数。縦が日曜から土曜、右端が今週 */
 export function StudyCalendar({
 	days,
 	today,
-	daily,
 }: {
 	days: Progress["days"];
 	today: string;
-	/** 1 日の目標の数 */
-	daily: number;
 }) {
 	const { calendar, common } = useCopy();
 	const format = new Intl.DateTimeFormat(useLocale(), {
@@ -57,25 +55,32 @@ export function StudyCalendar({
 					</div>
 				))}
 			</dl>
+			{/* 右端の今週から左へ並べ、幅に収まらない週は、折り返した先で隠す */}
 			<div
 				aria-label={fill(calendar.summary, {
 					weeks: WEEKS,
 					days: recent.length,
 				})}
-				className="grid grid-flow-col grid-rows-7 gap-0.5"
+				className="flex h-38 flex-row-reverse flex-wrap justify-between gap-x-0.5 gap-y-4 overflow-hidden"
 				role="img"
-				style={{ gridTemplateColumns: `repeat(${WEEKS}, minmax(0, 1fr))` }}
 			>
-				{Array.from({ length: WEEKS * 7 }, (_, i) => {
-					const day = addDays(start, i);
-					if (day > today) return null;
-					const seen = days?.[day]?.seen ?? 0;
+				{Array.from({ length: WEEKS }, (_, back) => {
+					const sunday = addDays(start, (WEEKS - 1 - back) * 7);
 					return (
-						<span
-							className={`h-5 rounded-sm ${LEVELS[levelOf(seen, daily)]} ${day === today ? "outline-2 outline-line-strong -outline-offset-2" : ""}`}
-							key={day}
-							title={`${label(day)} ${fill(common.questions, { count: seen })}`}
-						/>
+						<div className="flex h-38 flex-col gap-0.5" key={sunday}>
+							{Array.from({ length: 7 }, (_, i) => {
+								const day = addDays(sunday, i);
+								if (day > today) return null;
+								const seen = days?.[day]?.seen ?? 0;
+								return (
+									<span
+										className={`size-5 rounded-sm ${LEVELS[levelOf(seen)]} ${day === today ? "outline-2 outline-line-strong -outline-offset-2" : ""}`}
+										key={day}
+										title={`${label(day)} ${fill(common.questions, { count: seen })}`}
+									/>
+								);
+							})}
+						</div>
 					);
 				})}
 			</div>

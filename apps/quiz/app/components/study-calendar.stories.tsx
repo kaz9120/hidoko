@@ -14,14 +14,14 @@ const days = Object.fromEntries(
 );
 
 /**
- * 続けた日数と、16 週間の日ごとの解いた数。濃さは 1 日の目標に対する割合で決まる。
+ * 続けた日数と、日ごとの解いた数。幅が広いほど、前の週まで見える。
  *
  * @summary 解いた日のカレンダー
  */
 const meta = {
 	title: "quiz/StudyCalendar",
 	component: StudyCalendar,
-	args: { today: TODAY, daily: 60, days },
+	args: { today: TODAY, days },
 	parameters: { frame: "w-80" },
 } satisfies Meta<typeof StudyCalendar>;
 
@@ -31,6 +31,9 @@ type Story = StoryObj<typeof meta>;
 
 /** @summary 2 か月ほど続けたところ */
 export const Default: Story = {};
+
+/** @summary 広い画面 */
+export const Wide: Story = { parameters: { frame: "w-160" } };
 
 /** @summary まだ解いていない */
 export const Empty: Story = { args: { days: undefined } };

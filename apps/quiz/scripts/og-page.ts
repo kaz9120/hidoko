@@ -3,12 +3,12 @@
 import { fill, type Locale } from "app-kit/copy";
 import { type Copy, getCopy } from "../app/copy";
 import { CHALLENGE_SIZE } from "../app/lib/challenge";
-import { EXAM_GENRE_IDS } from "../app/lib/genres";
 import type { TypeId } from "../app/lib/report";
 import {
 	COLOR,
 	dot,
 	drawBase,
+	drawReport,
 	drawWithFonts,
 	HEIGHT,
 	MARGIN,
@@ -51,21 +51,6 @@ function drawChallenge(ctx: Context, copy: Copy, score: number | undefined) {
 	text(ctx, image.challengeLead, MARGIN, 470, 40);
 }
 
-function drawReportCover(ctx: Context, copy: Copy, type: TypeId, en: boolean) {
-	text(ctx, copy.report.page, MARGIN, 124, 32, COLOR.muted);
-	text(ctx, copy.titles[type], MARGIN, 290, 88);
-	// 英語の名前は長いので、列を減らす
-	const [columns, width, size, row] = en ? [4, 300, 24, 50] : [5, 212, 28, 60];
-	EXAM_GENRE_IDS.forEach((id, i) => {
-		const x = MARGIN + (i % columns) * width;
-		const y = 390 + Math.floor(i / columns) * row;
-		const best = type === "all" || id === type;
-		dot(ctx, x + 10, y - 10, 10, best);
-		const color = best ? COLOR.strong : COLOR.muted;
-		text(ctx, copy.genres[id].name, x + 32, y, size, color);
-	});
-}
-
 async function drawOg(locale: Locale, name: string): Promise<string> {
 	const canvas = document.createElement("canvas");
 	canvas.width = WIDTH;
@@ -77,7 +62,7 @@ async function drawOg(locale: Locale, name: string): Promise<string> {
 		if (name === "site") drawSite(ctx, copy);
 		else if (name.startsWith("report-")) {
 			const type = name.slice("report-".length) as TypeId;
-			drawReportCover(ctx, copy, type, locale === "en");
+			drawReport(ctx, copy, type);
 		} else {
 			const score = name.split("-")[1];
 			drawChallenge(ctx, copy, score === undefined ? undefined : Number(score));

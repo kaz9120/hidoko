@@ -7,7 +7,6 @@ import {
 } from "@react-router/dev/routes";
 
 const PAGES = [
-	"goal",
 	"train",
 	"review",
 	"stats",

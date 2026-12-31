@@ -17,7 +17,7 @@ const CHOICE =
 const COUNTS = [10, 20, 50];
 
 export default function Train() {
-	const { genres, plan, shell, train } = useCopy();
+	const { common, genres, shell, train } = useCopy();
 	const { start, pending } = useStartQuiz();
 	const [params, setParams] = useSearchParams();
 	// prerender の HTML には検索部がないので、hydration のあとに読む
@@ -103,7 +103,7 @@ export default function Train() {
 				onClick={() => start({ mode: "train", genre: genreId, topic, count })}
 				size="lg"
 			>
-				{fill(plan.start, { count: Math.min(count, pool.length) })}
+				{fill(common.start, { count: Math.min(count, pool.length) })}
 			</Button>
 		</div>
 	);

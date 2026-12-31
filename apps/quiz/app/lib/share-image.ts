@@ -1,6 +1,6 @@
 import type { Copy } from "~/copy";
 import { EXAM_GENRE_IDS } from "./genres";
-import type { Report } from "./report";
+import type { Report, TypeId } from "./report";
 import { SITE_URL } from "./site";
 
 // 人に見せる画像。貼る場所の背景に左右されないように、画面のテーマによらず夜の色で描く。
@@ -18,10 +18,6 @@ export const COLOR = {
 export const WIDTH = 1200;
 export const HEIGHT = 630;
 export const MARGIN = 72;
-
-/** 通知表は、スマートフォンの幅で見ても文字が読めるように縦長にする */
-export const REPORT_WIDTH = 1080;
-export const REPORT_HEIGHT = 1350;
 
 type Context = CanvasRenderingContext2D;
 
@@ -56,62 +52,62 @@ export function dot(
 }
 
 /** 背景と、下のアプリの名前 */
-export function drawBase(
-	ctx: Context,
-	copy: Copy,
-	width = WIDTH,
-	height = HEIGHT,
-) {
+export function drawBase(ctx: Context, copy: Copy) {
 	ctx.fillStyle = COLOR.surface;
-	ctx.fillRect(0, 0, width, height);
-	const glow = ctx.createRadialGradient(180, height, 0, 180, height, 720);
+	ctx.fillRect(0, 0, WIDTH, HEIGHT);
+	const glow = ctx.createRadialGradient(180, HEIGHT, 0, 180, HEIGHT, 720);
 	glow.addColorStop(0, COLOR.glow);
 	glow.addColorStop(1, "rgb(244 125 58 / 0)");
 	ctx.fillStyle = glow;
-	ctx.fillRect(0, 0, width, height);
-	text(ctx, copy.site.name, MARGIN, height - 48, 28);
+	ctx.fillRect(0, 0, WIDTH, HEIGHT);
+	text(ctx, copy.site.name, MARGIN, HEIGHT - 48, 28);
 	text(
 		ctx,
 		new URL(SITE_URL).host,
-		width - MARGIN,
-		height - 48,
+		WIDTH - MARGIN,
+		HEIGHT - 48,
 		26,
 		COLOR.muted,
 		{ weight: 500, align: "right" },
 	);
 }
 
-/** 上から、二つ名、正答率、10 教科の評価 */
-function drawReport(ctx: Context, copy: Copy, report: Report) {
-	const right = REPORT_WIDTH - MARGIN;
-	drawBase(ctx, copy, REPORT_WIDTH, REPORT_HEIGHT);
-	text(ctx, copy.report.page, MARGIN, 116, 36, COLOR.muted);
-	text(ctx, copy.titles[report.type], MARGIN, 208, 76);
-	text(ctx, copy.reportCard.accuracy, MARGIN, 300, 36, COLOR.muted);
-	text(ctx, `${report.percent}`, MARGIN - 6, 438, 160, COLOR.brand);
-	const numberWidth = ctx.measureText(`${report.percent}`).width;
-	text(ctx, "%", MARGIN + numberWidth + 6, 438, 72, COLOR.brand);
+/**
+ * 通知表。左に二つ名と正答率、右に 10 教科の評価を並べる。
+ * リンクを貼ったときに出る画像は二つ名ごとに作り置きするので、report を渡さず、得意な教科だけを光らせる。
+ */
+export function drawReport(
+	ctx: Context,
+	copy: Copy,
+	type: TypeId,
+	report?: Report,
+) {
+	const top = report ? 112 : 250;
+	text(ctx, copy.report.page, MARGIN, top, 32, COLOR.muted);
+	text(ctx, copy.titles[type], MARGIN, top + 82, 54);
+	if (report) {
+		text(ctx, copy.reportCard.accuracy, MARGIN, 318, 32, COLOR.muted);
+		text(ctx, `${report.percent}`, MARGIN - 6, 462, 160, COLOR.brand);
+		const width = ctx.measureText(`${report.percent}`).width;
+		text(ctx, "%", MARGIN + width + 6, 462, 72, COLOR.brand);
+	}
 
-	const top = 490;
-	const row = 72;
+	const left = 580;
+	const right = WIDTH - MARGIN;
+	const row = 46;
 	ctx.fillStyle = COLOR.raised;
 	ctx.beginPath();
-	ctx.roundRect(MARGIN, top, right - MARGIN, row * 10 + 24, 24);
+	ctx.roundRect(left, 56, right - left, row * 10 + 20, 20);
 	ctx.fill();
 	EXAM_GENRE_IDS.forEach((id, i) => {
-		const y = top + 12 + row * i;
-		if (i > 0) {
-			ctx.fillStyle = COLOR.line;
-			ctx.fillRect(MARGIN + 36, y, right - MARGIN - 72, 1);
+		const y = 66 + row * i + row / 2;
+		const best = type === "all" || id === type;
+		const color = report || best ? COLOR.strong : COLOR.muted;
+		text(ctx, copy.genres[id].name, left + 28, y + 11, 30, color);
+		if (!report) dot(ctx, right - 40, y, 11, best);
+		for (let n = 0; report && n < 5; n++) {
+			dot(ctx, right - 40 - (4 - n) * 32, y, 11, n < report.grades[i]);
 		}
-		const grade = report.grades[i];
-		text(ctx, copy.genres[id].name, MARGIN + 36, y + 50, 40);
-		for (let n = 0; n < 5; n++) {
-			dot(ctx, right - 296 + n * 46, y + row / 2, 13, n < grade);
-		}
-		text(ctx, `${grade}`, right - 36, y + 51, 44, COLOR.strong, {
-			align: "right",
-		});
 	});
 }
 
@@ -134,14 +130,15 @@ export async function drawWithFonts(ctx: Context, draw: () => void) {
 
 export async function reportImage(copy: Copy, report: Report): Promise<Blob> {
 	const canvas = document.createElement("canvas");
-	canvas.width = REPORT_WIDTH;
-	canvas.height = REPORT_HEIGHT;
+	canvas.width = WIDTH;
+	canvas.height = HEIGHT;
 	const ctx = canvas.getContext("2d");
 	if (!ctx) throw new Error("canvas が使えません");
 	// 書体を読み込めなくても、先に端末の書体で描いたものが残る
-	await drawWithFonts(ctx, () => drawReport(ctx, copy, report)).catch(
-		() => undefined,
-	);
+	await drawWithFonts(ctx, () => {
+		drawBase(ctx, copy);
+		drawReport(ctx, copy, report.type, report);
+	}).catch(() => undefined);
 	return new Promise((resolve, reject) =>
 		canvas.toBlob(
 			(blob) =>

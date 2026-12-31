@@ -3,7 +3,6 @@ import {
 	LibraryIcon,
 	type LucideIcon,
 	RotateCcwIcon,
-	TargetIcon,
 	TrophyIcon,
 } from "lucide-react";
 import type { Highlight } from "~/lib/highlights";
@@ -12,7 +11,6 @@ import { Sparks } from "./sparks";
 
 const ICONS: Record<Highlight["kind"], LucideIcon> = {
 	streak: FlameIcon,
-	goal: TargetIcon,
 	covered: LibraryIcon,
 	perfect: TrophyIcon,
 	recovered: RotateCcwIcon,

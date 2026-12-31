@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { fill } from "app-kit/copy";
 import { getCopy } from "~/copy";
-import { DEFAULT_GOAL } from "./coach";
 import {
 	correctRun,
 	highlightsOf,
@@ -14,7 +13,6 @@ const copy = getCopy("ja");
 const text = copy.highlights;
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date(2027, 0, 5, 12).getTime();
-const goal = { ...DEFAULT_GOAL, daily: 10 };
 
 /** daysAgo 日前に、id の問題を解く */
 const answer = (p: Progress, id: string, correct: boolean, daysAgo = 0) =>
@@ -29,7 +27,7 @@ describe("解き終えたときの知らせ", () => {
 		let p = answer(EMPTY_PROGRESS, "a-001", true, 2);
 		p = answer(p, "a-002", true, 1);
 		p = answer(p, "a-003", true);
-		const args = { copy, finishedAt: NOW, results: [], progress: p, goal };
+		const args = { copy, finishedAt: NOW, results: [], progress: p };
 		const [first] = highlightsOf({ ...args, before });
 		expect(first).toMatchObject({
 			kind: "streak",
@@ -50,7 +48,6 @@ describe("解き終えたときの知らせ", () => {
 			finishedAt: NOW,
 			results: [],
 			progress: p,
-			goal,
 		});
 		expect(list[0]).toMatchObject({
 			title: fill(text.streak, { days: 2 }),
@@ -58,15 +55,15 @@ describe("解き終えたときの知らせ", () => {
 		});
 	});
 
-	test("目標と学習した数の節目は、越えた回だけ知らせる", () => {
+	test("学習した数の節目は、越えた回だけ知らせる", () => {
 		let p = EMPTY_PROGRESS;
 		for (let i = 0; i < 50; i++) p = answer(p, `a-${i}`, true);
-		const args = { copy, finishedAt: NOW, results: [], progress: p, goal };
+		const args = { copy, finishedAt: NOW, results: [], progress: p };
 		expect(
 			kinds(
 				highlightsOf({ ...args, before: { ...before, seen: 5, covered: 45 } }),
 			),
-		).toEqual(["goal", "covered"]);
+		).toEqual(["covered"]);
 		expect(
 			highlightsOf({ ...args, before: { ...before, seen: 10, covered: 50 } }),
 		).toEqual([]);
@@ -85,7 +82,6 @@ describe("解き終えたときの知らせ", () => {
 				{ questionId: "a-002", correct: true },
 			],
 			progress: p,
-			goal,
 		});
 		expect(list.map((h) => h.title)).toEqual([
 			fill(text.recovered, { count: 1 }),
@@ -104,7 +100,6 @@ describe("解き終えたときの知らせ", () => {
 						correct: true,
 					})),
 					progress: EMPTY_PROGRESS,
-					goal,
 				}),
 			);
 		expect(run(4)).toEqual([]);
