@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.4](https://github.com/kaz9120/hidoko/compare/app-kit-v1.3.3...app-kit-v1.3.4) (2026-12-31)
+
+
+### Performance Improvements
+
+* 最初の画面を HTML だけで出し、部品のファイルを約 25 個から 6 個に減らす ([#466](https://github.com/kaz9120/hidoko/issues/466)) ([74a18b0](https://github.com/kaz9120/hidoko/commit/74a18b0f698c291a763a0dfb485ba77f7c2f1daf))
+
 ## [1.3.3](https://github.com/kaz9120/hidoko/compare/app-kit-v1.3.2...app-kit-v1.3.3) (2026-12-31)
 
 
