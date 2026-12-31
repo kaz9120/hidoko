@@ -13,6 +13,7 @@ export function AccountLink() {
 		<Link
 			aria-label={shell.account}
 			className={buttonVariants({ variant: "ghost", size: "icon" })}
+			prefetch="viewport"
 			to={path("/account")}
 		>
 			<CircleUserRoundIcon />
@@ -20,6 +21,7 @@ export function AccountLink() {
 	) : (
 		<Link
 			className={buttonVariants({ variant: "ghost", size: "sm" })}
+			prefetch="viewport"
 			to={path("/account")}
 		>
 			{shell.login}

@@ -22,6 +22,7 @@ export function AccountNav() {
 			{NAV.map((item) => (
 				<NavLink
 					key={item.page}
+					prefetch="viewport"
 					to={item.to}
 					end={item.to === "/account"}
 					className={({ isActive }) =>

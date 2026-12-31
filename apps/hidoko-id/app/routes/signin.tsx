@@ -171,6 +171,7 @@ export default function SigninRoute() {
 					{copy.common.login}
 				</AuthButton>
 				<Link
+					prefetch="viewport"
 					to="/reset"
 					className="self-center text-[13px] text-brand hover:text-brand-hover"
 				>
@@ -203,6 +204,7 @@ export default function SigninRoute() {
 				</AuthButton>
 
 				<Link
+					prefetch="viewport"
 					to={signupHref}
 					className="mt-2 self-center font-medium text-[13px] text-brand hover:text-brand-hover"
 				>

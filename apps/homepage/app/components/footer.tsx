@@ -12,6 +12,7 @@ export function Footer() {
 				</span>
 				<Link
 					className="transition-colors hover:text-fg-strong"
+					prefetch="viewport"
 					to={path("/privacy")}
 				>
 					{legal.privacy}

@@ -1,4 +1,4 @@
-import { AgentationDebugGate, Analytics } from "app-kit";
+import { AgentationDebugGate, Analytics, RestOfFonts } from "app-kit";
 import { useLayoutEffect } from "react";
 import {
 	isRouteErrorResponse,
@@ -12,39 +12,17 @@ import { restoreTheme, Toaster, TooltipProvider } from "takibi-design-system";
 import faviconUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import type { Route } from "./+types/root";
 import "./globals.css";
+import { OGP_FONTS_HREF } from "./lib/fonts";
 import { useCopy, useLocale, useLocalePath } from "./lib/locale";
-
-// UI の書体（Takibi の --font-sans / --font-mono）。Takibi の CSS はフォントを
-// 読まないので、ここで読む。
-const UI_FONTS_HREF =
-	"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=LINE+Seed+JP:wght@400;700&display=swap";
-
-// note OGP の台紙は本文 UI と別の書体で組むため、追加 Web フォントを読む。
-//
-// ウェイトは台紙が実際に使うものだけに絞る。
-// ・Shippori Mincho 600 — タイトルとマストヘッドと漢数字
-// ・Newsreader 500（正体）— タイトル中のラテンと数字（tsume.ts）
-// ・Newsreader 400 / 500（斜体）— 号数。400 は B1 見出しのプレートだけ
-// ・JetBrains Mono 600 — VOL. ラベル。UI_FONTS_HREF は 400/500 しか読まないのでここで足す
-const OGP_FONTS_HREF =
-	"https://fonts.googleapis.com/css2?" +
-	[
-		"family=Shippori+Mincho:wght@600",
-		"family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400;1,6..72,500",
-		"family=JetBrains+Mono:wght@600",
-		"display=swap",
-	].join("&");
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "icon", type: "image/svg+xml", href: faviconUrl },
-	{ rel: "preconnect", href: "https://fonts.googleapis.com" },
+	// 書体の CSS は fonts.css にある（bun run fonts）
 	{
 		rel: "preconnect",
 		href: "https://fonts.gstatic.com",
 		crossOrigin: "anonymous",
 	},
-	{ rel: "stylesheet", href: UI_FONTS_HREF },
-	{ rel: "stylesheet", href: OGP_FONTS_HREF },
 ];
 
 // 描く前に、保存した夜と昼の設定を当てる。ThemeToggle と同じキー（takibi-theme）を読む。
@@ -82,6 +60,8 @@ export default function App() {
 		<TooltipProvider>
 			<Outlet />
 			<Toaster />
+			<RestOfFonts />
+			<RestOfFonts href={OGP_FONTS_HREF} />
 		</TooltipProvider>
 	);
 }

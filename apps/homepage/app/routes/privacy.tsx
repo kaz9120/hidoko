@@ -30,6 +30,7 @@ export default function Privacy() {
 			<header className="flex items-center justify-between px-[var(--ykz-pad)] py-3.5 text-[13.5px] text-fg-muted">
 				<Link
 					className="font-mono transition-colors hover:text-fg-strong"
+					prefetch="viewport"
 					to={path("/")}
 				>
 					y-kaz.com

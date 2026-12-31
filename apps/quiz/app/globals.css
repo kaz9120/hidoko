@@ -1,5 +1,6 @@
 @import "tailwindcss" source(".");
 @import "takibi-design-system/styles.css";
+@import "./fonts.css";
 
 @layer base {
 	/* 色を書かない border は標準の区切り線の色にする */

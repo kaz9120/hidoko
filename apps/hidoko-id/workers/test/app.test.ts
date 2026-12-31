@@ -561,13 +561,19 @@ test("部品のファイルは使い回させ、無いファイルの代わり�
 	expect(
 		(await owner.get("/assets/none.js")).headers.get("cache-control"),
 	).toBe("no-store, no-transform");
-	app.env.ASSETS = {
-		fetch: async () =>
-			new Response("1", { headers: { "Content-Type": "text/javascript" } }),
-	} as unknown as typeof app.env.ASSETS;
-	expect((await owner.get("/assets/a.js")).headers.get("cache-control")).toBe(
-		"public, max-age=31536000, immutable",
-	);
+	// 304 にも付けて、前の短い期限で持っているブラウザの期限を延ばす
+	for (const status of [200, 304]) {
+		app.env.ASSETS = {
+			fetch: async () =>
+				new Response(status === 200 ? "1" : null, {
+					status,
+					headers: { "Content-Type": "text/javascript" },
+				}),
+		} as unknown as typeof app.env.ASSETS;
+		expect((await owner.get("/assets/a.js")).headers.get("cache-control")).toBe(
+			"public, max-age=31536000, immutable",
+		);
+	}
 });
 
 test("古いパラメータのハッシュも検証でき、作り直しの対象になる", async () => {

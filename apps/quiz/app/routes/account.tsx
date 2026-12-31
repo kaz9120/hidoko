@@ -18,7 +18,8 @@ export default function AccountPage() {
 	const state = syncStore.use();
 	const hydrated = useHydrated();
 	const connecting = useConnect();
-	if (!hydrated || connecting) {
+	// 前に確かめたアカウントがあれば、待たずに見せる。違っていれば、確かめ終わったときに替わる
+	if (!hydrated || (connecting && !state.owner)) {
 		return (
 			<Page>
 				<p aria-live="polite" className="text-fg-muted text-sm">

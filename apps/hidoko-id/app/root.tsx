@@ -1,3 +1,4 @@
+import { RestOfFonts } from "app-kit";
 import { useLayoutEffect } from "react";
 import {
 	isRouteErrorResponse,
@@ -21,15 +22,11 @@ import "./globals.css";
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "icon", type: "image/svg+xml", href: faviconUrl },
-	{ rel: "preconnect", href: "https://fonts.googleapis.com" },
+	// 書体の CSS は fonts.css にある（bun run fonts）
 	{
 		rel: "preconnect",
 		href: "https://fonts.gstatic.com",
 		crossOrigin: "anonymous",
-	},
-	{
-		rel: "stylesheet",
-		href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=LINE+Seed+JP:wght@400;700&display=swap",
 	},
 ];
 
@@ -68,6 +65,7 @@ export default function App() {
 		<TooltipProvider>
 			<Outlet />
 			<Toaster />
+			<RestOfFonts />
 		</TooltipProvider>
 	);
 }

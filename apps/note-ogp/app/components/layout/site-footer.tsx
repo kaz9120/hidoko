@@ -56,7 +56,7 @@ function FooterLink({
 }) {
 	if (to) {
 		return (
-			<Link className={FOOTER_LINK} to={to}>
+			<Link className={FOOTER_LINK} prefetch="viewport" to={to}>
 				{children}
 			</Link>
 		);

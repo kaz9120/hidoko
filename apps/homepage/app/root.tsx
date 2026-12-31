@@ -1,4 +1,4 @@
-import { Analytics } from "app-kit";
+import { Analytics, RestOfFonts } from "app-kit";
 import {
 	isRouteErrorResponse,
 	Links,
@@ -15,17 +15,19 @@ import { useCopy, useLocale, useLocalePath } from "./lib/locale";
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "icon", type: "image/svg+xml", href: faviconUrl },
-	{ rel: "preconnect", href: "https://fonts.googleapis.com" },
+	// 書体の CSS は fonts.css にある（bun run fonts）
 	{
 		rel: "preconnect",
 		href: "https://fonts.gstatic.com",
 		crossOrigin: "anonymous",
 	},
-	{
-		rel: "stylesheet",
-		href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=LINE+Seed+JP:wght@400;700&display=swap",
-	},
 ];
+
+const SPECULATION_RULES = JSON.stringify({
+	prefetch: [
+		{ where: { href_matches: "https://*.y-kaz.com/*" }, eagerness: "moderate" },
+	],
+});
 
 export function Layout({ children }: { children: React.ReactNode }) {
 	return (
@@ -36,6 +38,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<Meta />
 				<Links />
+				{/* 作者のアプリへのリンクは、指を載せたときに先に読んでおく */}
+				<script
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: 固定の短い指定
+					dangerouslySetInnerHTML={{ __html: SPECULATION_RULES }}
+					type="speculationrules"
+				/>
 			</head>
 			<body>
 				{children}
@@ -52,6 +60,7 @@ export default function App() {
 		<TooltipProvider>
 			<Outlet />
 			<Toaster />
+			<RestOfFonts />
 		</TooltipProvider>
 	);
 }

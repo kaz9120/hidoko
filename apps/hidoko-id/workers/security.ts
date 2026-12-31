@@ -68,8 +68,9 @@ export function secureResponse(
 		headers.set("Content-Security-Policy", "default-src 'none'; sandbox");
 	} else if (isHtml || !pathname.startsWith("/assets/")) {
 		headers.set("Cache-Control", "no-store");
-	} else if (res.status === 200) {
-		// 中身が変わるとファイル名も変わるので、開くたびに確かめ直させない。
+	} else if (res.status === 200 || res.status === 304) {
+		// 中身が変わるとファイル名も変わるので、開くたびに確かめ直させない。304 にも付けないと、
+		// 前の短い期限で持っているブラウザが、毎回確かめ続ける。
 		headers.set("Cache-Control", "public, max-age=31536000, immutable");
 	}
 

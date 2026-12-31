@@ -1,5 +1,6 @@
 @import "tailwindcss" source(".");
 @import "takibi-design-system/styles.css";
+@import "./fonts.css";
 
 :root {
 	/* ページ共通の左右パディング (Hero / Section / TopNav / Footer で共有) */
