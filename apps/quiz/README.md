@@ -10,7 +10,7 @@
 
 画面は静的な HTML のままで、`/api/*`、`/auth/*`、`/oauth/*` と、次に書く MCP だけを Worker（[workers/app.ts](workers/app.ts)）が受ける。
 
-- ログインは [hidoko-id](../hidoko-id/README.md) への OAuth。トークンは Worker の中（`LoginSession`）に置き、ブラウザには `__Host-` 付きの cookie だけを渡す。
+- ログインは [hidoko-id](../hidoko-id/README.md) への OAuth（[packages/login](../../packages/login/README.md)）。トークンは Worker の中（`LoginSession`）に置き、ブラウザには `__Host-` 付きの cookie だけを渡す。
 - 成績は利用者ごとの Durable Object（`StudyData`）に置く。保存先はデプロイのときに作られるので、手作業は要らない。
 - 端末は成績そのものではなく、解答などの変更（[app/lib/changes.ts](app/lib/changes.ts)）を送る。端末とサーバーが同じ関数で変更を当てるので、2 台で別々に解いても、どちらの分も残る。成績を変えるときは、store を直接書かずに `commit()` を使う。
 - 変更には id があり、2 度届いても 1 度だけ当てる。通信が切れている間の変更は端末に残し、つながったときに送る。

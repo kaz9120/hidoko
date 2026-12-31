@@ -4,5 +4,6 @@
 	"apps/note-ogp": "0.22.1",
 	"apps/quiz": "1.16.1",
 	"apps/snapcrop": "0.25.2",
-	"packages/app-kit": "1.3.2"
+	"packages/app-kit": "1.3.2",
+	"packages/login": "1.0.0"
 }
