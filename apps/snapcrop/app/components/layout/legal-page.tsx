@@ -27,6 +27,7 @@ export function LegalPage({
 			<header className="sticky top-0 z-30 flex items-center border-line border-b bg-surface/95 px-3 py-2 backdrop-blur md:px-4">
 				<Link
 					className="flex items-center gap-1.5 text-sm text-brand transition-colors duration-(--duration-fast) ease-standard hover:text-brand-hover"
+					prefetch="viewport"
 					to={path("/")}
 				>
 					<ArrowLeftIcon aria-hidden="true" className="size-4" />

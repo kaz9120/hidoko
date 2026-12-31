@@ -42,7 +42,11 @@ export default function Shell() {
 				<Outlet />
 			</main>
 			<footer className="mx-auto flex w-full max-w-narrow flex-wrap gap-x-4 gap-y-1 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-fg-muted text-xs">
-				<Link className="underline underline-offset-4" to={path("/about")}>
+				<Link
+					className="underline underline-offset-4"
+					prefetch="viewport"
+					to={path("/about")}
+				>
 					{copy.shell.about}
 				</Link>
 				<a
@@ -65,6 +69,7 @@ export default function Shell() {
 							<Link
 								aria-current={to === current ? "page" : undefined}
 								className="flex h-16 flex-col items-center justify-center gap-1 text-fg-muted text-xs focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:font-semibold aria-[current=page]:text-brand"
+								prefetch="viewport"
 								to={path(to)}
 							>
 								<Icon aria-hidden="true" className="size-5" />

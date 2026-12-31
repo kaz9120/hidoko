@@ -1,4 +1,4 @@
-import type { GenreId, TopicId } from "./genres";
+import { GENRE_IDS, type GenreId, type TopicId } from "./genres";
 import { metaById, type QuestionMeta } from "./question-index";
 
 export interface QuestionImage {
@@ -70,6 +70,23 @@ export function loadGenre(genre: GenreId) {
 		});
 	loading.set(genre, promise);
 	return promise;
+}
+
+const idle = () =>
+	new Promise<void>((resolve) => {
+		if ("requestIdleCallback" in window) requestIdleCallback(() => resolve());
+		else setTimeout(resolve, 200);
+	});
+
+/** 始めるボタンを押してから待たせないよう、手の空いたときに問題を順に読んでおく */
+export async function warmQuestions(): Promise<void> {
+	const { connection } = navigator as { connection?: { saveData?: boolean } };
+	if (connection?.saveData) return;
+	for (const genre of GENRE_IDS) {
+		await idle();
+		// 通信が切れていたらやめる。始めるときに読み直す
+		await loadGenre(genre);
+	}
 }
 
 export const genresOf = (ids: string[]) => [

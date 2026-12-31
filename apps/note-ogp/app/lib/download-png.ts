@@ -1,4 +1,5 @@
 import { toPng } from "html-to-image";
+import { embedFonts } from "./embed-fonts";
 
 const OGP_W = 1280;
 const OGP_H = 670;
@@ -47,7 +48,7 @@ export async function downloadPng(
 			height: OGP_H,
 			pixelRatio: 2,
 			cacheBust: true,
-			skipFonts: false,
+			fontEmbedCSS: await embedFonts(node),
 			style: { transform: "none" },
 		});
 		const a = document.createElement("a");

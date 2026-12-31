@@ -7,6 +7,7 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./copy": "./src/copy.tsx",
+		"./fonts-href": "./src/fonts-href.ts",
 		"./locale": "./src/locale.ts"
 	},
 	"dependencies": {

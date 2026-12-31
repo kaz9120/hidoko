@@ -1,5 +1,5 @@
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
-import { useDocumentFontsReady } from "~/hooks/use-document-fonts-ready";
+import { useFontLoads } from "~/hooks/use-font-loads";
 import {
 	type ImageStats,
 	pickQuietRegion,
@@ -421,10 +421,10 @@ function FitV10({
 }) {
 	const ref = useRef<HTMLDivElement | null>(null);
 	const [size, setSize] = useState(max);
-	const fontsReady = useDocumentFontsReady();
+	const fontLoads = useFontLoads();
 
 	// text は effect 内で直接読まないが、children として描画された結果を
-	// scrollWidth / Height で測るので、変われば測り直す必要がある。fontsReady は
+	// scrollWidth / Height で測るので、変われば測り直す必要がある。fontLoads は
 	// Web フォント読込後の書体メトリクスで再計測させるトリガ。
 	// biome-ignore lint/correctness/useExhaustiveDependencies: text 変更時に DOM 再測定が必要
 	useLayoutEffect(() => {
@@ -450,7 +450,7 @@ function FitV10({
 		el.style.fontSize = `${best}px`;
 		setSize(best);
 		onMeasured?.(best);
-	}, [text, box.w, box.h, max, min, vertical, nowrap, fontsReady, onMeasured]);
+	}, [text, box.w, box.h, max, min, vertical, nowrap, fontLoads, onMeasured]);
 
 	const boxStyle: CSSProperties = vertical
 		? { height: box.h, maxWidth: box.w, writingMode: "vertical-rl" }

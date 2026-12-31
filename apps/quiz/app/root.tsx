@@ -1,4 +1,4 @@
-import { AgentationDebugGate, Analytics } from "app-kit";
+import { AgentationDebugGate, Analytics, RestOfFonts } from "app-kit";
 import { localePath } from "app-kit/locale";
 import { useEffect, useLayoutEffect } from "react";
 import {
@@ -20,19 +20,16 @@ import type { Route } from "./+types/root";
 import "./globals.css";
 import { handoverScript, receiveHandover } from "./lib/handover";
 import { useCopy, useLocale } from "./lib/locale";
+import { warmQuestions } from "./lib/questions";
 import { startSync } from "./lib/sync";
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "icon", type: "image/svg+xml", href: faviconUrl },
-	{ rel: "preconnect", href: "https://fonts.googleapis.com" },
+	// 書体の CSS は fonts.css にある（bun run fonts）
 	{
 		rel: "preconnect",
 		href: "https://fonts.gstatic.com",
 		crossOrigin: "anonymous",
-	},
-	{
-		rel: "stylesheet",
-		href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=LINE+Seed+JP:wght@400;700&display=swap",
 	},
 ];
 
@@ -92,10 +89,14 @@ export default function App() {
 		if (handedOver) toast.add({ title: app.handedOver });
 	}, []);
 	useEffect(() => startSync(), []);
+	useEffect(() => {
+		warmQuestions().catch(() => {});
+	}, []);
 	return (
 		<TooltipProvider>
 			<Outlet />
 			<Toaster />
+			<RestOfFonts />
 		</TooltipProvider>
 	);
 }

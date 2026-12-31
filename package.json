@@ -12,6 +12,7 @@
 		"typecheck": "bun run --filter '*' typecheck && tsc -p scripts",
 		"test": "bun run --filter '*' test",
 		"cf:watch-paths": "bun scripts/sync-build-watch-paths.ts",
+		"fonts": "bun scripts/build-fonts.ts",
 		"copy:check": "bun scripts/check-copy.ts",
 		"takibi:check": "bun scripts/check-takibi-classes.ts",
 		"preflight": "bun run check && bun run typecheck && bun run takibi:check && bun run copy:check && bun run test",
