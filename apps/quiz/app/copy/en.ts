@@ -264,8 +264,6 @@ export const en = {
 			"Your progress is safe on this device. Check your connection and try again.",
 		settings: "Email and password settings",
 		logout: "Log out",
-		logoutLead:
-			"This removes your progress from this device. It stays in your account.",
 		loggedIn: "Logged in",
 		loggedOut: "Logged out",
 		loginFailed: "Couldn’t log in",
@@ -276,13 +274,9 @@ export const en = {
 		logoutFailedHint: "Sync first, then try again.",
 		assistant: {
 			title: "Study with AI",
-			lead: "Ask Claude or another assistant what to study next.",
-			how: "Add this URL in {settings}.",
-			settings: "Claude’s connector settings",
-			copy: "Copy URL",
+			url: "MCP URL",
 			copied: "URL copied",
 			copyFailed: "Couldn’t copy",
-			copyFailedHint: "Select the URL and copy it.",
 		},
 	},
 

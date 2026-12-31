@@ -312,14 +312,15 @@ export const ja: Translation<typeof en> = {
 		expired:
 			"ログアウトされました。もう一度ログインすると、この端末の記録も同期します。",
 		loginAgain: "もう一度ログインする",
-		sync: "今すぐ同期する",
+		// 「最後の同期」の右の、回る矢印のボタン（パソコンで重ねたときと、読み上げ用）
+		sync: "今すぐ同期",
+		// 読み上げ用
 		synced: "同期しました",
 		syncFailed: "同期できませんでした",
 		syncFailedHint:
 			"記録はこの端末に残っています。通信を確かめて、もう一度お試しください。",
 		settings: "メールとパスワードの設定",
-		logout: "ログアウトする",
-		logoutLead: "この端末から成績が消えます。アカウントには残ります。",
+		logout: "ログアウト",
 		loggedIn: "ログインしました",
 		loggedOut: "ログアウトしました",
 		loginFailed: "ログインできませんでした",
@@ -331,14 +332,11 @@ export const ja: Translation<typeof en> = {
 		// AI アシスタント（MCP）のつなぎ方
 		assistant: {
 			title: "AIに学習の相談をする",
-			lead: "Claudeなどに、苦手な分野や次に学ぶことを相談できます。",
-			// {settings} は、下の「コネクタの設定」のリンク
-			how: "{settings}に、このURLを追加します。",
-			settings: "Claudeのコネクタの設定",
-			copy: "URLをコピー",
+			// Claude と ChatGPT の下の行。押すと URL をコピーする
+			url: "MCPのURL",
+			// 読み上げ用
 			copied: "URLをコピーしました",
 			copyFailed: "コピーできませんでした",
-			copyFailedHint: "URLを選んでコピーしてください。",
 		},
 	},
 
