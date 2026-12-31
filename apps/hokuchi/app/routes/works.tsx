@@ -15,7 +15,13 @@ import {
 	toast,
 } from "takibi-design-system";
 import { Message } from "~/components/message";
-import { call, errorText, useResource, type WorkItem } from "~/lib/api";
+import {
+	call,
+	errorText,
+	preload,
+	useResource,
+	type WorkItem,
+} from "~/lib/api";
 import { useCopy } from "~/lib/locale";
 import { WORKS } from "./shell";
 
@@ -130,6 +136,8 @@ function Row({ work }: { work: WorkItem }) {
 		<li>
 			<Link
 				className="flex items-center gap-3 rounded-md px-2 py-3 text-fg-strong transition-colors hover:bg-surface-hover"
+				onPointerEnter={() => preload(`${WORKS}/${work.id}`)}
+				prefetch="viewport"
 				to={`/works/${work.id}`}
 			>
 				<Icon

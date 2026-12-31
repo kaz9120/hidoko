@@ -131,7 +131,7 @@
     },
     "apps/quiz": {
       "name": "quiz",
-      "version": "1.16.1",
+      "version": "1.17.0",
       "dependencies": {
         "@cloudflare/workers-oauth-provider": "^1.5.0",
         "@modelcontextprotocol/server": "^2.6.0",

@@ -9,7 +9,13 @@ import {
 	UserRound,
 } from "lucide-react";
 import { useEffect } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import {
+	Link,
+	Outlet,
+	PrefetchPageLinks,
+	useLocation,
+	useNavigate,
+} from "react-router";
 import {
 	Button,
 	buttonVariants,
@@ -26,6 +32,7 @@ import {
 	ApiError,
 	call,
 	errorText,
+	preload,
 	useResource,
 	type WorkItem,
 } from "~/lib/api";
@@ -140,7 +147,9 @@ function AppMenu() {
 	const navigate = useNavigate();
 	const other = useLocale() === "ja" ? "en" : "ja";
 	return (
-		<Menu>
+		<Menu onOpenChange={(open) => open && preload("/api/guides")}>
+			<PrefetchPageLinks page="/guides" />
+			<PrefetchPageLinks page="/connect" />
 			<MenuTrigger
 				aria-label={menu.open}
 				className={buttonVariants({ variant: "ghost", size: "icon" })}

@@ -72,6 +72,11 @@ function load(path: string): Promise<void> {
 	return loading;
 }
 
+/** 開きそうなものを、開く前に読んでおく。一度読んだものは、開いたときに読み直す */
+export function preload(path: string): void {
+	if (!entries.has(path)) load(path);
+}
+
 /** 書き込んだあとに読み直す。書く前に読み始めたものは、終わるのを待ってから読み直す */
 export async function refresh(path: string): Promise<void> {
 	await entries.get(path)?.loading;
