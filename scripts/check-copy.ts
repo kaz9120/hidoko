@@ -14,7 +14,7 @@ const root = join(import.meta.dir, "..");
 const JAPANESE = /[\p{sc=Hira}\p{sc=Kana}\p{sc=Han}]/u;
 
 // 長い文章そのものがページの中身なので、画面のファイルに書く。
-const PROSE = /\/(privacy|terms)\.tsx$/;
+const PROSE = /\/(privacy|terms|legal-page)\.tsx$/;
 const SKIP = /\.(test|stories)\.tsx?$|\/test\/|\/app\/copy\//;
 
 /** 開発者だけが見る、ログと例外の文か */

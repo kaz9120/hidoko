@@ -8,8 +8,12 @@ const listeners = new Set<() => void>();
 let current: Locale | undefined;
 
 function detect(): Locale {
-	const saved = localStorage.getItem(STORAGE_KEY);
-	if (saved === "ja" || saved === "en") return saved;
+	try {
+		const saved = localStorage.getItem(STORAGE_KEY);
+		if (saved === "ja" || saved === "en") return saved;
+	} catch {
+		// 保存が禁止されたブラウザでは、設定の言語に合わせる。
+	}
 	for (const language of navigator.languages) {
 		const locale = language.slice(0, 2).toLowerCase();
 		if (locale === "ja" || locale === "en") return locale;
@@ -27,7 +31,11 @@ export function getLocale(): Locale {
 
 export function setLocale(locale: Locale): void {
 	current = locale;
-	localStorage.setItem(STORAGE_KEY, locale);
+	try {
+		localStorage.setItem(STORAGE_KEY, locale);
+	} catch {
+		// 保存できなくても、開いている間は切り替える。
+	}
 	for (const notify of listeners) notify();
 }
 
