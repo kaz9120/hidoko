@@ -28,3 +28,6 @@ type Story = StoryObj<typeof meta>;
  * @summary 既定の表示
  */
 export const Default: Story = {};
+
+/** 英語の画面。 */
+export const English: Story = { parameters: { path: "/en/" } };

@@ -1,6 +1,7 @@
 import { cn } from "takibi-design-system";
+import { useCopy } from "~/lib/locale";
 import type { KumiId, Milestone } from "~/lib/og-templates";
-import { KUMI, KUMI_IDS, MILESTONE, MILESTONES } from "~/lib/og-templates";
+import { KUMI_IDS, MILESTONES } from "~/lib/og-templates";
 
 /**
  * レイアウト（内部識別子は kumi）のセレクタ。実写プレビューではなく矩形の抽象で
@@ -112,13 +113,14 @@ export function KumiTiles({
 	value: KumiId;
 	onSelect: (id: KumiId) => void;
 }) {
+	const { layout } = useCopy();
 	return (
 		<div className="grid grid-cols-3 gap-2">
 			{KUMI_IDS.map((id) => (
 				<Tile
 					key={id}
 					active={value === id}
-					label={KUMI[id].name}
+					label={layout.names[id]}
 					rects={KUMI_SKELETONS[id]}
 					onClick={() => onSelect(id)}
 				/>
@@ -135,13 +137,14 @@ export function MilestoneTiles({
 	value: Milestone;
 	onSelect: (id: Milestone) => void;
 }) {
+	const { layout } = useCopy();
 	return (
 		<div className="grid grid-cols-3 gap-2">
 			{MILESTONES.map((id) => (
 				<Tile
 					key={id}
 					active={value === id}
-					label={MILESTONE[id].name}
+					label={layout.milestones[id]}
 					rects={MILESTONE_SKELETONS[id]}
 					onClick={() => onSelect(id)}
 				/>

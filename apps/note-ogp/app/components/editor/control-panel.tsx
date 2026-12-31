@@ -19,8 +19,9 @@ import {
 	FieldLabel,
 	Input,
 } from "takibi-design-system";
+import { useCopy } from "~/lib/locale";
 import type { Fields } from "~/lib/og-templates";
-import { getTitleWarning } from "~/lib/title-readability";
+import { isTitleTooSmall } from "~/lib/title-readability";
 import { DateField } from "./date-field";
 import { ImageField } from "./image-field";
 import { KumiTiles, MilestoneTiles } from "./kumi-tiles";
@@ -100,9 +101,10 @@ function PhotoSection({
 	state: Fields;
 	update: (patch: Partial<Fields>) => void;
 }) {
+	const { photo } = useCopy();
 	return (
 		<>
-			<SectionTitle>写真</SectionTitle>
+			<SectionTitle>{photo.heading}</SectionTitle>
 			<Field className="mb-3.5">
 				<ImageField
 					value={state.image}
@@ -148,22 +150,23 @@ function TitleSection({
 	update: (patch: Partial<Fields>) => void;
 	titleFontSize: number | null;
 }) {
+	const { title, sample } = useCopy();
 	// タイトルがタイムラインで潰れるときだけ出す。直せる場所はここ
-	const warning = state.title ? getTitleWarning(titleFontSize) : null;
+	const tooSmall = state.title && isTitleTooSmall(titleFontSize);
 	return (
 		<>
-			<SectionTitle>タイトル</SectionTitle>
+			<SectionTitle>{title.heading}</SectionTitle>
 			<Field className="mb-3.5">
-				<FieldLabel className="sr-only">タイトル</FieldLabel>
+				<FieldLabel className="sr-only">{title.heading}</FieldLabel>
 				<Input
 					value={state.title}
 					onChange={(e) =>
 						update({ title: collapseTitleNewlines(e.target.value) })
 					}
-					placeholder="夜更けにコードを書く理由"
+					placeholder={sample.title}
 				/>
 				<div className="flex items-start gap-3">
-					{warning && (
+					{tooSmall && (
 						<p
 							role="status"
 							className="flex items-start gap-1.5 text-xs leading-relaxed text-warning"
@@ -172,11 +175,11 @@ function TitleSection({
 								aria-hidden="true"
 								className="mt-0.5 size-3.5 flex-shrink-0"
 							/>
-							<span>{warning.message}</span>
+							<span>{title.tooSmall}</span>
 						</p>
 					)}
 					<FieldDescription className="ml-auto shrink-0 tabular-nums">
-						{state.title.length}文字
+						{state.title.length}
 					</FieldDescription>
 				</div>
 			</Field>
@@ -192,10 +195,11 @@ function IssueSection({
 	state: Fields;
 	update: (patch: Partial<Fields>) => void;
 }) {
+	const { title } = useCopy();
 	return (
 		<div className="mb-1 grid grid-cols-2 gap-2.5">
 			<Field>
-				<FieldLabel className={MARK_LABEL}>号数</FieldLabel>
+				<FieldLabel className={MARK_LABEL}>{title.issue}</FieldLabel>
 				<Input
 					value={state.issue}
 					onChange={(e) => update({ issue: normalizeIssue(e.target.value) })}
@@ -205,7 +209,7 @@ function IssueSection({
 				/>
 			</Field>
 			<Field>
-				<FieldLabel className={MARK_LABEL}>日付</FieldLabel>
+				<FieldLabel className={MARK_LABEL}>{title.date}</FieldLabel>
 				<DateField value={state.date} onChange={(date) => update({ date })} />
 			</Field>
 		</div>
@@ -222,17 +226,18 @@ function LayoutSection({
 	state: Fields;
 	update: (patch: Partial<Fields>) => void;
 }) {
+	const { layout } = useCopy();
 	const dimLabelId = useId();
 	const milestone = state.mode === "milestone";
 	return (
 		<>
-			<SectionTitle>レイアウト</SectionTitle>
+			<SectionTitle>{layout.heading}</SectionTitle>
 			<Field className="mb-3">
 				<SegmentedToggle
-					label="号の種類"
+					label={layout.kind}
 					value={milestone}
-					offLabel="通常"
-					onLabel="節目"
+					offLabel={layout.regular}
+					onLabel={layout.milestone}
 					onChange={(next) => update({ mode: next ? "milestone" : "normal" })}
 				/>
 			</Field>
@@ -245,12 +250,12 @@ function LayoutSection({
 				<>
 					<KumiTiles value={state.kumi} onSelect={(kumi) => update({ kumi })} />
 					<Field className="mt-4 mb-1">
-						<FieldTitle id={dimLabelId}>暗幕</FieldTitle>
+						<FieldTitle id={dimLabelId}>{layout.darken}</FieldTitle>
 						<SegmentedToggle
 							labelledBy={dimLabelId}
 							value={state.scrim}
-							offLabel="自動"
-							onLabel="常に敷く"
+							offLabel={layout.darkenAuto}
+							onLabel={layout.darkenAlways}
 							onChange={(scrim) => update({ scrim })}
 						/>
 					</Field>
@@ -268,29 +273,29 @@ function ProjectSection({
 	state: Fields;
 	update: (patch: Partial<Fields>) => void;
 }) {
+	const { series } = useCopy();
 	const markLabelId = useId();
 	return (
 		<Accordion className="mt-5">
 			<AccordionItem value="project">
 				<AccordionTrigger className="font-mono text-[10px] uppercase tracking-[0.22em] text-fg-muted">
-					プロジェクト（連載の固定情報）
+					{series.heading}
 				</AccordionTrigger>
 				<AccordionContent className="pt-2">
 					<Field className="mb-3.5">
-						<FieldLabel className={MARK_LABEL}>ブランド表記</FieldLabel>
+						<FieldLabel className={MARK_LABEL}>{series.brand}</FieldLabel>
 						<Input
 							value={state.brand}
 							onChange={(e) => update({ brand: e.target.value })}
 						/>
-						<FieldDescription>マストヘッドに入る一言</FieldDescription>
 					</Field>
 					<Field>
-						<FieldTitle id={markLabelId}>炎マーク</FieldTitle>
+						<FieldTitle id={markLabelId}>{series.mark}</FieldTitle>
 						<SegmentedToggle
 							labelledBy={markLabelId}
 							value={!state.showMark}
-							offLabel="表示"
-							onLabel="非表示"
+							offLabel={series.show}
+							onLabel={series.hide}
 							onChange={(hidden) => update({ showMark: !hidden })}
 						/>
 					</Field>
@@ -311,6 +316,7 @@ function PanelFooter({
 	canDownload: boolean;
 	onReset: () => void;
 }) {
+	const { save, reset } = useCopy();
 	return (
 		<footer className="flex flex-shrink-0 flex-col gap-2 border-line border-t bg-surface-raised px-6 pt-4 pb-5">
 			<Button
@@ -322,7 +328,7 @@ function PanelFooter({
 			>
 				<span className="flex items-center gap-2">
 					<DownloadIcon className="size-4" />
-					{busy ? "書き出し中…" : "PNG をダウンロード"}
+					{busy ? save.saving : save.download}
 				</span>
 			</Button>
 			<AlertDialog>
@@ -335,24 +341,22 @@ function PanelFooter({
 						/>
 					}
 				>
-					リセット
+					{reset.button}
 				</AlertDialogTrigger>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>はじめから作り直す</AlertDialogTitle>
-						<AlertDialogDescription>
-							写真が消え、タイトル・号数・日付・レイアウト・プロフィールが初期値に戻る。写真は元に戻せない
-						</AlertDialogDescription>
+						<AlertDialogTitle>{reset.title}</AlertDialogTitle>
+						<AlertDialogDescription>{reset.body}</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogClose render={<Button variant="ghost" />}>
-							キャンセル
+							{reset.cancel}
 						</AlertDialogClose>
 						<AlertDialogClose
 							render={<Button variant="danger" />}
 							onClick={onReset}
 						>
-							リセット
+							{reset.button}
 						</AlertDialogClose>
 					</AlertDialogFooter>
 				</AlertDialogContent>

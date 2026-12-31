@@ -1,6 +1,5 @@
 export type {
 	Kumi,
-	MilestoneMeta,
 	ScrimDirection,
 	TitleRegion,
 } from "./cover-v10";
@@ -10,7 +9,7 @@ export {
 	FRAME_WIDTH,
 	HidokoMark,
 	KUMI,
-	MILESTONE,
+	MILESTONE_CODE,
 } from "./cover-v10";
 export type {
 	ImageStats,

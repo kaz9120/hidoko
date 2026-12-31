@@ -1,5 +1,6 @@
 import logoCreamUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import logoDarkUrl from "takibi-design-system/assets/logo/mark-dark.svg?url";
+import { useCopy } from "~/lib/locale";
 import { ThemeToggle } from "../theme-toggle";
 
 /**
@@ -9,6 +10,7 @@ import { ThemeToggle } from "../theme-toggle";
  * 一本化したので、ここに編集の入口は置かない。
  */
 export function SiteHeader() {
+	const { site } = useCopy();
 	return (
 		<header className="flex h-12 flex-shrink-0 items-center gap-3 border-b border-line bg-surface-raised px-4 md:px-5">
 			<div className="flex items-center gap-2.5">
@@ -26,7 +28,7 @@ export function SiteHeader() {
 					src={logoCreamUrl}
 				/>
 				<h1 className="text-sm font-semibold tracking-tight text-fg">
-					note カバー画像
+					{site.name}
 				</h1>
 			</div>
 			<div className="ml-auto flex items-center gap-1.5">

@@ -1,6 +1,7 @@
-import { ImageIcon, ImagePlusIcon } from "lucide-react";
+import { ImagePlusIcon } from "lucide-react";
 import { type ChangeEvent, useRef } from "react";
 import { Button } from "takibi-design-system";
+import { useCopy } from "~/lib/locale";
 
 /**
  * 画像アップロード（クリック起動のみ）。
@@ -14,6 +15,7 @@ export function ImageField({
 	value: string | null;
 	onChange: (next: string | null) => void;
 }) {
+	const { photo } = useCopy();
 	const inputRef = useRef<HTMLInputElement | null>(null);
 
 	const handlePick = (file: File | undefined) => {
@@ -38,7 +40,7 @@ export function ImageField({
 				<div className="overflow-hidden rounded-md border border-line bg-surface">
 					<img
 						src={value}
-						alt="アップロード済み画像のプレビュー"
+						alt={photo.alt}
 						className="block aspect-[1280/670] w-full object-cover"
 					/>
 					<div className="flex gap-px bg-line">
@@ -48,7 +50,7 @@ export function ImageField({
 							className="flex-1 rounded-none font-mono text-[10px] uppercase tracking-[0.22em]"
 							onClick={openPicker}
 						>
-							差し替え
+							{photo.replace}
 						</Button>
 						<Button
 							type="button"
@@ -56,7 +58,7 @@ export function ImageField({
 							className="flex-1 rounded-none font-mono text-[10px] uppercase tracking-[0.22em] text-danger hover:text-danger"
 							onClick={() => onChange(null)}
 						>
-							削除
+							{photo.remove}
 						</Button>
 					</div>
 				</div>
@@ -64,16 +66,10 @@ export function ImageField({
 				<button
 					type="button"
 					onClick={openPicker}
-					className="flex h-20 w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line bg-surface text-fg-muted transition-colors hover:border-brand hover:text-fg"
+					className="flex h-20 w-full items-center justify-center gap-2 rounded-md border border-dashed border-line bg-surface text-fg-muted text-sm transition-colors hover:border-brand hover:text-fg"
 				>
-					<span className="flex items-center gap-2 text-sm">
-						<ImagePlusIcon className="size-4" strokeWidth={1.75} />
-						画像を追加
-					</span>
-					<span className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.22em] text-fg-muted/80">
-						<ImageIcon className="size-3" strokeWidth={1.75} />
-						JPG / PNG
-					</span>
+					<ImagePlusIcon className="size-4" strokeWidth={1.75} />
+					{photo.add}
 				</button>
 			)}
 			<input

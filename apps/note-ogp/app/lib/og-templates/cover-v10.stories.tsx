@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { getCopy } from "~/copy";
 import type { Fields, KumiId, Milestone } from "~/lib/og-templates";
 import {
 	Cover,
@@ -6,10 +7,10 @@ import {
 	FRAME_WIDTH,
 	KUMI,
 	KUMI_IDS,
-	MILESTONE,
+	MILESTONE_CODE,
 	MILESTONES,
 } from "~/lib/og-templates";
-import { DEFAULTS } from "~/lib/storage";
+import { defaultsOf } from "~/lib/storage";
 
 /**
  * note OGP の台紙 v10（1280×670）。号ごとに選ぶのは「組み」だけで、
@@ -34,10 +35,12 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const copy = getCopy("ja");
+
 /** 台紙の外にある情報（現在時刻・乱数）に依存させない固定の Fields */
 function base(patch: Partial<Fields> = {}): Fields {
 	return {
-		...DEFAULTS,
+		...defaultsOf(copy.sample),
 		title: "私が持っていない考えに、会いに行く",
 		issue: "042",
 		date: "2026.08",
@@ -58,8 +61,8 @@ const BRIGHT_PHOTO =
 	"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mO4efMmAAUaAoyLTUsFAAAAAElFTkSuQmCC";
 
 // カタログのラベルは設計時の符牒つきで見せる。100 案からの選抜を辿るときに
-// 記号が要るため。ユーザーに見える UI 側は和名だけを使う。
-const kumiLabel = (id: KumiId) => `${KUMI[id].code} ${KUMI[id].name}`;
+// 記号が要るため。画面には名前だけを使う。
+const kumiLabel = (id: KumiId) => `${KUMI[id].code} ${copy.layout.names[id]}`;
 
 // 縮尺は VRT のビューポート（1280×800）に収まる値。12 面は 3 列 4 段なので
 // いちばん小さく、単独と 2 面並びはその分だけ大きく見せる。
@@ -168,7 +171,7 @@ export const Milestones: Story = {
 			{MILESTONES.map((id: Milestone) => (
 				<Panel
 					key={id}
-					label={`${MILESTONE[id].code} ${MILESTONE[id].name}`}
+					label={`${MILESTONE_CODE[id]} ${copy.layout.milestones[id]}`}
 					f={base({ mode: "milestone", milestone: id, issue: "050" })}
 					scale={TRIO_SCALE}
 				/>

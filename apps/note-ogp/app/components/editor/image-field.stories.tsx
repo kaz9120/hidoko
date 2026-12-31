@@ -36,6 +36,9 @@ const SAMPLE_DATA_URL =
 /** 画像未選択状態。クリック領域だけが見える。 */
 export const Empty: Story = {};
 
+/** 英語の画面。 */
+export const English: Story = { parameters: { path: "/en/" } };
+
 /** 画像選択済み。プレビュー＋差し替え／削除ボタン。 */
 export const WithImage: Story = {
 	args: { value: SAMPLE_DATA_URL },
