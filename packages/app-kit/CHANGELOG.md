@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/kaz9120/hidoko/compare/app-kit-v1.2.0...app-kit-v1.3.0) (2026-12-31)
+
+
+### Features
+
+* **quiz:** 画面を英語と日本語に対応させ、文言を一覧にまとめる ([#422](https://github.com/kaz9120/hidoko/issues/422)) ([64b0e0d](https://github.com/kaz9120/hidoko/commit/64b0e0d76ac40ddbb254c8afc72b5c61a403dc3b))
+
 ## [1.2.0](https://github.com/kaz9120/hidoko/compare/app-kit-v1.1.0...app-kit-v1.2.0) (2026-12-31)
 
 
