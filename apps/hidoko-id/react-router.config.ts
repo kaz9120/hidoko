@@ -3,4 +3,10 @@ import type { Config } from "@react-router/dev/config";
 export default {
 	// SPA モード。サーバー側ロジック（D1 / KV / セッション）は workers/app.ts が担う。
 	ssr: false,
+	// よく最初に開く画面は中身の入った HTML を作っておき、JavaScript を待たずに見せる。
+	// どの HTML を返すかは workers/pages.ts が決める。
+	prerender: ["/signin", "/terms", "/privacy"].flatMap((path) => [
+		path,
+		`/ja${path}`,
+	]),
 } satisfies Config;

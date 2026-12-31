@@ -18,6 +18,7 @@
 - React Router 7 SPA + Tailwind 4 + `takibi-design-system`
 - Cloudflare Workers + D1（永続化）
 - `workers/app.ts` が `/api/*` と `/verify` を捌き、それ以外は SPA assets にフォールスルー
+- ログイン画面、規約、ポリシーは、中身の入った HTML を言語ごとにビルドで作り、`workers/pages.ts` が選んで返す。JavaScript を待たずに画面が出る。`?` の後ろで中身が変わる画面を足すときは、`usePageParams` を使うか、対象から外す
 - dev は `react-router dev`（Vite, 5173）と `wrangler dev`（8787）を `concurrently` で並走し、Vite 側の `server.proxy` で `/api/*` と `/verify` を Wrangler に流す
 
 ## 守りの方針
