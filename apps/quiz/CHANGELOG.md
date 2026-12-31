@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.10.0...quiz-v1.11.0) (2026-12-31)
+
+
+### Features
+
+* **quiz:** 画面の重複と説明を減らし、通知表をカード 1 枚にする ([#428](https://github.com/kaz9120/hidoko/issues/428)) ([438754b](https://github.com/kaz9120/hidoko/commit/438754b2b77fe1a7313adf650b429ae2d827b684))
+* **snapcrop:** 画面を英語と日本語に対応させ、文言を一覧にまとめる ([#425](https://github.com/kaz9120/hidoko/issues/425)) ([12a0746](https://github.com/kaz9120/hidoko/commit/12a07466a3d343547a1c3aa77589361e507a1a74))
+
 ## [1.10.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.9.0...quiz-v1.10.0) (2026-12-31)
 
 
