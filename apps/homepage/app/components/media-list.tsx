@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 
 import { cn } from "takibi-design-system";
-import { EmptyState } from "~/components/empty-state";
 import { MEDIA, type MediaItem, type MediaType } from "~/data/media";
 
 const TYPE_META: Record<MediaType, { icon: LucideIcon; classes: string }> = {
@@ -27,7 +26,7 @@ const TYPE_META: Record<MediaType, { icon: LucideIcon; classes: string }> = {
 };
 
 export function MediaList() {
-	if (MEDIA.length === 0) return <EmptyState />;
+	if (MEDIA.length === 0) return null;
 
 	return (
 		<div className="flex flex-col overflow-hidden rounded-lg border bg-surface-raised shadow-card">

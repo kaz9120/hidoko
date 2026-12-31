@@ -2,8 +2,10 @@ import { ArrowUpRightIcon } from "lucide-react";
 
 import { cn } from "takibi-design-system";
 import { TOOLS } from "~/data/tools";
+import { useCopy } from "~/lib/locale";
 
 export function Tools() {
+	const { projects } = useCopy();
 	return (
 		<div className="grid max-w-[720px] grid-cols-1 gap-4">
 			{TOOLS.map((tool) => (
@@ -21,26 +23,16 @@ export function Tools() {
 				>
 					<div className="flex items-baseline justify-between gap-3.5">
 						<h3 className="m-0 text-[22px] font-semibold tracking-[-0.018em] text-fg-strong">
-							{tool.name}
+							{projects[tool.id].name}
 						</h3>
-						<span className="inline-flex items-center gap-1 font-mono text-[12.5px] text-brand">
-							{tool.href.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-							<ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
-						</span>
+						<ArrowUpRightIcon
+							className="size-3.5 shrink-0 text-brand"
+							aria-hidden="true"
+						/>
 					</div>
 					<p className="m-0 text-sm leading-[1.75] text-fg-muted">
-						{tool.desc}
+						{projects[tool.id].description}
 					</p>
-					<div className="flex flex-wrap gap-1.5">
-						{tool.tags.map((tag) => (
-							<span
-								key={tag}
-								className="inline-flex rounded-sm border border-line-subtle bg-surface-sunken px-2.5 py-1 font-mono text-xs text-fg-muted"
-							>
-								{tag}
-							</span>
-						))}
-					</div>
 				</a>
 			))}
 		</div>

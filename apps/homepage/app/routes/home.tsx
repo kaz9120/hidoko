@@ -1,4 +1,6 @@
+import { localeMeta, localeOf } from "app-kit/locale";
 import { ArrowUpRightIcon } from "lucide-react";
+import type { MetaFunction } from "react-router";
 
 import { Bio } from "~/components/bio";
 import { Decks } from "~/components/decks";
@@ -9,44 +11,44 @@ import { NotePicks } from "~/components/note-picks";
 import { Section } from "~/components/section";
 import { Tools } from "~/components/tools";
 import { TopNav } from "~/components/top-nav";
+import { getCopy } from "~/copy";
 import { DECKS_INDEX_LINK } from "~/data/decks";
+import { MEDIA } from "~/data/media";
 import { NOTE_INDEX_LINKS } from "~/data/notes";
+import { useCopy } from "~/lib/locale";
 
-const SITE_TITLE = "y-kaz.com — 山本 一将";
-const SITE_DESCRIPTION =
-	"焚き火を愛するエンジニア / Yamamoto Kazumasa の個人サイト。";
 const SITE_URL = "https://y-kaz.com/";
 
-export function meta() {
+export const meta: MetaFunction = ({ location }) => {
+	const { title, description } = getCopy(localeOf(location.pathname)).site;
 	return [
-		{ title: SITE_TITLE },
-		{ name: "description", content: SITE_DESCRIPTION },
-		{ property: "og:title", content: SITE_TITLE },
-		{ property: "og:description", content: SITE_DESCRIPTION },
+		{ title },
+		{ name: "description", content: description },
+		{ property: "og:title", content: title },
+		{ property: "og:description", content: description },
 		{ property: "og:type", content: "website" },
-		{ property: "og:url", content: SITE_URL },
 		{ name: "twitter:card", content: "summary_large_image" },
 		{ name: "twitter:site", content: "@kyamamoto9120" },
+		...localeMeta(SITE_URL, location.pathname),
 	];
-}
+};
 
 export default function Home() {
+	const { sections } = useCopy();
 	return (
 		<div id="top">
 			<TopNav />
 			<Hero />
 
-			<Section id="about" eyebrow="About" title="自己紹介">
+			<Section id="about" title={sections.about}>
 				<Bio />
 			</Section>
 
 			<Section
 				id="picks"
-				eyebrow="Notes"
-				title="書いたもの"
-				lede="特に読んでほしいものを置いています。"
+				title={sections.writing}
 				more={NOTE_INDEX_LINKS.map((link) => (
-					<MoreLink key={link.href} href={link.href} label={link.label} />
+					<MoreLink key={link.href} {...link} />
 				))}
 			>
 				<NotePicks />
@@ -54,29 +56,19 @@ export default function Home() {
 
 			<Section
 				id="decks"
-				eyebrow="Decks"
-				title="登壇資料"
-				lede="どんな思いで話したかも、一言ずつ添えています。"
-				more={
-					<MoreLink
-						href={DECKS_INDEX_LINK.href}
-						label={DECKS_INDEX_LINK.label}
-					/>
-				}
+				title={sections.talks}
+				more={<MoreLink {...DECKS_INDEX_LINK} />}
 			>
 				<Decks />
 			</Section>
 
-			<Section
-				id="media"
-				eyebrow="Media"
-				title="出ているもの"
-				lede="インタビューや Podcast・YouTube で、取り上げてもらったもの。"
-			>
-				<MediaList />
-			</Section>
+			{MEDIA.length > 0 && (
+				<Section id="media" title={sections.media}>
+					<MediaList />
+				</Section>
+			)}
 
-			<Section id="tools" eyebrow="Tools" title="作ったもの">
+			<Section id="tools" title={sections.projects}>
 				<Tools />
 			</Section>
 

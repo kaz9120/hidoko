@@ -24,6 +24,6 @@ export type Deck = {
 export const DECKS: Deck[] = [];
 
 export const DECKS_INDEX_LINK = {
-	label: "すべての登壇資料を見る",
+	label: "Docswell",
 	href: "https://www.docswell.com/user/kyamamoto9120",
 } as const;

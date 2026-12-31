@@ -13,13 +13,15 @@ bun --filter homepage preview           # ビルド成果物をローカルで�
 
 ## 構成
 
-- React Router 7 (SPA mode, `ssr: false`, `/` を prerender)
+- React Router 7 (`ssr: false`, `/` と `/en` を prerender)
 - Vite 7 + Tailwind 4 + [Takibi Design System](https://design-system.y-kaz.com)
 - Cloudflare Workers (Static Assets only, no Worker code)
 - トークン・mark・火の粉アニメは `takibi-design-system` から import
 
-`/` の HTML を build 時に prerender し、`build/client` を Static Assets として配信。
-未知のパスは `index.html` にフォールバック (`assets.not_found_handling: "single-page-application"`)。
+`/` と `/en` の HTML を build 時に prerender し、`build/client` を Static Assets として配信。
+未知のパスには `404.html` を返す。
+
+文言は [app/copy](app/copy) にまとめてある。日本語はもとの URL、英語は `/en` に出る。
 
 ## カスタムドメイン
 
@@ -27,7 +29,7 @@ Cloudflare Workers Builds の Git 連携で `hidoko-homepage` Worker をデプ�
 
 ## コンテンツの追加フロー
 
-Notes (書いたもの) / Decks (登壇資料) / Media (出ているもの) はそれぞれ `app/data/*.ts` の配列にデータを足すだけで反映される。配列が空のときはセクション本体は「準備中」プレースホルダになり、外部リンク (note 一覧 / Docswell 一覧) は出続ける。
+Notes (書いたもの) / Decks (登壇資料) / Media (出ているもの) はそれぞれ `app/data/*.ts` の配列にデータを足すだけで反映される。配列が空のときは、見出しと外部リンク (note / Zenn / Docswell) だけになる。Media はセクションごと出ない。題名と一言コメントは、英語の画面にも書いたままの言葉で出る。
 
 本人が手元で覚えていることだけを起点として、エージェント (Claude Code) 側でメタ情報を補完する役割分担:
 

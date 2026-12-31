@@ -1,11 +1,10 @@
 import { ArrowUpRightIcon } from "lucide-react";
 
 import { cn } from "takibi-design-system";
-import { EmptyState } from "~/components/empty-state";
 import { DECKS, type Deck } from "~/data/decks";
 
 export function Decks() {
-	if (DECKS.length === 0) return <EmptyState />;
+	if (DECKS.length === 0) return null;
 
 	const featured = DECKS.find((d) => d.featured) ?? DECKS[0];
 	const rest = DECKS.filter((d) => d.id !== featured.id);
@@ -70,7 +69,7 @@ function FeaturedDeck({ deck }: { deck: Deck }) {
 					{deck.comment}
 				</p>
 				<div className="mt-auto inline-flex items-center gap-1.5 pt-2 text-[13px] font-medium text-brand">
-					資料を見る
+					{deck.platform}
 					<ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
 				</div>
 			</div>

@@ -13,9 +13,10 @@ import ts from "typescript";
 const root = join(import.meta.dir, "..");
 const JAPANESE = /[\p{sc=Hira}\p{sc=Kana}\p{sc=Han}]/u;
 
-// 長い文章そのものがページの中身なので、画面のファイルに書く。
+// 長い文章そのものがページの中身なので、画面のファイルに書く。個人サイトに載せる記事や
+// 登壇の題名と一言も、中身なので app/data に書く。
 const PROSE =
-	/\/(about|privacy|terms|legal-page|(privacy|terms)-content)\.tsx$/;
+	/\/homepage\/app\/data\/|\/(about|privacy|terms|legal-page|(privacy|terms)-content)\.tsx$/;
 // og-templates は、カバー画像に描く字と、字の種類の表を持つ。
 const SKIP =
 	/\.(test|stories)\.tsx?$|\/test\/|\/app\/copy\/|\/lib\/og-templates\//;
