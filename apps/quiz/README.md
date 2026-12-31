@@ -80,6 +80,12 @@ bun --filter quiz deploy             # Cloudflare Workers にデプロイ
 
 照合で分かるのは、記事があることと、`evidence` の語句が記事に含まれることだけ。設問と解説が正しいかは別に確かめる。Wikipedia の回数制限（1 分に 10 回ほど）があるので、取得した記事は `.cache/shinra-wikipedia.sqlite` に 30 日間残す。
 
+## カバー率を測る
+
+問題が Wikipedia の記事をどれだけカバーしているかは、`bun --filter quiz coverage` で測る。Wikimedia の「すべての言語版にあるべき項目の一覧」、よく読まれる記事、日本語版の全記事のそれぞれに対する割合が出る。まだ問題のない重要な記事は `bun scripts/coverage.ts missing` で並べる。数え方は [scripts/coverage.ts](scripts/coverage.ts) の先頭にある。
+
+記事の一覧は公式の一括配布データ（250MB ほど）から読み、`.cache/jawiki` に 30 日間残す。
+
 ## 出題と復習
 
 - ホームの大きなボタンは「おまかせ」。模試とおまかせは知識検定と同じ順に 10 ジャンルを一巡させる。時事は出さない。
