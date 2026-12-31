@@ -12,6 +12,8 @@ import {
 } from "~/lib/og-templates";
 import { defaultsOf } from "~/lib/storage";
 
+const copy = getCopy("ja");
+
 /**
  * note OGP の台紙 v10（1280×670）。号ごとに選ぶのは「組み」だけで、
  * タイトルの居場所と号数の身振りはセットで動く。文字色・スクリム・ハロは
@@ -34,8 +36,6 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
-
-const copy = getCopy("ja");
 
 /** 台紙の外にある情報（現在時刻・乱数）に依存させない固定の Fields */
 function base(patch: Partial<Fields> = {}): Fields {
