@@ -3,11 +3,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Footer } from "./footer";
 
 /**
- * ページ最下部のフッタ。ロゴ + サイト名と X への導線、最後に年号付きの
- * コピーライトを並べる。年号は描画時の `new Date().getFullYear()` を使う
+ * ページ最下部のコピーライト。年号は描画時の `new Date().getFullYear()` を使う
  * ため、story を開いたタイミングの年が出る。
  *
- * @summary ロゴ・X 導線・コピーライトの 3 段フッタ
+ * @summary コピーライト
  */
 const meta = {
 	title: "homepage/Footer",

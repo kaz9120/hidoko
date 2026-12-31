@@ -1,10 +1,9 @@
 import { ArrowUpRightIcon } from "lucide-react";
 
-import { EmptyState } from "~/components/empty-state";
 import { NOTE_PICKS, type NotePick } from "~/data/notes";
 
 export function NotePicks() {
-	if (NOTE_PICKS.length === 0) return <EmptyState />;
+	if (NOTE_PICKS.length === 0) return null;
 
 	const featured = NOTE_PICKS.find((n) => n.featured) ?? NOTE_PICKS[0];
 	const rest = NOTE_PICKS.filter((n) => n.id !== featured.id);
@@ -39,7 +38,7 @@ function FeaturedNote({ note }: { note: NotePick }) {
 				{note.excerpt}
 			</p>
 			<div className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-brand">
-				note で読む
+				{new URL(note.href).hostname}
 				<ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
 			</div>
 		</a>

@@ -1,19 +1,26 @@
+import { basePath, localePath } from "app-kit/locale";
 import { SendIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router";
 
 import { buttonVariants, cn } from "takibi-design-system";
 import { HidokoMark } from "~/components/hidoko-mark";
+import { MEDIA } from "~/data/media";
 import { X_PROFILE_URL } from "~/data/profile";
+import { useCopy, useLocale } from "~/lib/locale";
 
 const NAV_ITEMS = [
-	{ href: "#about", label: "About" },
-	{ href: "#picks", label: "Notes" },
-	{ href: "#decks", label: "Decks" },
-	{ href: "#media", label: "Media" },
-	{ href: "#tools", label: "Tools" },
+	{ href: "#about", section: "about" },
+	{ href: "#picks", section: "writing" },
+	{ href: "#decks", section: "talks" },
+	...(MEDIA.length > 0 ? [{ href: "#media", section: "media" } as const] : []),
+	{ href: "#tools", section: "projects" },
 ] as const;
 
 export function TopNav() {
+	const { site, sections } = useCopy();
+	const { pathname } = useLocation();
+	const other = useLocale() === "ja" ? "en" : "ja";
 	const [scrolled, setScrolled] = useState(false);
 
 	useEffect(() => {
@@ -46,17 +53,25 @@ export function TopNav() {
 						href={item.href}
 						className="text-[13.5px] text-fg-muted transition-colors hover:text-fg-strong"
 					>
-						{item.label}
+						{sections[item.section]}
 					</a>
 				))}
 			</div>
+			<Link
+				className="ml-auto text-[13.5px] text-fg-muted transition-colors hover:text-fg-strong"
+				hrefLang={other}
+				lang={other}
+				to={localePath(other, basePath(pathname))}
+			>
+				{site.otherLanguage}
+			</Link>
 			<a
 				href={X_PROFILE_URL}
 				target="_blank"
 				rel="noreferrer"
 				className={cn(
 					buttonVariants({ variant: "secondary", size: "sm" }),
-					"ml-auto motion-press hover:text-brand",
+					"motion-press hover:text-brand",
 				)}
 			>
 				<SendIcon aria-hidden="true" />

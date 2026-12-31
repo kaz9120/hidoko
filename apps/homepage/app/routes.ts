@@ -1,3 +1,4 @@
-import { index, type RouteConfig } from "@react-router/dev/routes";
+import { type RouteConfig, route } from "@react-router/dev/routes";
 
-export default [index("routes/home.tsx")] satisfies RouteConfig;
+// 日本語はもとの URL、英語は /en。
+export default [route("en?", "routes/home.tsx")] satisfies RouteConfig;

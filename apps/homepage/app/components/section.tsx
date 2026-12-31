@@ -2,39 +2,26 @@ import type { ReactNode } from "react";
 
 type Props = {
 	id: string;
-	eyebrow?: string;
 	title: string;
-	lede?: string;
 	children: ReactNode;
 	more?: ReactNode;
 };
 
-export function Section({ id, eyebrow, title, lede, children, more }: Props) {
+export function Section({ id, title, children, more }: Props) {
 	return (
 		<section
 			id={id}
 			className="relative border-t border-line-subtle px-[var(--ykz-pad)] py-[clamp(72px,9vh,112px)]"
 		>
 			<div className="relative mx-auto max-w-[1080px]">
-				<header className="mb-12 flex max-w-[720px] flex-col gap-2">
-					{eyebrow && (
-						<span className="mb-1 font-mono text-[11px] uppercase tracking-[0.18em] text-brand">
-							{eyebrow}
-						</span>
-					)}
+				{/* 載せるものがまだなければ、見出しと外へのリンクだけになる */}
+				<header className="mb-12 flex flex-wrap items-baseline justify-between gap-x-7 gap-y-3 last:mb-0">
 					<h2 className="m-0 text-[clamp(28px,3vw,38px)] font-semibold leading-[1.2] tracking-[-0.02em] text-fg-strong">
 						{title}
 					</h2>
-					{lede && (
-						<p className="mt-1.5 text-[15px] leading-[1.7] text-fg-muted">
-							{lede}
-						</p>
-					)}
+					{more && <div className="flex gap-7">{more}</div>}
 				</header>
-				<div>{children}</div>
-				{more && (
-					<div className="mt-8 flex flex-wrap justify-end gap-7">{more}</div>
-				)}
+				{children}
 			</div>
 		</section>
 	);

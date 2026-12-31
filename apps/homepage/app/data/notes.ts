@@ -14,6 +14,6 @@ export type NotePick = {
 export const NOTE_PICKS: NotePick[] = [];
 
 export const NOTE_INDEX_LINKS = [
-	{ label: "note の記事一覧", href: "https://note.com/kyamamoto9120" },
-	{ label: "Zenn の記事一覧", href: "https://zenn.dev/kyamamoto9120" },
+	{ label: "note", href: "https://note.com/kyamamoto9120" },
+	{ label: "Zenn", href: "https://zenn.dev/kyamamoto9120" },
 ] as const;

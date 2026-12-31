@@ -3,9 +3,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Bio } from "./bio";
 
 /**
- * 自己紹介セクションの本体。`~/data/profile.ts` の `PROFILE.bioParts` を
+ * 自己紹介セクションの本体。`~/data/profile.ts` の `BIO_PARTS` を
  * 「仕事 / コミュニティ / 経歴 / 好きなもの」の 4 グループにまとめて
- * チップ状に並べる。文言の差し替えは PROFILE 側で行う。
+ * チップ状に並べる。文言は `~/copy` にある。
  *
  * @summary 4 グループに分けた経歴チップ
  */
@@ -22,7 +22,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * 既定の表示。PROFILE.bioParts に登録されている全項目をグループごとに描画する。
+ * 既定の表示。BIO_PARTS に登録されている全項目をグループごとに描画する。
  * @summary 既定の表示
  */
 export const Default: Story = {};

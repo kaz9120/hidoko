@@ -1,26 +1,20 @@
+import type { Copy } from "~/copy";
+
 export type Tool = {
-	id: string;
-	name: string;
+	/** 名前と説明は app/copy の projects から引く */
+	id: keyof Copy["projects"];
 	href: string;
-	desc: string;
-	tags: string[];
 	accent?: boolean;
 };
 
 export const TOOLS: Tool[] = [
 	{
 		id: "snapcrop",
-		name: "SnapCrop",
 		href: "https://snapcrop.y-kaz.com/",
-		desc: "ブラウザだけで完結する、軽量なスクリーンショット加工ツール。",
-		tags: ["Web", "Image"],
 		accent: true,
 	},
 	{
-		id: "note-ogp",
-		name: "note OGP",
+		id: "noteOgp",
 		href: "https://note-ogp.y-kaz.com/",
-		desc: "note のアイキャッチ画像をテンプレートから作る、ブラウザ完結のエディタ。",
-		tags: ["Web", "Image"],
 	},
 ];
