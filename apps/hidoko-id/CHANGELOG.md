@@ -1,5 +1,12 @@
 # hidoko-id
 
+## [0.21.1](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.21.0...hidoko-id-v0.21.1) (2026-12-31)
+
+
+### Performance Improvements
+
+* **hidoko-id:** ログイン画面を JavaScript を待たずに出し、打鍵の遅れをなくす ([#446](https://github.com/kaz9120/hidoko/issues/446)) ([8de64e1](https://github.com/kaz9120/hidoko/commit/8de64e122b4a2bc958d0c3a95189343eee5e64fa))
+
 ## [0.21.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.20.1...hidoko-id-v0.21.0) (2026-12-31)
 
 
