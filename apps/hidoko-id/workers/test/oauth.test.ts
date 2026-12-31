@@ -388,6 +388,17 @@ describe("取り消し", () => {
 		expect(await validate(access_token)).toBeNull();
 	});
 
+	test("同じアプリに何度つないでも 1 行にまとまり、まとめて切れる", async () => {
+		const first = await connect();
+		const second = await connect();
+		const items = await connections();
+		expect(items).toHaveLength(1);
+		await owner.send(`/api/connections/${items[0]?.id}/revoke`, {});
+		expect(await connections()).toEqual([]);
+		expect(await validate(first.access_token)).toBeNull();
+		expect(await validate(second.access_token)).toBeNull();
+	});
+
 	test("他人の接続は見えず、切れない", async () => {
 		const { access_token } = await connect();
 		const [item] = await connections();

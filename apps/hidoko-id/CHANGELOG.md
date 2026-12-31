@@ -1,5 +1,12 @@
 # hidoko-id
 
+## [0.21.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.20.1...hidoko-id-v0.21.0) (2026-12-31)
+
+
+### Features
+
+* **hidoko-id:** ログイン方法を 1 画面にまとめ、接続済みアプリをアプリごとに並べる ([#442](https://github.com/kaz9120/hidoko/issues/442)) ([64e5f50](https://github.com/kaz9120/hidoko/commit/64e5f508cb0f139840c5c2df2997cd19d44ffdfc))
+
 ## [0.20.1](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.20.0...hidoko-id-v0.20.1) (2026-12-31)
 
 

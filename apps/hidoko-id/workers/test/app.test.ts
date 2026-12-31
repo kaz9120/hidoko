@@ -296,6 +296,15 @@ describe("Google でのサインイン", () => {
 		expect((await owner.get("/api/me")).status).toBe(200);
 	});
 
+	test("使えるログイン方法を、設定の画面に返す", async () => {
+		const login = async () =>
+			((await (await owner.get("/api/me")).json()) as { login: unknown }).login;
+		await owner.get(await start(owner));
+		expect(await login()).toEqual({ hasPassword: false, google: true });
+		await owner.send("/api/account/password", { newPassword: PASSWORD });
+		expect(await login()).toEqual({ hasPassword: true, google: true });
+	});
+
 	test("始めたのと別のブラウザに戻ってきたら断る", async () => {
 		const callback = await start(attacker);
 		expect(await errorOf(await owner.get(callback))).toBe("state_expired");
