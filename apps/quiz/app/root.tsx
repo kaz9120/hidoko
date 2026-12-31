@@ -1,4 +1,4 @@
-import { AgentationDebugGate } from "app-kit";
+import { AgentationDebugGate, Analytics } from "app-kit";
 import { localePath } from "app-kit/locale";
 import { useEffect, useLayoutEffect } from "react";
 import {
@@ -70,8 +70,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 					rel="manifest"
 				/>
 			</head>
-			<body>
+			{/* 成績とメールアドレスが出るので、Clarity の画面の記録では中身をすべて伏せる */}
+			<body data-clarity-mask="true">
 				{children}
+				<Analytics />
 				<AgentationDebugGate />
 				<ScrollRestoration />
 				<Scripts />
