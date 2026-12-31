@@ -47,7 +47,7 @@ export default function AccountCredentialsRoute() {
 								Google
 							</span>
 						}
-						value={copy.account.login.google}
+						value={login.google.email ?? copy.account.login.google}
 					/>
 				) : null}
 				<Row title={copy.account.passkeys.title}>

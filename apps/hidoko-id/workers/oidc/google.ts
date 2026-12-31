@@ -13,6 +13,7 @@
 // client）の場合は signature 検証は任意（§3.1.3.5）。
 
 import { audit } from "../audit";
+import { importGooglePicture } from "../avatar";
 import { readHostCookie, serializeHostCookie } from "../cookies";
 import { EXTERNAL_ONLY_PASSWORD_HASH } from "../password";
 import { allowClient } from "../rate-limit";
@@ -47,7 +48,7 @@ interface IdTokenClaims {
 	email?: string;
 	email_verified?: boolean;
 	nonce?: string;
-	name?: string;
+	picture?: string;
 	hd?: string;
 }
 
@@ -111,6 +112,7 @@ export async function handleGoogleStart(
 export async function handleGoogleCallback(
 	request: Request,
 	env: Env,
+	ctx: ExecutionContext,
 ): Promise<Response> {
 	const url = new URL(request.url);
 	const code = url.searchParams.get("code");
@@ -235,6 +237,11 @@ export async function handleGoogleCallback(
 	let userId: string;
 	if (linked) {
 		userId = linked.user_id;
+		await env.DB.prepare(
+			"UPDATE identities SET email = ? WHERE provider = 'google' AND provider_user_id = ?",
+		)
+			.bind(email, providerUserId)
+			.run();
 	} else {
 		if (!emailVerified) {
 			// Google 側で email 所有を確認していないと、未検証メールで既存ユーザーに
@@ -253,6 +260,19 @@ export async function handleGoogleCallback(
 			return redirectToSignin(request, "link_requires_password");
 		}
 		userId = created;
+	}
+
+	if (claims.picture) {
+		ctx.waitUntil(
+			importGooglePicture(
+				env,
+				baseUrlOf(env, request),
+				userId,
+				claims.picture,
+			).catch((err) =>
+				console.error("[hidoko-id] google picture import failed", err),
+			),
+		);
 	}
 
 	const { cookie } = await createSession(env, userId, request);
@@ -287,8 +307,8 @@ async function createOrLinkByEmail(
 		.first<{ id: string; email_verified: number }>();
 	const linkIdentity = (userId: string) =>
 		env.DB.prepare(
-			"INSERT INTO identities (id, user_id, provider, provider_user_id, created_at) VALUES (?, ?, 'google', ?, ?)",
-		).bind(newId(), userId, args.providerUserId, t);
+			"INSERT INTO identities (id, user_id, provider, provider_user_id, email, created_at) VALUES (?, ?, 'google', ?, ?, ?)",
+		).bind(newId(), userId, args.providerUserId, args.email, t);
 
 	if (!existing) {
 		const userId = newId();

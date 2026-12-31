@@ -39,6 +39,10 @@
 
 Cloudflare の機能は、回数制限に Rate Limiting binding、期限切れデータの掃除に Cron Triggers、監査ログに Workers Logs を使う。OAuth の記録には KV を使う。ボット対策には Turnstile を使い、パスワードの試行とメールの送信の前に確かめる。監査ログは `audit` フィールドで検索できる（種類は `workers/audit.ts`）。
 
+### アバター画像
+
+画面が 256px の正方形の JPEG に描き直して送る（撮影場所などの情報もここで消える）。Worker は中身の先頭で種類を確かめ、JPEG、PNG、WebP だけを 200KB まで受け取って D1 に置く。`/avatars/<推測できない id>` は、各アプリの画面にも出せるように公開している。まだ何も設定していない人には、Google でログインしたときに Google の画像を取り込む。
+
 ### パスキー
 
 署名の検証は [SimpleWebAuthn](https://simplewebauthn.dev) に任せ、保存するのは公開鍵だけにする。鍵は `id.y-kaz.com` に結び付くので、このドメインを変えると登録済みのパスキーはすべて使えなくなる。端末の間で同期される鍵も、1 台だけの鍵も受け付ける。

@@ -42,7 +42,7 @@ export async function validateAccessToken(
 		props: {
 			userId: user.id,
 			...(valid.scope.includes("profile")
-				? { displayName: user.display_name, avatarUrl: user.avatar_url }
+				? { displayName: user.display_name, avatarUrl: user.avatar_url || null }
 				: {}),
 			...(valid.scope.includes("email") ? { email: user.email } : {}),
 		},

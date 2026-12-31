@@ -14,7 +14,8 @@ export interface MeResponse {
 	};
 	login: {
 		hasPassword: boolean;
-		google: boolean;
+		/** Google と連携していなければ null。email は、次に Google でログインするまで不明なことがある。 */
+		google: { email: string | null } | null;
 	};
 }
 
@@ -131,7 +132,23 @@ export async function signout(): Promise<void> {
 
 export interface UpdateProfileBody {
 	displayName: string | null;
-	avatarUrl: string | null;
+}
+
+export async function uploadAvatar(image: Blob): Promise<void> {
+	const res = await fetch("/api/account/avatar", {
+		method: "PUT",
+		credentials: "same-origin",
+		body: image,
+	});
+	await readJsonOk<{ ok: true }>(res);
+}
+
+export async function deleteAvatar(): Promise<void> {
+	const res = await fetch("/api/account/avatar", {
+		method: "DELETE",
+		credentials: "same-origin",
+	});
+	await readJsonOk<{ ok: true }>(res);
 }
 
 export async function updateProfile(body: UpdateProfileBody): Promise<void> {

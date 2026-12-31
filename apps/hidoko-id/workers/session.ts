@@ -123,7 +123,7 @@ export async function loadSession(
 		email: row.email,
 		emailVerified: row.email_verified === 1,
 		displayName: row.display_name,
-		avatarUrl: row.avatar_url,
+		avatarUrl: row.avatar_url || null,
 		authenticatedAt: row.created_at,
 	};
 }

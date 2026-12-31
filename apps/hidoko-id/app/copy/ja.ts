@@ -111,7 +111,9 @@ export const ja: Translation<typeof en> = {
 		},
 		profile: {
 			displayName: "表示名",
-			avatarUrl: "アバター画像のURL",
+			avatar: "アバター画像",
+			chooseAvatar: "画像を選ぶ",
+			removeAvatar: "削除",
 			saved: "保存しました",
 		},
 		// ログイン方法の画面。「変更」はメールアドレスとパスワードの横に出る
@@ -183,7 +185,7 @@ export const ja: Translation<typeof en> = {
 		email_unchanged: "現在と同じメールアドレスです。",
 		email_taken: "このメールアドレスは、すでに使われています。",
 		confirm_email_mismatch: "メールアドレスが一致しません。",
-		invalid_avatar: "https:// で始まるURLを入力してください。",
+		invalid_avatar: "この画像は使えません。JPEGかPNGの画像を選んでください。",
 		invalid_passkey: "パスキーを確認できませんでした。もう一度お試しください。",
 		unknown_passkey:
 			"このパスキーは登録されていません。別の方法でログインしてください。",

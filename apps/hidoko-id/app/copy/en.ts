@@ -99,7 +99,9 @@ export const en = {
 		},
 		profile: {
 			displayName: "Display name",
-			avatarUrl: "Avatar image URL",
+			avatar: "Avatar",
+			chooseAvatar: "Choose image",
+			removeAvatar: "Remove",
 			saved: "Saved",
 		},
 		login: {
@@ -166,7 +168,7 @@ export const en = {
 		email_unchanged: "That’s already your email address.",
 		email_taken: "This email address is already in use.",
 		confirm_email_mismatch: "The email address doesn’t match.",
-		invalid_avatar: "Enter a URL that starts with https://.",
+		invalid_avatar: "Can’t use this image. Choose a JPEG or PNG.",
 		invalid_passkey: "Couldn’t verify the passkey. Please try again.",
 		unknown_passkey: "This passkey isn’t registered. Log in another way.",
 		already_registered: "This device already has a passkey.",
