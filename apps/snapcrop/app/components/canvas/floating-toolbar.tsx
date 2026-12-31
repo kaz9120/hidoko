@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useCopy } from "~/lib/locale";
 
 /**
  * 描画領域の上部中央に固定で出る共通バー (#147 Phase 3 / 上部固定版)。
@@ -19,7 +20,7 @@ export function FloatingToolbar({ children }: { children: ReactNode }) {
 	return (
 		<div
 			role="toolbar"
-			aria-label="選択中のプロパティ"
+			aria-label={useCopy().selection.label}
 			className="pointer-events-auto absolute top-3 left-1/2 z-20 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-md border border-line bg-surface-overlay/95 px-2 py-1.5 text-fg shadow-pop backdrop-blur"
 		>
 			{children}

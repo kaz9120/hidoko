@@ -1,12 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MemoryRouter } from "react-router";
 
 import { LegalPage, LegalSection } from "./legal-page";
 
 /**
  * プライバシーポリシー / 利用規約のような静的文書ページの共通レイアウト。
  * 上部にエディタへの戻り導線、中央に 68ch 幅の本文、下部に静的フッターを
- * 置く。`<Link>` を含むので、story では MemoryRouter で wrap する。
+ * 置く。
  *
  * @summary 法務文書ページの共通レイアウト
  */
@@ -16,13 +15,6 @@ const meta = {
 	parameters: {
 		layout: "fullscreen",
 	},
-	decorators: [
-		(Story) => (
-			<MemoryRouter>
-				<Story />
-			</MemoryRouter>
-		),
-	],
 } satisfies Meta<typeof LegalPage>;
 
 export default meta;

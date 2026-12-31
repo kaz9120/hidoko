@@ -15,6 +15,7 @@ import {
 	getCroppedBlob,
 	makeDownloadFilename,
 } from "~/lib/image-export";
+import { useCopy } from "~/lib/locale";
 
 /**
  * ヘッダー右端の書き出しアクション群 (PNG ダウンロード / クリップボードへ
@@ -22,6 +23,7 @@ import {
  * 書き出す。コピーは ⌘C ショートカット (use-copy-shortcut.ts) と同じ処理。
  */
 export function ExportActions() {
+	const { save } = useCopy();
 	const {
 		cropperRef,
 		image,
@@ -61,16 +63,16 @@ export function ExportActions() {
 			});
 			const ok = await writeImageToClipboard(blob);
 			if (ok) {
-				toast.add({ title: "クリップボードにコピーしました", type: "success" });
+				toast.add({ title: save.copied, type: "success" });
 			} else {
 				toast.add({
-					title: "クリップボードへのコピーに失敗しました",
+					title: save.copyFailed,
 					type: "danger",
 				});
 			}
 		} catch {
 			toast.add({
-				title: "クリップボードへのコピーに失敗しました",
+				title: save.copyFailed,
 				type: "danger",
 			});
 		} finally {
@@ -94,7 +96,7 @@ export function ExportActions() {
 			});
 			downloadBlob(blob, makeDownloadFilename("png"));
 		} catch {
-			toast.add({ title: "画像の書き出しに失敗しました", type: "danger" });
+			toast.add({ title: save.downloadFailed, type: "danger" });
 		} finally {
 			setIsDownloading(false);
 		}
@@ -131,6 +133,7 @@ export function ExportActionsView({
 	onCopy,
 	onDownload,
 }: ExportActionsViewProps) {
+	const { save } = useCopy();
 	return (
 		<div className="flex items-center gap-1">
 			<Tooltip>
@@ -138,7 +141,7 @@ export function ExportActionsView({
 					render={
 						<Button
 							aria-busy={isDownloading}
-							aria-label="PNG でダウンロード"
+							aria-label={save.download}
 							disabled={disabled || isDownloading}
 							onClick={onDownload}
 							size="icon"
@@ -148,7 +151,7 @@ export function ExportActionsView({
 				>
 					<DownloadIcon strokeWidth={1.75} />
 				</TooltipTrigger>
-				<TooltipContent>PNG でダウンロード</TooltipContent>
+				<TooltipContent>{save.download}</TooltipContent>
 			</Tooltip>
 			<Button
 				aria-busy={isCopying}
@@ -157,7 +160,7 @@ export function ExportActionsView({
 				size="sm"
 			>
 				<CopyIcon className="[stroke-width:2]" />
-				コピー
+				{save.copy}
 				<Kbd className="border-transparent bg-fg-on-brand/15 text-fg-on-brand/80">
 					⌘C
 				</Kbd>

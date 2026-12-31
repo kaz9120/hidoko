@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MemoryRouter } from "react-router";
 
 import { SiteFooter } from "./site-footer";
 
@@ -7,9 +6,6 @@ import { SiteFooter } from "./site-footer";
  * 画面最下端の静的フッター。バージョン・法務リンク・サイト帰属だけを置き、
  * 背景を `--bg-sunken` で一段沈めてエディタ本体と視覚的に区切る。
  * 通常は 1 行 22px で、横幅が足りない小画面では折り返す。
- *
- * `/privacy` `/terms` への `<Link>` を含むので、story では MemoryRouter で
- * wrap する。
  *
  * @summary 画面最下端の静的フッター
  */
@@ -19,13 +15,6 @@ const meta = {
 	parameters: {
 		layout: "fullscreen",
 	},
-	decorators: [
-		(Story) => (
-			<MemoryRouter>
-				<Story />
-			</MemoryRouter>
-		),
-	],
 } satisfies Meta<typeof SiteFooter>;
 
 export default meta;

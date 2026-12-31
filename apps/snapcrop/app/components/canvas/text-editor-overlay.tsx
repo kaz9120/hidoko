@@ -1,6 +1,7 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TextEditingState } from "~/hooks/use-text-engine";
+import { useCopy } from "~/lib/locale";
 import {
 	measureLineWidth,
 	TEXT_BG_PADDING_RATIO,
@@ -156,7 +157,7 @@ export function TextEditorOverlay({
 
 	return (
 		<textarea
-			aria-label="テキストを入力"
+			aria-label={useCopy().canvas.textInput}
 			className="absolute resize-none overflow-hidden outline-1 outline-dashed outline-[var(--ember-400)]"
 			onBlur={commit}
 			onChange={(e) => setValue(e.target.value)}

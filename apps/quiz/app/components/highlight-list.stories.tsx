@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { HighlightList } from "./highlight-list";
-import { withPage } from "./story-page";
 
 /**
  * 結果の画面で、続けた成果を知らせる一覧。節目だけ枠の色が変わり、火の粉が散る。
@@ -10,7 +9,6 @@ import { withPage } from "./story-page";
 const meta = {
 	title: "quiz/HighlightList",
 	component: HighlightList,
-	decorators: [withPage],
 	parameters: { frame: "w-80" },
 } satisfies Meta<typeof HighlightList>;
 

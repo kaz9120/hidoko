@@ -12,6 +12,7 @@ import { restoreTheme, Toaster, TooltipProvider } from "takibi-design-system";
 import faviconUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import type { Route } from "./+types/root";
 import "./globals.css";
+import { useCopy, useLocale, useLocalePath } from "./lib/locale";
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "icon", type: "image/svg+xml", href: faviconUrl },
@@ -37,7 +38,7 @@ const restoreThemeScript = `try{var s=localStorage,p=s.getItem("takibi-theme");i
 export function Layout({ children }: { children: React.ReactNode }) {
 	return (
 		// 描く前のスクリプトが data-theme を当てるので、prerender の HTML と差分が出る
-		<html lang="ja" suppressHydrationWarning>
+		<html lang={useLocale()} suppressHydrationWarning>
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -79,16 +80,14 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-	let message = "エラーが発生しました";
-	let details = "予期しないエラーが発生しました。";
+	const { error: copy, legal } = useCopy();
+	const path = useLocalePath();
+	let message: string = copy.unexpected;
+	let details: string | undefined;
 	let stack: string | undefined;
 
 	if (isRouteErrorResponse(error)) {
-		message = error.status === 404 ? "404" : "エラー";
-		details =
-			error.status === 404
-				? "お探しのページは見つかりませんでした。"
-				: error.statusText || details;
+		if (error.status === 404) message = copy.notFound;
 	} else if (import.meta.env.DEV && error && error instanceof Error) {
 		details = error.message;
 		stack = error.stack;
@@ -97,7 +96,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 	return (
 		<main className="container mx-auto p-4 pt-16 text-fg">
 			<h1 className="font-semibold text-2xl text-fg-strong">{message}</h1>
-			<p className="mt-2 text-fg-muted">{details}</p>
+			{details && <p className="mt-2 text-fg-muted">{details}</p>}
+			<a className="mt-4 inline-block text-brand underline" href={path("/")}>
+				{legal.back}
+			</a>
 			{stack && (
 				<pre className="mt-4 w-full overflow-x-auto rounded-md bg-surface-overlay p-4 text-xs">
 					<code>{stack}</code>

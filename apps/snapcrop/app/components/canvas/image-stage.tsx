@@ -31,6 +31,7 @@ import {
 	groupAnnotationRuns,
 	sortAnnotationsByZ,
 } from "~/lib/annotation-z-order";
+import { useCopy } from "~/lib/locale";
 
 export type ImageStageProps = {
 	image: LoadedImage;
@@ -80,6 +81,7 @@ export function ImageStage({
 	cropEngine,
 	imgRef,
 }: ImageStageProps) {
+	const { canvas } = useCopy();
 	const {
 		activeTool,
 		cropEditing,
@@ -214,7 +216,7 @@ export function ImageStage({
 	return (
 		<>
 			<img
-				alt="編集中の画像"
+				alt={canvas.image}
 				className="pointer-events-none absolute inset-0 block size-full select-none"
 				draggable={false}
 				ref={imgRef}

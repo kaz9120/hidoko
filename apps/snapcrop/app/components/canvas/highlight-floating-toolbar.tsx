@@ -1,20 +1,12 @@
-import { ToggleGroup, ToggleGroupItem } from "takibi-design-system";
 import { FloatingToolbar } from "~/components/canvas/floating-toolbar";
 import { FloatingToolbarActions } from "~/components/canvas/floating-toolbar-actions";
+import { ThicknessPicker } from "~/components/canvas/thickness-picker";
 import type {
 	HighlightAnnotation,
 	HighlightThickness,
 } from "~/lib/highlight-engine";
 
-const THICKNESS_OPTIONS: ReadonlyArray<{
-	id: HighlightThickness;
-	label: string;
-	barHeight: number;
-}> = [
-	{ id: "sm", label: "細", barHeight: 3 },
-	{ id: "md", label: "中", barHeight: 5 },
-	{ id: "lg", label: "太", barHeight: 8 },
-];
+const BAR_HEIGHTS = { sm: 3, md: 5, lg: 8 };
 
 type Props = {
 	highlight: HighlightAnnotation;
@@ -45,30 +37,11 @@ export function HighlightFloatingToolbar({
 }: Props) {
 	return (
 		<FloatingToolbar>
-			<ToggleGroup
-				aria-label="帯の太さ"
-				onValueChange={(next) => {
-					const value = next[0];
-					if (value) onThicknessChange(value as HighlightThickness);
-				}}
-				size="sm"
-				value={[highlight.thickness]}
-				variant="outline"
-			>
-				{THICKNESS_OPTIONS.map((opt) => (
-					<ToggleGroupItem
-						aria-label={`太さ: ${opt.label}`}
-						key={opt.id}
-						title={`太さ: ${opt.label}`}
-						value={opt.id}
-					>
-						<span
-							className="block w-3.5 rounded-[1px] bg-current"
-							style={{ height: opt.barHeight }}
-						/>
-					</ToggleGroupItem>
-				))}
-			</ToggleGroup>
+			<ThicknessPicker
+				barHeights={BAR_HEIGHTS}
+				onChange={onThicknessChange}
+				value={highlight.thickness}
+			/>
 
 			<FloatingToolbarActions
 				canBringForward={canBringForward}

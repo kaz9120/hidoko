@@ -1,17 +1,9 @@
-import { ToggleGroup, ToggleGroupItem } from "takibi-design-system";
 import { FloatingToolbar } from "~/components/canvas/floating-toolbar";
 import { FloatingToolbarActions } from "~/components/canvas/floating-toolbar-actions";
+import { ThicknessPicker } from "~/components/canvas/thickness-picker";
 import type { ArrowAnnotation, ArrowThickness } from "~/lib/arrow-engine";
 
-const THICKNESS_OPTIONS: ReadonlyArray<{
-	id: ArrowThickness;
-	label: string;
-	barHeight: number;
-}> = [
-	{ id: "sm", label: "細", barHeight: 1.5 },
-	{ id: "md", label: "中", barHeight: 3 },
-	{ id: "lg", label: "太", barHeight: 6 },
-];
+const BAR_HEIGHTS = { sm: 1.5, md: 3, lg: 6 };
 
 type Props = {
 	arrow: ArrowAnnotation;
@@ -42,30 +34,11 @@ export function ArrowFloatingToolbar({
 }: Props) {
 	return (
 		<FloatingToolbar>
-			<ToggleGroup
-				aria-label="太さ"
-				onValueChange={(next) => {
-					const value = next[0];
-					if (value) onThicknessChange(value as ArrowThickness);
-				}}
-				size="sm"
-				value={[arrow.thickness]}
-				variant="outline"
-			>
-				{THICKNESS_OPTIONS.map((opt) => (
-					<ToggleGroupItem
-						aria-label={`太さ: ${opt.label}`}
-						key={opt.id}
-						title={`太さ: ${opt.label}`}
-						value={opt.id}
-					>
-						<span
-							className="block w-3.5 rounded-[1px] bg-current"
-							style={{ height: opt.barHeight }}
-						/>
-					</ToggleGroupItem>
-				))}
-			</ToggleGroup>
+			<ThicknessPicker
+				barHeights={BAR_HEIGHTS}
+				onChange={onThicknessChange}
+				value={arrow.thickness}
+			/>
 
 			<FloatingToolbarActions
 				canBringForward={canBringForward}

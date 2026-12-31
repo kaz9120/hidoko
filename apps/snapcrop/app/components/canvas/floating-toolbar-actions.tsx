@@ -10,6 +10,7 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "takibi-design-system";
+import { useCopy } from "~/lib/locale";
 
 type Props = {
 	canBringForward: boolean;
@@ -34,6 +35,7 @@ export function FloatingToolbarActions({
 	onSendBackward,
 	onDelete,
 }: Props) {
+	const { selection } = useCopy();
 	return (
 		<>
 			<span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-line" />
@@ -41,7 +43,7 @@ export function FloatingToolbarActions({
 				<TooltipTrigger
 					render={
 						<Button
-							aria-label="選択中の図形を複製"
+							aria-label={selection.duplicate}
 							onClick={onDuplicate}
 							size="icon-sm"
 							variant="ghost"
@@ -50,13 +52,13 @@ export function FloatingToolbarActions({
 				>
 					<CopyPlusIcon strokeWidth={1.75} />
 				</TooltipTrigger>
-				<TooltipContent>複製 (⌘D)</TooltipContent>
+				<TooltipContent>{selection.duplicate} (⌘D)</TooltipContent>
 			</Tooltip>
 			<Tooltip>
 				<TooltipTrigger
 					render={
 						<Button
-							aria-label="選択中の図形を前面へ"
+							aria-label={selection.forward}
 							disabled={!canBringForward}
 							onClick={onBringForward}
 							size="icon-sm"
@@ -66,13 +68,13 @@ export function FloatingToolbarActions({
 				>
 					<BringToFrontIcon strokeWidth={1.75} />
 				</TooltipTrigger>
-				<TooltipContent>前面へ (])</TooltipContent>
+				<TooltipContent>{selection.forward} (])</TooltipContent>
 			</Tooltip>
 			<Tooltip>
 				<TooltipTrigger
 					render={
 						<Button
-							aria-label="選択中の図形を背面へ"
+							aria-label={selection.backward}
 							disabled={!canSendBackward}
 							onClick={onSendBackward}
 							size="icon-sm"
@@ -82,13 +84,13 @@ export function FloatingToolbarActions({
 				>
 					<SendToBackIcon strokeWidth={1.75} />
 				</TooltipTrigger>
-				<TooltipContent>背面へ ([)</TooltipContent>
+				<TooltipContent>{selection.backward} ([)</TooltipContent>
 			</Tooltip>
 			<Tooltip>
 				<TooltipTrigger
 					render={
 						<Button
-							aria-label="選択中の図形を削除"
+							aria-label={selection.delete}
 							onClick={onDelete}
 							size="icon-sm"
 							variant="ghost"
@@ -97,7 +99,7 @@ export function FloatingToolbarActions({
 				>
 					<Trash2Icon strokeWidth={1.75} />
 				</TooltipTrigger>
-				<TooltipContent>削除 (⌫)</TooltipContent>
+				<TooltipContent>{selection.delete} (⌫)</TooltipContent>
 			</Tooltip>
 		</>
 	);

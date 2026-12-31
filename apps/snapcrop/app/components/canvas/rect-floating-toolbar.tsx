@@ -1,16 +1,9 @@
-import { ToggleGroup, ToggleGroupItem } from "takibi-design-system";
 import { FloatingToolbar } from "~/components/canvas/floating-toolbar";
 import { FloatingToolbarActions } from "~/components/canvas/floating-toolbar-actions";
+import { ThicknessPicker } from "~/components/canvas/thickness-picker";
 import type { RectAnnotation, RectThickness } from "~/lib/rect-engine";
 
-const THICKNESS_OPTIONS: ReadonlyArray<{
-	id: RectThickness;
-	barHeight: number;
-}> = [
-	{ id: "sm", barHeight: 1 },
-	{ id: "md", barHeight: 2.5 },
-	{ id: "lg", barHeight: 5 },
-];
+const BAR_HEIGHTS = { sm: 1, md: 2.5, lg: 5 };
 
 type Props = {
 	rect: RectAnnotation;
@@ -43,30 +36,11 @@ export function RectFloatingToolbar({
 }: Props) {
 	return (
 		<FloatingToolbar>
-			<ToggleGroup
-				aria-label="枠線の太さ"
-				onValueChange={(next) => {
-					const value = next[0];
-					if (value) onThicknessChange(value as RectThickness);
-				}}
-				size="sm"
-				value={[rect.thickness]}
-				variant="outline"
-			>
-				{THICKNESS_OPTIONS.map((opt) => (
-					<ToggleGroupItem
-						aria-label={`太さ: ${opt.id}`}
-						key={opt.id}
-						title={`太さ: ${opt.id}`}
-						value={opt.id}
-					>
-						<span
-							className="block w-3.5 rounded-[1px] bg-current"
-							style={{ height: opt.barHeight }}
-						/>
-					</ToggleGroupItem>
-				))}
-			</ToggleGroup>
+			<ThicknessPicker
+				barHeights={BAR_HEIGHTS}
+				onChange={onThicknessChange}
+				value={rect.thickness}
+			/>
 
 			<FloatingToolbarActions
 				canBringForward={canBringForward}

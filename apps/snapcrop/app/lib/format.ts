@@ -17,12 +17,12 @@ export function formatBytes(bytes: number): string {
 
 /**
  * MIME タイプから表示用のサブタイプ名を取り出す。
- * `"image/png"` → `"PNG"`, `"image/jpeg"` → `"JPEG"`, `""` → `"不明"`
+ * `"image/png"` → `"PNG"`, `"image/jpeg"` → `"JPEG"`, `""` → `"—"`
  */
 export function formatMimeType(mime: string): string {
 	const subtype = mime.split("/")[1];
 	if (!subtype) {
-		return "不明";
+		return "—";
 	}
 	return subtype.toUpperCase();
 }

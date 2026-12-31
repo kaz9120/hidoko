@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { addDays } from "~/lib/streak";
-import { withPage } from "./story-page";
 import { StreakWeek } from "./streak-week";
 
 const TODAY = "2026-12-30";
@@ -18,7 +17,6 @@ const meta = {
 	title: "quiz/StreakWeek",
 	component: StreakWeek,
 	args: { today: TODAY, days: undefined },
-	decorators: [withPage],
 	parameters: { frame: "w-80" },
 } satisfies Meta<typeof StreakWeek>;
 

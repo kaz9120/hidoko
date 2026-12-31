@@ -163,8 +163,6 @@ type SnapcropContextValue = {
 	commitCrop: () => void;
 	/** 確定済みクロップを解除して画像全体に戻す。 */
 	resetCrop: () => void;
-	historyIndex: number;
-	historyLength: number;
 	canUndo: boolean;
 	canRedo: boolean;
 	undo: () => void;
@@ -1383,8 +1381,6 @@ export function SnapcropProvider({ children }: { children: ReactNode }) {
 			cropperRef,
 			cropData,
 			setCropData: stableSetCropData,
-			historyIndex: state.image.index,
-			historyLength: state.image.history.length,
 			canUndo: annotCanUndo || imageCanUndo,
 			canRedo: annotCanRedo || imageCanRedo,
 			undo: () => {

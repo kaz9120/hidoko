@@ -40,8 +40,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * 画像未ロード時の空状態ヒーロー (`EmptyHero`)。ロゴ + コピー、
- * ショートカット案内、ドラッグ＆ドロップ案内が中央に立つ。ドラッグ中の
+ * 画像未ロード時の空状態ヒーロー (`EmptyHero`)。ドラッグ中の
  * 見た目の変化は EmptyHero 単体の story (Dragging) で確認できる。
  * @summary 画像未ロード時の空状態ヒーロー
  */
