@@ -226,7 +226,7 @@ export const ja: Translation<typeof en> = {
 	},
 
 	report: {
-		page: "教養の通知表",
+		page: "通知表",
 		description:
 			"10ジャンルの4択問題を解くと、教科ごとの5段階の評価と、得意に合わせた二つ名がつきます。",
 		// ほかの人のリンクから開いたとき（読み上げ用）
@@ -241,12 +241,12 @@ export const ja: Translation<typeof en> = {
 	// 通知表の中身と、人に送るときの文
 	reportCard: {
 		// カードの左に並ぶ数字の、見出しと単位。変えたら、画像も作り直す
-		percent: { label: "初見正答率", unit: "%" },
-		studied: { label: "学んだ問題", unit: "問" },
-		longest: { label: "最長の連続", unit: "日" },
+		percent: { label: "正答率", unit: "%" },
+		studied: { label: "解いた", unit: "問" },
+		longest: { label: "連続記録", unit: "日" },
 		// X などに投稿する文。\n は改行
-		text: "教養の通知表は「{title}」でした。\n#教養クイズ",
-		linkTitle: "教養の通知表は「{title}」 | {site}",
+		text: "通知表は「{title}」でした。\n#教養クイズ",
+		linkTitle: "通知表は「{title}」 | {site}",
 		linkDescription: "初見の正答率は{rate}%。あなたの通知表も作れます。",
 	},
 

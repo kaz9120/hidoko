@@ -7,9 +7,9 @@ const Card = ({ report }: { report: Report }) => (
 );
 
 /**
- * 教養の通知表。10 教科の 5 段階の評価と、得意に合わせた二つ名を、人に送れる 1 枚の画像にする。
+ * 通知表。10 教科の 5 段階の評価と、得意に合わせた二つ名を、人に送れる 1 枚の画像にする。
  *
- * @summary 教養の通知表
+ * @summary 通知表
  */
 const meta = {
 	title: "quiz/ReportCard",

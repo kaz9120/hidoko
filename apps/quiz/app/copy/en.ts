@@ -185,7 +185,7 @@ export const en = {
 	},
 
 	report: {
-		page: "Knowledge report card",
+		page: "Report card",
 		description:
 			"Answer questions in 10 subjects to get your grades and a title that fits your strengths.",
 		sharedTitle: "Shared report card",
@@ -199,7 +199,7 @@ export const en = {
 		percent: { label: "First try", unit: "%" },
 		studied: { label: "Questions", unit: "" },
 		longest: { label: "Best streak", unit: "days" },
-		text: "My knowledge report card: “{title}”\n#KyoyoQuiz",
+		text: "My report card: “{title}”\n#KyoyoQuiz",
 		linkTitle: "Report card: “{title}” | {site}",
 		linkDescription: "First-try accuracy: {rate}%. Get your own.",
 	},
