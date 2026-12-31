@@ -4,6 +4,12 @@
 // OAuth のトークンの発行と /.well-known/* は @cloudflare/workers-oauth-provider に渡す。
 
 import { audit } from "./audit";
+import {
+	AVATAR_PATH,
+	handleDeleteAvatar,
+	handleGetAvatar,
+	handlePutAvatar,
+} from "./avatar";
 import { purgeExpired } from "./cleanup";
 import { AUTHORIZE_PATH, oauthServer, TOKEN_PATH } from "./oauth/server";
 import { handleGoogleCallback, handleGoogleStart } from "./oidc/google";
@@ -73,6 +79,7 @@ const ROUTES: Record<string, Record<string, Handler>> = {
 	"/api/sessions": { GET: handleListSessions },
 	"/api/sessions/revoke-others": { POST: handleRevokeOtherSessions },
 	"/api/account": { PATCH: handleUpdateProfile, DELETE: handleDeleteAccount },
+	"/api/account/avatar": { PUT: handlePutAvatar, DELETE: handleDeleteAvatar },
 	"/api/account/password": { POST: handleChangePassword },
 	"/api/account/email": { POST: handleRequestEmailChange },
 	"/api/passkeys": { GET: handleListPasskeys },
@@ -98,6 +105,10 @@ function methodsFor(path: string): Record<string, Handler> | undefined {
 	const grantId = path.match(/^\/api\/connections\/([^/]+)\/revoke$/)?.[1];
 	if (grantId) {
 		return { POST: (req, env) => handleRevokeConnection(req, env, grantId) };
+	}
+	if (path.startsWith(AVATAR_PATH)) {
+		const id = path.slice(AVATAR_PATH.length);
+		return { GET: (_req, env) => handleGetAvatar(env, id) };
 	}
 	const passkeyId = path.match(/^\/api\/passkeys\/([\w-]+)$/)?.[1];
 	if (passkeyId) {

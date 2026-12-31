@@ -1,4 +1,4 @@
-// /account のデフォルト画面（プロフィール）。表示名とアバター URL を、その場で直す。
+// /account のデフォルト画面（プロフィール）。表示名とアバター画像を、その場で直す。
 // 認証は親レイアウト（routes/account.tsx）の clientLoader が保証する。
 
 import { useState } from "react";
@@ -6,6 +6,7 @@ import { useOutletContext, useRevalidator } from "react-router";
 import { AccountPage } from "~/components/account-page";
 import { AuthButton } from "~/components/auth-button";
 import { AuthField, AuthInput } from "~/components/auth-input";
+import { AvatarField } from "~/components/avatar-field";
 import { updateProfile } from "~/lib/account-api";
 import { errorMessage } from "~/lib/auth-api";
 import { useCopy } from "~/lib/locale";
@@ -21,7 +22,6 @@ export default function AccountProfileRoute() {
 	const { revalidate } = useRevalidator();
 
 	const [displayName, setDisplayName] = useState(user.displayName ?? "");
-	const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? "");
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -32,10 +32,7 @@ export default function AccountProfileRoute() {
 		setError(null);
 		setSavedAt(null);
 		try {
-			await updateProfile({
-				displayName: displayName.trim() || null,
-				avatarUrl: avatarUrl.trim() || null,
-			});
+			await updateProfile({ displayName: displayName.trim() || null });
 			setSavedAt(Date.now());
 			// 親が持つ user を読み直す。しないと、別の画面から戻ったときに保存前の値が出る。
 			void revalidate();
@@ -48,28 +45,18 @@ export default function AccountProfileRoute() {
 
 	return (
 		<AccountPage title={copy.account.nav.profile}>
+			<AvatarField url={user.avatarUrl} />
 			<form onSubmit={onSubmit} className="flex max-w-[480px] flex-col gap-4">
-				<AuthField label={text.displayName} htmlFor="profile-display-name">
+				<AuthField
+					label={text.displayName}
+					htmlFor="profile-display-name"
+					error={error}
+				>
 					<AuthInput
 						id="profile-display-name"
 						maxLength={60}
 						value={displayName}
 						onChange={(e) => setDisplayName(e.target.value)}
-					/>
-				</AuthField>
-
-				<AuthField
-					label={text.avatarUrl}
-					htmlFor="profile-avatar"
-					error={error}
-				>
-					<AuthInput
-						id="profile-avatar"
-						type="url"
-						placeholder="https://example.com/avatar.jpg"
-						hasError={Boolean(error)}
-						value={avatarUrl}
-						onChange={(e) => setAvatarUrl(e.target.value)}
 					/>
 				</AuthField>
 
