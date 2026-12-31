@@ -1,4 +1,4 @@
-import { AgentationDebugGate } from "app-kit";
+import { AgentationDebugGate, Analytics } from "app-kit";
 import { useLayoutEffect } from "react";
 import {
 	isRouteErrorResponse,
@@ -62,8 +62,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 				<Meta />
 				<Links />
 			</head>
-			<body>
+			{/* 入力した文字と写真を外に送らない約束なので、Clarity の画面の記録では中身をすべて伏せる */}
+			<body data-clarity-mask="true">
 				{children}
+				<Analytics />
 				<AgentationDebugGate />
 				<ScrollRestoration />
 				<Scripts />

@@ -7,7 +7,7 @@ export const meta = pageMeta(({ legal }) => legal.privacy);
 export default function Privacy() {
 	const { legal } = useCopy();
 	return (
-		<LegalPage lastUpdated="2026-08-12" title={legal.privacy}>
+		<LegalPage lastUpdated="2026-12-31" title={legal.privacy}>
 			{useLocale() === "ja" ? <Japanese /> : <English />}
 		</LegalPage>
 	);
@@ -19,7 +19,7 @@ function Japanese() {
 			<LegalSection heading="基本方針">
 				<p>
 					note カバー画像（以下「本サービス」）は、note のカバー画像（1280×670
-					PNG）の作成をブラウザだけで完結させることを目的としたツールです。運営者（@kyamamoto9120）は、利用者の情報を集めること自体を目的とせず、本サービスの提供に必要な最小限の範囲でのみ情報を扱います。
+					PNG）の作成をブラウザだけで完結させることを目的としたツールです。運営者（@kyamamoto9120）は、利用者の情報を集めること自体を目的とせず、本サービスの提供と改善に必要な最小限の範囲でのみ情報を扱います。
 				</p>
 			</LegalSection>
 
@@ -57,12 +57,26 @@ function Japanese() {
 					側でアクセスに関する技術的なログが記録されることがありますが、運営者がこれを個人の特定に利用することはありません。
 				</p>
 				<p>
-					現時点でアクセス解析ツールは導入していません。将来導入する場合は、本ポリシーを更新してお知らせします。
+					利用状況を知るために、Google Analytics 4 と Microsoft Clarity
+					を使っています。画面の操作も記録しますが、入力したテキストと画像は伏せます。送信される情報と止め方は、
+					<a
+						className="text-brand underline underline-offset-2 hover:text-brand-hover"
+						href="https://y-kaz.com/privacy/"
+						rel="noreferrer"
+						target="_blank"
+					>
+						y-kaz.com のプライバシーポリシー
+					</a>
+					をご覧ください。
 				</p>
 			</LegalSection>
 
 			<LegalSection heading="Cookie">
-				<p>本サービス自身が Cookie を発行・利用することはありません。</p>
+				<p>
+					本サービス自身が Cookie
+					を発行することはありません。上記のアクセス解析は、ブラウザに Cookie
+					を保存します。
+				</p>
 			</LegalSection>
 
 			<LegalSection heading="お問い合わせ">
@@ -98,8 +112,8 @@ function English() {
 					note Cover Image (the “Service”) is a tool for making note cover
 					images (1280×670 PNG) entirely in your browser. The operator
 					(@kyamamoto9120) does not aim to collect information about you, and
-					handles information only to the minimum extent needed to provide the
-					Service.
+					handles information only to the minimum extent needed to provide and
+					improve the Service.
 				</p>
 			</LegalSection>
 
@@ -143,13 +157,27 @@ function English() {
 					not use them to identify individuals.
 				</p>
 				<p>
-					The Service does not currently use analytics tools. If they are
-					introduced in the future, this policy will be updated.
+					The Service uses Google Analytics 4 and Microsoft Clarity to
+					understand how it is used. Interactions with the page are recorded,
+					but the text you enter and your images are masked. For what is sent
+					and how to opt out, see the{" "}
+					<a
+						className="text-brand underline underline-offset-2 hover:text-brand-hover"
+						href="https://y-kaz.com/en/privacy/"
+						rel="noreferrer"
+						target="_blank"
+					>
+						y-kaz.com privacy policy
+					</a>
+					.
 				</p>
 			</LegalSection>
 
 			<LegalSection heading="Cookies">
-				<p>The Service itself does not set or use cookies.</p>
+				<p>
+					The Service itself does not set any cookies. The analytics tools above
+					store cookies in your browser.
+				</p>
 			</LegalSection>
 
 			<LegalSection heading="Contact">

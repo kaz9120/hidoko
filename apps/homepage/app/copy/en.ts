@@ -50,6 +50,11 @@ export const en = {
 		},
 	},
 
+	legal: {
+		privacy: "Privacy Policy",
+		updated: "Last updated: {date}",
+	},
+
 	error: {
 		notFound: "Page not found",
 		unexpected: "Something went wrong. Please reload the page.",

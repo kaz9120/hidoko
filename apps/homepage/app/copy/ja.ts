@@ -62,6 +62,12 @@ export const ja: Translation<typeof en> = {
 		},
 	},
 
+	// いちばん下のリンクと、開いたページの見出し。本文は app/routes/privacy.tsx にある
+	legal: {
+		privacy: "プライバシーポリシー",
+		updated: "最終更新日: {date}",
+	},
+
 	error: {
 		notFound: "ページが見つかりません",
 		unexpected: "エラーが起きました。ページを読み込み直してください。",

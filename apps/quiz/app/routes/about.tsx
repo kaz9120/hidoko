@@ -82,6 +82,14 @@ function Japanese() {
 					記事はWikipedia、書体はGoogle
 					Fontsから読み込み、アプリはCloudflareで配信しています。それぞれの事業者に、IPアドレスなどの接続の情報が送られます。
 				</p>
+				<p>
+					使われ方を知るために、アクセス解析（Google Analytics 4とMicrosoft
+					Clarity）を使っています。画面の操作も記録しますが、画面の文字と画像は伏せます。送られる情報と止め方は、
+					<Link external href="https://y-kaz.com/privacy/">
+						y-kaz.comのプライバシーポリシー
+					</Link>
+					にあります。
+				</p>
 			</Section>
 		</div>
 	);
@@ -186,6 +194,16 @@ function English() {
 					Articles are loaded from Wikipedia, fonts are loaded from Google
 					Fonts, and the app is delivered by Cloudflare. Connection information
 					such as your IP address is sent to each of these providers.
+				</p>
+				<p>
+					The app uses analytics tools (Google Analytics 4 and Microsoft
+					Clarity) to understand how it is used. Interactions with the page are
+					recorded, but the text and images on it are masked. For what is sent
+					and how to opt out, see the{" "}
+					<Link external href="https://y-kaz.com/en/privacy/">
+						y-kaz.com privacy policy
+					</Link>
+					.
 				</p>
 			</Section>
 		</div>

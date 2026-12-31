@@ -1,3 +1,4 @@
+import { Analytics } from "app-kit";
 import {
 	isRouteErrorResponse,
 	Links,
@@ -38,6 +39,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 			</head>
 			<body>
 				{children}
+				<Analytics />
 				<ScrollRestoration />
 				<Scripts />
 			</body>
