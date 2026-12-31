@@ -53,7 +53,7 @@
 		{
 			"binding": "QUESTION_STATS",
 			"database_name": "hidoko-quiz-stats",
-			"database_id": "00000000-0000-0000-0000-000000000000",
+			"database_id": "479a3238-ad17-4a05-8ba3-317fd7d9dc21",
 			"migrations_dir": "migrations"
 		}
 	],
