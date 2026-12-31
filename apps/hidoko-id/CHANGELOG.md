@@ -1,5 +1,19 @@
 # hidoko-id
 
+## [0.25.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.24.0...hidoko-id-v0.25.0) (2026-12-31)
+
+
+### Features
+
+* ボタンの言葉を減らし、対象そのものを押せるようにする ([#473](https://github.com/kaz9120/hidoko/issues/473)) ([d522bf2](https://github.com/kaz9120/hidoko/commit/d522bf2320d0de734277c55d06da1ecebb58962f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * app-kit bumped to 1.4.0
+
 ## [0.24.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.23.1...hidoko-id-v0.24.0) (2026-12-31)
 
 

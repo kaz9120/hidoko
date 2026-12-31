@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.4](https://github.com/kaz9120/hidoko/compare/homepage-v0.6.3...homepage-v0.6.4) (2026-12-31)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * app-kit bumped to 1.4.0
+
 ## [0.6.3](https://github.com/kaz9120/hidoko/compare/homepage-v0.6.2...homepage-v0.6.3) (2026-12-31)
 
 

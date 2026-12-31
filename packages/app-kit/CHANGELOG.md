@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/kaz9120/hidoko/compare/app-kit-v1.3.4...app-kit-v1.4.0) (2026-12-31)
+
+
+### Features
+
+* ボタンの言葉を減らし、対象そのものを押せるようにする ([#473](https://github.com/kaz9120/hidoko/issues/473)) ([d522bf2](https://github.com/kaz9120/hidoko/commit/d522bf2320d0de734277c55d06da1ecebb58962f))
+
 ## [1.3.4](https://github.com/kaz9120/hidoko/compare/app-kit-v1.3.3...app-kit-v1.3.4) (2026-12-31)
 
 
