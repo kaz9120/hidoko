@@ -1,4 +1,5 @@
-import { CopyIcon, DownloadIcon } from "lucide-react";
+import { useDone } from "app-kit";
+import { CheckIcon, CopyIcon, DownloadIcon } from "lucide-react";
 import { useState } from "react";
 import {
 	Button,
@@ -36,6 +37,7 @@ export function ExportActions() {
 		highlights,
 	} = useSnapcrop();
 	const [isCopying, setIsCopying] = useState(false);
+	const [copied, markCopied] = useDone();
 	const [isDownloading, setIsDownloading] = useState(false);
 
 	// 枠を触っている途中で書き出したら、そこで確定させる。書き出した直後の
@@ -63,7 +65,7 @@ export function ExportActions() {
 			});
 			const ok = await writeImageToClipboard(blob);
 			if (ok) {
-				toast.add({ title: save.copied, type: "success" });
+				markCopied();
 			} else {
 				toast.add({
 					title: save.copyFailed,
@@ -104,6 +106,7 @@ export function ExportActions() {
 
 	return (
 		<ExportActionsView
+			copied={copied}
 			disabled={!image}
 			isCopying={isCopying}
 			isDownloading={isDownloading}
@@ -116,6 +119,8 @@ export function ExportActions() {
 export type ExportActionsViewProps = {
 	/** 画像未ロードなど、書き出し対象がないときに全体を無効化する。 */
 	disabled?: boolean;
+	/** コピーした直後。アイコンをチェックに替えて知らせる */
+	copied?: boolean;
 	isCopying?: boolean;
 	isDownloading?: boolean;
 	onCopy: () => void;
@@ -128,6 +133,7 @@ export type ExportActionsViewProps = {
  */
 export function ExportActionsView({
 	disabled,
+	copied,
 	isCopying,
 	isDownloading,
 	onCopy,
@@ -159,12 +165,19 @@ export function ExportActionsView({
 				onClick={onCopy}
 				size="sm"
 			>
-				<CopyIcon className="[stroke-width:2]" />
+				{copied ? (
+					<CheckIcon className="[stroke-width:2]" />
+				) : (
+					<CopyIcon className="[stroke-width:2]" />
+				)}
 				{save.copy}
 				<Kbd className="border-transparent bg-fg-on-brand/15 text-fg-on-brand/80">
 					⌘C
 				</Kbd>
 			</Button>
+			<span className="sr-only" role="status">
+				{copied && save.copied}
+			</span>
 		</div>
 	);
 }

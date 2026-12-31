@@ -156,11 +156,10 @@ export const ja: Translation<typeof en> = {
 	// AI とつなぐ
 	connect: {
 		page: "AI とつなぐ",
-		how: "この URL を {settings} に追加します。",
-		settings: "Claude のコネクタの設定",
+		// Claude と ChatGPT の下の行。押すと URL をコピーする
+		url: "MCP の URL",
 		claudeCode: "Claude Code",
 		claudeCodeLead: "接続と、書くための skill が入ります。",
-		copy: "コピー",
 	},
 
 	// うまくいかなかったとき

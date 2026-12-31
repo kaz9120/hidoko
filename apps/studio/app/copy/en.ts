@@ -131,11 +131,9 @@ export const en = {
 
 	connect: {
 		page: "Connect AI",
-		how: "Add this URL in {settings}.",
-		settings: "Claude’s connector settings",
+		url: "MCP URL",
 		claudeCode: "Claude Code",
 		claudeCodeLead: "Adds the connection and the writing skills.",
-		copy: "Copy",
 	},
 
 	errors: {

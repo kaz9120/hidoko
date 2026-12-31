@@ -289,8 +289,10 @@ export const ja: Translation<typeof en> = {
 	share: {
 		share: "共有する",
 		failed: "共有できませんでした",
+		// ここから下は、パソコンのアイコン（マウスを乗せると出る名前）
 		post: "Xに投稿",
 		copy: "リンクをコピー",
+		// 読み上げ用
 		copied: "リンクをコピーしました",
 		copyFailed: "リンクをコピーできませんでした",
 		saveImage: "画像を保存",
