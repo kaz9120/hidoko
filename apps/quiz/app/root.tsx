@@ -18,6 +18,7 @@ import {
 import faviconUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import type { Route } from "./+types/root";
 import "./globals.css";
+import { startAnswerStats } from "./lib/answer-stats";
 import { handoverScript, receiveHandover } from "./lib/handover";
 import { useCopy, useLocale } from "./lib/locale";
 import { warmQuestions } from "./lib/questions";
@@ -92,6 +93,7 @@ export default function App() {
 	useEffect(() => {
 		warmQuestions().catch(() => {});
 	}, []);
+	useEffect(() => startAnswerStats(), []);
 	return (
 		<TooltipProvider>
 			<Outlet />

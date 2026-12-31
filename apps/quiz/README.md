@@ -87,6 +87,26 @@ bun --filter quiz deploy             # Cloudflare Workers にデプロイ
 - 復習に出るのは、一度でも間違えた問題。続けて正解した回数に応じて、1、3、7、14、30 日の間を空ける。
 - 「先に取り組む分野」は出題の割合と間違える割合を掛けた値の大きい順に並べる。出題の割合そのものは画面に出さない。
 
+## 問題ごとの全体の正答率
+
+全員の解答を、問題ごとに足した数だけを D1（`hidoko-quiz-stats`）に残す。画面には出していない。
+
+- 端末は解答をためておき、出題が終わったときか画面を離れたときに、まとめて `/api/answers` へ送る（[app/lib/answer-stats.ts](app/lib/answer-stats.ts)）。ログインしていなくても送る。誰の解答かは送らない。
+- 初めて解いたとき（`first_*`）と 2 回目以降（`repeat_*`）を分けて数える。難しさを見るときは `first_*` を使う。成績を消した人や、ログインせずに別の端末で解いた人は、もう一度「初めて」に数える。
+- 設問か選択肢を直すと `version` が変わり、新しい行で数え直す。解説や出典を直しても変わらない。
+- 1 つの IP からの数と、1 日の合計に上限がある（[workers/question-stats.ts](workers/question-stats.ts)）。`answer_days` が上限で止まる日が続いたら、いたずらか、上限を上げる時期かを見る。
+- migration はデプロイでは当たらない。スキーマを変えるときは、マージの前に本番へ当てる。手元で試すときは `bunx wrangler d1 migrations apply hidoko-quiz-stats --local` で当てる。
+
+難しい順に見る（今の版だけ、20 人以上が解いた問題）:
+
+```sql
+SELECT question_id, first_total, round(100.0 * first_correct / first_total, 1) AS percent
+FROM question_stats AS s
+WHERE first_total >= 20
+  AND since = (SELECT max(since) FROM question_stats WHERE question_id = s.question_id)
+ORDER BY percent LIMIT 50;
+```
+
 ## 予想得点
 
 - 初めて解いたときの正答率を領域ごとに出し、50 点満点に直して足したもの。分析の画面に出す。解いた数が少ないうちは、前回の成績か、なければ決まった値に寄せる。時事は本番で問われる領域に数える。
