@@ -38,10 +38,13 @@ export function GenreAccuracy({ progress }: { progress: Progress }) {
 								<span className="min-w-0 flex-1 text-fg-strong">
 									{genres[genre].name}
 								</span>
-								<span aria-hidden="true" className="flex w-32 shrink-0 gap-0.5">
+								<span
+									aria-hidden="true"
+									className="flex w-27 shrink-0 gap-0.5 sm:w-32"
+								>
 									{topics.map(({ topic, rate }) => (
 										<span
-											className={`size-5 rounded-sm ${tint(rate)}`}
+											className={`size-4 rounded-sm sm:size-5 ${tint(rate)}`}
 											key={topic}
 										/>
 									))}
