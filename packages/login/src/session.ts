@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
-import type { Account } from "../app/lib/changes";
+
 import { refreshTokens, resourceOf, revokeTokens, type Tokens } from "./oauth";
-import type { Env } from "./types";
+import type { Account, LoginEnv as Env } from "./types";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** 使わないまま切れるまでの日数。アカウントのサイトの更新トークンに合わせる */
@@ -57,7 +57,7 @@ export class LoginSession extends DurableObject<Env> {
 	private async revoke(tokens: Tokens): Promise<void> {
 		await revokeTokens(this.env, tokens).catch((err) => {
 			// 預かったトークンは消したので、この端末からはもう使えない
-			console.error("[quiz] revoking tokens failed", err);
+			console.error("[login] revoking tokens failed", err);
 		});
 	}
 

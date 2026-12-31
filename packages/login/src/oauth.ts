@@ -1,10 +1,9 @@
 // アカウントのサイト（id.y-kaz.com）に対する、OAuth クライアントとしての処理。
 // トークンはこの Worker の中だけで扱い、ブラウザには渡さない。
 
-import { getCopy } from "../app/copy";
-import type { Env } from "./types";
+import type { LoginEnv as Env } from "./types";
 
-const CLIENT_PATH = "/oauth/client.json";
+export const CLIENT_PATH = "/oauth/client.json";
 export const CALLBACK_PATH = "/auth/callback";
 
 export interface Tokens {
@@ -20,14 +19,11 @@ const redirectUri = (env: Env) => env.PUBLIC_ORIGIN + CALLBACK_PATH;
 /** このアプリの画面から使うトークンの宛先。hidoko-id の OAUTH_RESOURCES と合わせる */
 export const resourceOf = (env: Env) => `${env.PUBLIC_ORIGIN}/api`;
 
-/** MCP クライアントが使うトークンの宛先。画面のトークンとは分け、互いに使えないようにする */
-export const mcpResourceOf = (env: Env) => `${env.PUBLIC_ORIGIN}/mcp`;
-
 /** GET /oauth/client.json — アカウントのサイトが読みに来る、このアプリの情報 */
-export const clientDocument = (env: Env) =>
+export const clientDocument = (env: Env, name: string) =>
 	Response.json({
 		client_id: env.PUBLIC_ORIGIN + CLIENT_PATH,
-		client_name: getCopy("ja").site.name,
+		client_name: name,
 		client_uri: `${env.PUBLIC_ORIGIN}/`,
 		redirect_uris: [redirectUri(env)],
 		grant_types: ["authorization_code", "refresh_token"],

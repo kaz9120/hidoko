@@ -2,146 +2,42 @@
 
 import type { Locale } from "app-kit/copy";
 import { basePath, localePath } from "app-kit/locale";
+import {
+	authenticate,
+	CLIENT_DOCUMENT,
+	isSameOrigin,
+	loginRoutes,
+} from "login";
+import { getCopy } from "../app/copy";
 import { MAX_ANSWERS, parseAnswerStat } from "../app/lib/answer-stats";
 import { MAX_CHANGES, parseChange } from "../app/lib/changes";
 import { parseReport, reportQuery } from "../app/lib/report";
 import { REPORT_IMAGE, shareMeta } from "../app/lib/share-meta";
 import { ogDir, ogImage, SITE_URL } from "../app/lib/site";
-import { SESSION_DAYS } from "./login-session";
 import { isMcpPath, mcpServer } from "./mcp";
-import {
-	authorizeUrl,
-	CALLBACK_PATH,
-	clientDocument,
-	exchangeCode,
-	randomToken,
-	sha256,
-} from "./oauth";
 import { addAnswers } from "./question-stats";
 import { drawReportImage } from "./report-image";
 import type { Env } from "./types";
 
-export { LoginSession } from "./login-session";
+export { LoginSession } from "login";
 export { StudyData } from "./study-data";
 
-// __Host- を付けると、y-kaz.com の他のサブドメインには送られず、そちらから上書きもできない
-const SESSION_COOKIE = "__Host-session";
-const LOGIN_COOKIE = "__Host-login";
-const LOGIN_SECONDS = 10 * 60;
 const MAX_BODY_BYTES = 2_000_000;
 const MAX_ANSWERS_BYTES = 64_000;
 
 type Handler = (request: Request, env: Env) => Promise<Response>;
 
-const CLIENT_DOCUMENT = "GET /oauth/client.json";
-
 const ROUTES: Record<string, Handler> = {
-	[CLIENT_DOCUMENT]: async (_, env) => clientDocument(env),
-	"GET /auth/login": handleLogin,
-	[`GET ${CALLBACK_PATH}`]: handleCallback,
-	"GET /api/me": handleMe,
+	...loginRoutes({
+		clientName: getCopy("ja").site.name,
+		returnPath: (lang) => localePath(lang, "/account"),
+	}),
 	"POST /api/sync": handleSync,
-	"POST /api/signout": handleSignOut,
 	"POST /api/answers": handleAnswers,
 };
 
-const cookie = (name: string, value: string, maxAge: number) =>
-	`${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
-
-const readCookie = (request: Request, name: string) =>
-	(request.headers.get("cookie") ?? "")
-		.split(";")
-		.map((part) => part.trim())
-		.find((part) => part.startsWith(`${name}=`))
-		?.slice(name.length + 1);
-
-const sessionCookie = (token: string) =>
-	cookie(SESSION_COOKIE, token, SESSION_DAYS * 24 * 60 * 60);
-
 const error = (status: number, code: string) =>
 	Response.json({ error: code }, { status });
-
-const sessionOf = async (env: Env, token: string) =>
-	env.LOGIN_SESSION.get(env.LOGIN_SESSION.idFromName(await sha256(token)));
-
-/** ログイン中のアカウントと、期限を延ばす cookie。ログインしていなければ null */
-async function authenticate(request: Request, env: Env) {
-	const token = readCookie(request, SESSION_COOKIE);
-	if (!token) return null;
-	const account = await (await sessionOf(env, token)).account();
-	return (
-		account && { account, headers: { "Set-Cookie": sessionCookie(token) } }
-	);
-}
-
-/** GET /auth/login — アカウントのサイトへ送る */
-async function handleLogin(request: Request, env: Env): Promise<Response> {
-	const state = randomToken();
-	const verifier = randomToken();
-	// 戻ってきたときに、始めた画面と同じ言語で開く
-	const lang = new URL(request.url).searchParams.get("lang");
-	const locale = lang === "en" ? "en" : "ja";
-	return new Response(null, {
-		status: 302,
-		headers: {
-			Location: await authorizeUrl(env, state, verifier),
-			"Set-Cookie": cookie(
-				LOGIN_COOKIE,
-				`${state}.${verifier}.${locale}`,
-				LOGIN_SECONDS,
-			),
-		},
-	});
-}
-
-/** GET /auth/callback — アカウントのサイトから戻り、この端末のログインを始める */
-async function handleCallback(request: Request, env: Env): Promise<Response> {
-	const params = new URL(request.url).searchParams;
-	const headers = new Headers();
-	headers.append("Set-Cookie", cookie(LOGIN_COOKIE, "", 0));
-	const [state, verifier, lang] =
-		readCookie(request, LOGIN_COOKIE)?.split(".") ?? [];
-	const account = localePath(lang === "en" ? "en" : "ja", "/account");
-	const back = (result: string) => {
-		headers.set("Location", `${env.PUBLIC_ORIGIN}${account}#${result}`);
-		return new Response(null, { status: 302, headers });
-	};
-
-	const code = params.get("code");
-	// 自分で始めたログインだけを受け取る。他人のアカウントにログインさせられるのを防ぐ
-	if (
-		!code ||
-		!state ||
-		!verifier ||
-		params.get("state") !== state ||
-		params.get("iss") !== env.ID_ORIGIN
-	) {
-		return back("login-failed");
-	}
-	try {
-		const tokens = await exchangeCode(env, code, verifier);
-		if (!tokens) return back("login-failed");
-		const token = randomToken();
-		const started = await (await sessionOf(env, token)).start(tokens);
-		if (!started) return back("login-failed");
-		const old = readCookie(request, SESSION_COOKIE);
-		if (old) await (await sessionOf(env, old)).end();
-		headers.append("Set-Cookie", sessionCookie(token));
-		return back("logged-in");
-	} catch (err) {
-		console.error("[quiz] login failed", err);
-		return back("login-failed");
-	}
-}
-
-/** GET /api/me */
-async function handleMe(request: Request, env: Env): Promise<Response> {
-	const auth = await authenticate(request, env);
-	return Response.json(
-		{ account: auth?.account ?? null },
-		{ headers: auth?.headers },
-	);
-}
 
 /** POST /api/sync — 端末の変更を受け取り、ほかの端末の変更を返す */
 async function handleSync(request: Request, env: Env): Promise<Response> {
@@ -196,16 +92,6 @@ async function handleAnswers(request: Request, env: Env): Promise<Response> {
 		await addAnswers(env, answers);
 	}
 	return new Response(null, { status: 204 });
-}
-
-/** POST /api/signout */
-async function handleSignOut(request: Request, env: Env): Promise<Response> {
-	const token = readCookie(request, SESSION_COOKIE);
-	if (token) await (await sessionOf(env, token)).end();
-	return Response.json(
-		{},
-		{ headers: { "Set-Cookie": cookie(SESSION_COOKIE, "", 0) } },
-	);
 }
 
 const SHARE_PAGES = ["/report", "/challenge"];
@@ -291,13 +177,6 @@ async function reportImage(
 		console.error("[quiz] report image failed", err);
 		return fallback();
 	}
-}
-
-/** この画面から送られたか。他のサブドメインは same-site なので、SameSite の cookie だけでは防げない */
-function isSameOrigin(request: Request, env: Env): boolean {
-	const site = request.headers.get("sec-fetch-site");
-	if (site) return site === "same-origin";
-	return request.headers.get("origin") === env.PUBLIC_ORIGIN;
 }
 
 /** 1 つの IP からの回数が、制限に収まっているか */

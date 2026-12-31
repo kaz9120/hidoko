@@ -7,13 +7,15 @@ import { getCopy } from "../app/copy";
 import { EMPTY_STATE, type StudyState } from "../app/lib/changes";
 import { GENRE_IDS, TOPIC_IDS } from "../app/lib/genres";
 import { missedQuestions, overview, reviews, topics, trend } from "./analysis";
-import { mcpResourceOf } from "./oauth";
 import type { Env } from "./types";
 
 const METADATA_PATH = "/.well-known/oauth-protected-resource/mcp";
 
 export const isMcpPath = (pathname: string) =>
 	pathname === "/mcp" || pathname === METADATA_PATH;
+
+/** トークンの宛先。画面のトークンとは分け、互いに使えないようにする */
+const mcpResourceOf = (env: Env) => `${env.PUBLIC_ORIGIN}/mcp`;
 
 const { genres, site } = getCopy("ja");
 
