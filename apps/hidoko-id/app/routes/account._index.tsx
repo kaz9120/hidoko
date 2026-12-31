@@ -2,7 +2,7 @@
 // 認証は親レイアウト（routes/account.tsx）の clientLoader が保証する。
 
 import { useState } from "react";
-import { useOutletContext } from "react-router";
+import { useOutletContext, useRevalidator } from "react-router";
 import { AccountPage } from "~/components/account-page";
 import { AuthButton } from "~/components/auth-button";
 import { AuthField, AuthInput } from "~/components/auth-input";
@@ -18,6 +18,7 @@ export default function AccountProfileRoute() {
 	const copy = useCopy();
 	const text = copy.account.profile;
 	const { user } = useOutletContext<AccountContext>();
+	const { revalidate } = useRevalidator();
 
 	const [displayName, setDisplayName] = useState(user.displayName ?? "");
 	const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? "");
@@ -36,6 +37,8 @@ export default function AccountProfileRoute() {
 				avatarUrl: avatarUrl.trim() || null,
 			});
 			setSavedAt(Date.now());
+			// 親が持つ user を読み直す。しないと、別の画面から戻ったときに保存前の値が出る。
+			void revalidate();
 		} catch (err) {
 			setError(errorMessage(err));
 		} finally {
