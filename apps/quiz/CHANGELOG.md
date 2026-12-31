@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.13.0...quiz-v1.14.0) (2026-12-31)
+
+
+### Features
+
+* **quiz:** トップをおまかせと復習に絞り、通知表を分析に埋め込む ([#441](https://github.com/kaz9120/hidoko/issues/441)) ([1fa3829](https://github.com/kaz9120/hidoko/commit/1fa3829e813448b5e0f94f0a16fda9e9146e0ec8))
+
 ## [1.13.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.12.1...quiz-v1.13.0) (2026-12-31)
 
 
