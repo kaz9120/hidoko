@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.12.1...quiz-v1.13.0) (2026-12-31)
+
+
+### Features
+
+* 個人サイト、note カバー画像、教養クイズでアクセスを計測する ([#439](https://github.com/kaz9120/hidoko/issues/439)) ([6d3bd6e](https://github.com/kaz9120/hidoko/commit/6d3bd6e66afa822c61fae3fd6e2e88ecb85d8af1))
+
 ## [1.12.1](https://github.com/kaz9120/hidoko/compare/quiz-v1.12.0...quiz-v1.12.1) (2026-12-31)
 
 
