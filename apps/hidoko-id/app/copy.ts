@@ -177,7 +177,7 @@ export const copy = {
 			"パスワードは、英字と数字を含む12文字以上にしてください。",
 		invalid_credentials: "メールアドレスまたはパスワードが違います。",
 		token_expired:
-			"リンクの期限が切れているか、すでに使われています。もう一度やり直してください。",
+			"リンクが無効か、期限が切れています。もう一度やり直してください。",
 		current_password_required: "現在のパスワードを入力してください。",
 		current_password_mismatch: "現在のパスワードが違います。",
 		email_unchanged: "現在と同じメールアドレスです。",
