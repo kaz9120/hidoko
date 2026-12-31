@@ -175,7 +175,7 @@ function walk(dir: string, out: string[]) {
 				"build",
 				// Worker は画面を持たない。CSP の `font-src` などをクラスと取り違える
 				"workers",
-				// Hokuchi のスライドは、Takibi ではなくスライドのテーマの色を使う
+				// ブランドスタジオのスライドは、Takibi ではなくスライドのテーマの色を使う
 				"stage",
 				"storybook-static",
 				".react-router",

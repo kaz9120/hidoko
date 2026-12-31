@@ -1,0 +1,17 @@
+{
+	"name": "brand-studio",
+	"description": "話したことから、記事とスライドを作る。ブランドスタジオ（studio.y-kaz.com）への接続と、書くための skill",
+	"author": {
+		"name": "kyamamoto9120",
+		"url": "https://y-kaz.com/"
+	},
+	"homepage": "https://studio.y-kaz.com/",
+	"privacyPolicyUrl": "https://id.y-kaz.com/privacy",
+	"repository": "https://github.com/kaz9120/hidoko",
+	"mcpServers": {
+		"brand-studio": {
+			"type": "http",
+			"url": "https://studio.y-kaz.com/mcp"
+		}
+	}
+}

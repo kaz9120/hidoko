@@ -33,7 +33,7 @@ export const ja: Translation<typeof en> = {
 	apps: {
 		"note-ogp": "note カバー画像",
 		quiz: "教養クイズ",
-		hokuchi: "Hokuchi",
+		studio: "ブランドスタジオ",
 	},
 
 	// アプリの接続を許可する画面（Claude などをつなぐとき）

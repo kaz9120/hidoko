@@ -7,8 +7,8 @@
 	},
 	"plugins": [
 		{
-			"name": "hokuchi",
-			"source": "./plugins/hokuchi",
+			"name": "brand-studio",
+			"source": "./plugins/brand-studio",
 			"description": "話したことから、記事とスライドを作る"
 		}
 	]

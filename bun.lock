@@ -16,7 +16,7 @@
     },
     "apps/hidoko-id": {
       "name": "hidoko-id",
-      "version": "0.22.2",
+      "version": "0.23.1",
       "dependencies": {
         "@cloudflare/workers-oauth-provider": "^1.5.0",
         "@simplewebauthn/browser": "^14.2.0",
@@ -42,44 +42,9 @@
         "wrangler": "^4.98.0",
       },
     },
-    "apps/hokuchi": {
-      "name": "hokuchi",
-      "version": "0.0.0",
-      "dependencies": {
-        "@cloudflare/puppeteer": "^2.0.0",
-        "@cloudflare/workers-oauth-provider": "^1.5.0",
-        "@modelcontextprotocol/server": "^2.6.0",
-        "app-kit": "workspace:*",
-        "login": "workspace:*",
-        "lucide-react": "^1.17.0",
-        "motion": "^14.0.0",
-        "react": "^19.2.7",
-        "react-dom": "^19.2.7",
-        "react-router": "^7.17.0",
-        "sucrase": "^3.35.1",
-        "takibi-design-system": "^0.1.0",
-        "zod": "^4.6.6",
-      },
-      "devDependencies": {
-        "@modelcontextprotocol/client": "^2.6.0",
-        "@react-router/dev": "^7.17.0",
-        "@react-router/node": "^7.17.0",
-        "@storybook/react-vite": "^10.4.2",
-        "@tailwindcss/vite": "^4.3.0",
-        "@types/bun": "^1.4.4",
-        "@types/react": "^19.2.17",
-        "@types/react-dom": "^19.2.3",
-        "@vitejs/plugin-react": "^5.0.0",
-        "playwright": "~1.59.1",
-        "tailwindcss": "^4.3.0",
-        "vite": "^7.3.5",
-        "vite-tsconfig-paths": "^5.1.4",
-        "wrangler": "^4.98.0",
-      },
-    },
     "apps/homepage": {
       "name": "homepage",
-      "version": "0.6.2",
+      "version": "0.6.3",
       "dependencies": {
         "app-kit": "workspace:*",
         "class-variance-authority": "^0.7.1",
@@ -104,7 +69,7 @@
     },
     "apps/note-ogp": {
       "name": "note-ogp",
-      "version": "0.22.2",
+      "version": "0.22.3",
       "dependencies": {
         "app-kit": "workspace:*",
         "html-to-image": "^1.11.13",
@@ -131,7 +96,7 @@
     },
     "apps/quiz": {
       "name": "quiz",
-      "version": "1.17.1",
+      "version": "1.17.3",
       "dependencies": {
         "@cloudflare/workers-oauth-provider": "^1.5.0",
         "@modelcontextprotocol/server": "^2.6.0",
@@ -163,7 +128,7 @@
     },
     "apps/snapcrop": {
       "name": "snapcrop",
-      "version": "0.25.3",
+      "version": "0.25.4",
       "dependencies": {
         "app-kit": "workspace:*",
         "lucide-react": "^1.17.0",
@@ -208,9 +173,44 @@
         "wrangler": "^4.98.0",
       },
     },
+    "apps/studio": {
+      "name": "studio",
+      "version": "1.0.1",
+      "dependencies": {
+        "@cloudflare/puppeteer": "^2.0.0",
+        "@cloudflare/workers-oauth-provider": "^1.5.0",
+        "@modelcontextprotocol/server": "^2.6.0",
+        "app-kit": "workspace:*",
+        "login": "workspace:*",
+        "lucide-react": "^1.17.0",
+        "motion": "^14.0.0",
+        "react": "^19.2.7",
+        "react-dom": "^19.2.7",
+        "react-router": "^7.17.0",
+        "sucrase": "^3.35.1",
+        "takibi-design-system": "^0.1.0",
+        "zod": "^4.6.6",
+      },
+      "devDependencies": {
+        "@modelcontextprotocol/client": "^2.6.0",
+        "@react-router/dev": "^7.17.0",
+        "@react-router/node": "^7.17.0",
+        "@storybook/react-vite": "^10.4.2",
+        "@tailwindcss/vite": "^4.3.0",
+        "@types/bun": "^1.4.4",
+        "@types/react": "^19.2.17",
+        "@types/react-dom": "^19.2.3",
+        "@vitejs/plugin-react": "^5.0.0",
+        "playwright": "~1.59.1",
+        "tailwindcss": "^4.3.0",
+        "vite": "^7.3.5",
+        "vite-tsconfig-paths": "^5.1.4",
+        "wrangler": "^4.98.0",
+      },
+    },
     "packages/app-kit": {
       "name": "app-kit",
-      "version": "1.3.3",
+      "version": "1.3.4",
       "dependencies": {
         "agentation": "^3.0.2",
       },
@@ -227,7 +227,7 @@
     },
     "packages/login": {
       "name": "login",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "dependencies": {
         "@cloudflare/workers-oauth-provider": "^1.5.0",
       },
@@ -1500,8 +1500,6 @@
 
     "hidoko-storybook": ["hidoko-storybook@workspace:apps/storybook"],
 
-    "hokuchi": ["hokuchi@workspace:apps/hokuchi"],
-
     "homedir-polyfill": ["homedir-polyfill@1.0.3", "", { "dependencies": { "parse-passwd": "^1.0.0" } }, "sha512-eSmmWE5bZTK2Nou4g0AI3zZ9rswp7GRKoKXS1BLUkvPviOqs4YTN1djQIqrXy9k5gEtdLPy86JjRwsNM9tnDcA=="],
 
     "homepage": ["homepage@workspace:apps/homepage"],
@@ -2151,6 +2149,8 @@
     "strip-indent": ["strip-indent@4.1.1", "", {}, "sha512-SlyRoSkdh1dYP0PzclLE7r0M9sgbFKKMFXpFRUMNuKhQSbC6VQIGzq3E0qsfvGJaUFJPGv6Ws1NZ/haTAjfbMA=="],
 
     "strip-json-comments": ["strip-json-comments@3.1.1", "", {}, "sha512-6fPc+R4ihwqP6N/aIv2f1gMH8lOVtWQHoqC4yK6oSDVVocumAsfCqjkXnqiYMhmMwS/mEHLp7Vehlt3ql6lEig=="],
+
+    "studio": ["studio@workspace:apps/studio"],
 
     "sucrase": ["sucrase@3.35.1", "", { "dependencies": { "@jridgewell/gen-mapping": "^0.3.2", "commander": "^4.0.0", "lines-and-columns": "^1.1.6", "mz": "^2.7.0", "pirates": "^4.0.1", "tinyglobby": "^0.2.11", "ts-interface-checker": "^0.1.9" }, "bin": { "sucrase": "bin/sucrase", "sucrase-node": "bin/sucrase-node" } }, "sha512-DhuTmvZWux4H1UOnWMB3sk0sbaCVOoQZjv8u1rDoTV0HTdGem9hkAZtl4JZy8P2z4Bg0nT+YMeOFyVr4zcG5Tw=="],
 

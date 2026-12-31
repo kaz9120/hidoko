@@ -1,7 +1,0 @@
-# ローカルで、手元の hidoko-id にログインするための設定。README の「手元で動かす」を見る。
-PUBLIC_ORIGIN=http://localhost:8790
-# 本番では別のサイト。手元ではパスで分ける
-SLIDES_ORIGIN=http://localhost:8790/__slides
-ID_ORIGIN=http://localhost:8787
-# 文書の URL は公開の https しか使えないので、ローカルでは KV に登録したクライアントを名乗る
-OAUTH_CLIENT_ID=hokuchi-dev
