@@ -24,8 +24,6 @@ export const ja: Translation<typeof en> = {
 		captureUnavailable: "このブラウザでは画面を撮れません",
 		file: "画像を開く",
 		paste: "貼り付け",
-		// ボタンの下に小さく出る
-		orDrop: "貼り付けやドロップでも開けます",
 		// 画像をドラッグしている間に出る
 		drop: "ここにドロップして開く",
 		dropToReplace: "ここにドロップして差し替え",

@@ -15,7 +15,6 @@ export const en = {
 		captureUnavailable: "Screen capture isn’t available in this browser",
 		file: "Open image",
 		paste: "Paste",
-		orDrop: "or paste or drop an image",
 		drop: "Drop to open",
 		dropToReplace: "Drop to replace",
 		nothingToPaste: "There’s no image on the clipboard.",

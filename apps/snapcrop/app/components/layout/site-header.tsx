@@ -26,7 +26,7 @@ import { isInputTarget } from "~/lib/input-target";
 import { useCopy } from "~/lib/locale";
 
 export function SiteHeader() {
-	const { canUndo, canRedo, undo, redo } = useSnapcrop();
+	const { image, canUndo, canRedo, undo, redo } = useSnapcrop();
 	const { open, header } = useCopy();
 	const { canCapture, isCapturing, capture, paste, openFile, fileInput } =
 		useImageImport();
@@ -70,48 +70,57 @@ export function SiteHeader() {
 				snapcrop
 			</h1>
 
-			<Divider />
+			{/* 画像がないうちは、使えない道具を並べない。取り込みのボタンは画面の中央にある */}
+			{image && (
+				<>
+					<Divider />
 
-			<TooltipIconButton
-				disabled={!canCapture || isCapturing}
-				icon={MonitorIcon}
-				label={canCapture ? open.capture : open.captureUnavailable}
-				onClick={capture}
-			/>
-			<TooltipIconButton
-				icon={ClipboardPasteIcon}
-				label={`${open.paste} (⌘V)`}
-				onClick={paste}
-			/>
-			<TooltipIconButton
-				icon={FolderOpenIcon}
-				label={open.file}
-				onClick={openFile}
-			/>
-			{fileInput}
+					<TooltipIconButton
+						disabled={!canCapture || isCapturing}
+						icon={MonitorIcon}
+						label={canCapture ? open.capture : open.captureUnavailable}
+						onClick={capture}
+					/>
+					<TooltipIconButton
+						icon={ClipboardPasteIcon}
+						label={`${open.paste} (⌘V)`}
+						onClick={paste}
+					/>
+					<TooltipIconButton
+						icon={FolderOpenIcon}
+						label={open.file}
+						onClick={openFile}
+					/>
+					{fileInput}
 
-			<Divider />
+					<Divider />
 
-			<ZoomControl />
-			<TooltipIconButton
-				disabled={!canUndo}
-				icon={Undo2Icon}
-				label={`${header.undo} (⌘Z)`}
-				onClick={undo}
-			/>
-			<TooltipIconButton
-				disabled={!canRedo}
-				icon={Redo2Icon}
-				label={`${header.redo} (⌘⇧Z)`}
-				onClick={redo}
-			/>
+					<ZoomControl />
+					<TooltipIconButton
+						disabled={!canUndo}
+						icon={Undo2Icon}
+						label={`${header.undo} (⌘Z)`}
+						onClick={undo}
+					/>
+					<TooltipIconButton
+						disabled={!canRedo}
+						icon={Redo2Icon}
+						label={`${header.redo} (⌘⇧Z)`}
+						onClick={redo}
+					/>
+				</>
+			)}
 
 			<div className="ml-auto flex items-center gap-1">
 				<HelpDialog />
 				<ThemeToggle />
-				<Divider />
-				<ExportActions />
-				<ShareButton />
+				{image && (
+					<>
+						<Divider />
+						<ExportActions />
+						<ShareButton />
+					</>
+				)}
 			</div>
 		</header>
 	);

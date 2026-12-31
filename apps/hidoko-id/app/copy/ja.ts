@@ -14,9 +14,7 @@ export const ja: Translation<typeof en> = {
 		email: "メールアドレス",
 		password: "パスワード",
 		newPassword: "新しいパスワード",
-		confirmPassword: "パスワード（確認）",
 		passwordRule: "英字と数字を含む12文字以上",
-		passwordMismatch: "パスワードが一致しません。",
 		passwordStrength: "パスワードの強さ",
 		login: "ログイン",
 		logout: "ログアウト",
@@ -50,7 +48,6 @@ export const ja: Translation<typeof en> = {
 			"この端末のアプリからのリクエストです。自分で始めた接続でなければ、キャンセルしてください。",
 		cancel: "キャンセル",
 		approve: "許可する",
-		revocable: "接続は、アカウントの設定からいつでも解除できます。",
 		failed: "接続できませんでした",
 		failedReason: "接続元のアプリに戻って、もう一度お試しください。",
 	},
@@ -99,7 +96,6 @@ export const ja: Translation<typeof en> = {
 
 	reset: {
 		title: "パスワードの再設定",
-		lead: "再設定用のリンクをメールで送ります。",
 		done: "パスワードを変更しました",
 	},
 
@@ -123,15 +119,11 @@ export const ja: Translation<typeof en> = {
 			delete: "アカウントの削除",
 		},
 		profile: {
-			edit: "編集",
-			editTitle: "プロフィールを編集",
 			displayName: "表示名",
 			avatarUrl: "アバター画像のURL",
-			unset: "未設定",
 			saved: "保存しました",
 		},
 		email: {
-			lead: "新しいメールアドレスに届くリンクを開くと、変更されます。",
 			newEmail: "新しいメールアドレス",
 			submit: "確認メールを送る",
 			sent: "{email} に確認メールを送信しました。",
@@ -144,7 +136,6 @@ export const ja: Translation<typeof en> = {
 			changed: "パスワードを変更しました。",
 		},
 		passkeys: {
-			lead: "顔認証、指紋認証、PINでログインできます。",
 			empty: "パスキーはまだありません。",
 			created: "{date}に登録",
 			lastUsed: "{date}に使用",

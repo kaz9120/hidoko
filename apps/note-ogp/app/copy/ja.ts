@@ -41,7 +41,6 @@ export const ja: Translation<typeof en> = {
 
 	// ここから下は、右の設定欄。上から順に並ぶ
 	photo: {
-		heading: "写真",
 		add: "写真を追加",
 		// 読み上げ用
 		alt: "追加した写真",

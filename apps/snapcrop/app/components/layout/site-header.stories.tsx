@@ -36,10 +36,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * 画像未ロードの初期状態。undo / redo と書き出し系 (ダウンロード / コピー) は
- * disabled。取り込み系のアイコンだけが押せる。Storybook の世界では実際の
- * screen capture API や clipboard API は未承認のことが多く、ボタンを押しても
- * 画像は入らない。
- * @summary 画像未ロード時
+ * 画像を開く前。使えない道具は出さず、ヘルプとテーマの切り替えだけを置く。
+ * @summary 画像を開く前
  */
 export const Default: Story = {};

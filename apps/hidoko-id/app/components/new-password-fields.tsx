@@ -9,68 +9,46 @@ import {
 } from "~/lib/password";
 import { scorePassword } from "~/lib/strength";
 
-/** 新しいパスワードと確認の入力。`password` は、2 つが揃って条件を満たすまで null。 */
+/** 新しいパスワードの入力。`password` は、条件を満たすまで null。 */
 export function useNewPassword() {
 	const [value, setValue] = useState("");
-	const [confirm, setConfirm] = useState("");
 	return {
 		value,
 		setValue,
-		confirm,
-		setConfirm,
-		password: isAcceptablePassword(value) && value === confirm ? value : null,
-		reset() {
-			setValue("");
-			setConfirm("");
-		},
+		password: isAcceptablePassword(value) ? value : null,
+		reset: () => setValue(""),
 	};
 }
 
 export function NewPasswordFields({
-	state,
+	state: { value, setValue },
 	error,
 }: {
 	state: ReturnType<typeof useNewPassword>;
 	error: string | null;
 }) {
 	const copy = useCopy();
-	const { value, setValue, confirm, setConfirm } = state;
-	const mismatch = confirm.length > 0 && confirm !== value;
-	const shared = {
-		type: "password",
-		autoComplete: "new-password",
-		required: true,
-		minLength: PASSWORD_MIN,
-		maxLength: PASSWORD_MAX,
-	} as const;
 	return (
 		<>
 			<AuthField
 				label={copy.common.newPassword}
 				htmlFor="new-password"
 				hint={copy.common.passwordRule}
+				error={error}
 			>
 				<AuthInput
-					{...shared}
 					id="new-password"
+					type="password"
+					autoComplete="new-password"
+					required
+					minLength={PASSWORD_MIN}
+					maxLength={PASSWORD_MAX}
+					hasError={Boolean(error)}
 					value={value}
 					onChange={(e) => setValue(e.target.value)}
 				/>
 			</AuthField>
 			{value ? <PasswordStrength score={scorePassword(value)} /> : null}
-			<AuthField
-				label={copy.common.confirmPassword}
-				htmlFor="confirm-password"
-				error={mismatch ? copy.common.passwordMismatch : error}
-			>
-				<AuthInput
-					{...shared}
-					id="confirm-password"
-					hasError={mismatch || Boolean(error)}
-					value={confirm}
-					onChange={(e) => setConfirm(e.target.value)}
-				/>
-			</AuthField>
 		</>
 	);
 }
