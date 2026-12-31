@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.23.0...snapcrop-v0.24.0) (2026-12-31)
+
+
+### Features
+
+* ID 基盤、snapcrop、note カバー画像の画面から重複と説明を減らす ([#432](https://github.com/kaz9120/hidoko/issues/432)) ([5ed2f70](https://github.com/kaz9120/hidoko/commit/5ed2f70297cb274e55f646ba6410e3d272301692))
+
 ## [0.23.0](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.22.4...snapcrop-v0.23.0) (2026-12-31)
 
 
