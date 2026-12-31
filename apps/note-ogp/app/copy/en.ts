@@ -81,14 +81,13 @@ export const en = {
 	save: {
 		download: "Download PNG",
 		saving: "Saving…",
-		downloaded: "Downloaded",
 		failed: "Couldn’t save the image. Please try again.",
 	},
 
 	reset: {
 		button: "Start over",
 		title: "Start over?",
-		body: "Everything goes back to the defaults, and your photo is removed. This can’t be undone.",
+		body: "Your photo and text will be cleared.",
 		cancel: "Cancel",
 	},
 

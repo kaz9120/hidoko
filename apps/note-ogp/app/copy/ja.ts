@@ -103,11 +103,10 @@ export const ja: Translation<typeof en> = {
 		hide: "非表示",
 	},
 
-	// 右下の大きなボタンと、押したあとの知らせ
+	// 右下の大きなボタンと、押している間と、失敗したときの知らせ
 	save: {
 		download: "PNG でダウンロード",
 		saving: "保存しています…",
-		downloaded: "ダウンロードしました",
 		failed: "画像を保存できませんでした。もう一度お試しください。",
 	},
 
@@ -115,7 +114,7 @@ export const ja: Translation<typeof en> = {
 	reset: {
 		button: "最初からやり直す",
 		title: "最初からやり直しますか？",
-		body: "写真は消え、ほかの設定も初期状態に戻ります。この操作は取り消せません。",
+		body: "写真と入力した内容が消えます。",
 		cancel: "キャンセル",
 	},
 

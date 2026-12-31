@@ -15,7 +15,6 @@ import {
 	AlertDialogTrigger,
 	Button,
 	Field,
-	FieldDescription,
 	FieldLabel,
 	Input,
 } from "takibi-design-system";
@@ -165,23 +164,18 @@ function TitleSection({
 					}
 					placeholder={sample.title}
 				/>
-				<div className="flex items-start gap-3">
-					{tooSmall && (
-						<p
-							role="status"
-							className="flex items-start gap-1.5 text-xs leading-relaxed text-warning"
-						>
-							<TriangleAlertIcon
-								aria-hidden="true"
-								className="mt-0.5 size-3.5 flex-shrink-0"
-							/>
-							<span>{title.tooSmall}</span>
-						</p>
-					)}
-					<FieldDescription className="ml-auto shrink-0 tabular-nums">
-						{state.title.length}
-					</FieldDescription>
-				</div>
+				{tooSmall && (
+					<p
+						role="status"
+						className="flex items-start gap-1.5 text-xs leading-relaxed text-warning"
+					>
+						<TriangleAlertIcon
+							aria-hidden="true"
+							className="mt-0.5 size-3.5 flex-shrink-0"
+						/>
+						<span>{title.tooSmall}</span>
+					</p>
+				)}
 			</Field>
 		</>
 	);

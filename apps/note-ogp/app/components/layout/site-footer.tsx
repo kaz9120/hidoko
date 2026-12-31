@@ -3,7 +3,6 @@ import { Link, useLocation } from "react-router";
 import { useCopy, useLocale, useLocalePath } from "~/lib/locale";
 import packageJson from "../../../package.json";
 
-const X_PROFILE_URL = "https://x.com/kyamamoto9120";
 const PERSONAL_SITE_URL = "https://y-kaz.com/";
 
 /**
@@ -34,8 +33,6 @@ export function SiteFooter() {
 				{site.otherLanguage}
 			</Link>
 			<span className="ml-auto" />
-			<FooterLink href={X_PROFILE_URL}>@kyamamoto9120</FooterLink>
-			<Sep />
 			<FooterLink href={PERSONAL_SITE_URL}>y-kaz.com ↗</FooterLink>
 		</footer>
 	);

@@ -60,11 +60,6 @@ export function NoteOgpEditor() {
 			const fileName = buildFileName(state.title, state.issue);
 			await downloadPng(frameRef.current, fileName);
 			recordExport(state.issue);
-			toast.add({
-				title: save.downloaded,
-				description: fileName,
-				type: "success",
-			});
 		} catch (error) {
 			console.error(error);
 			toast.add({ title: save.failed, type: "danger" });
