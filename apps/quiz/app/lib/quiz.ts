@@ -22,6 +22,16 @@ export interface QuizItem {
 	chosen?: string | null;
 }
 
+/** 出題を始めたときの記録。解き終えたときに、何が進んだかを比べる */
+export interface SessionStart {
+	/** 始めた日 */
+	day: string;
+	/** その日に、それまでに解いた数 */
+	seen: number;
+	/** 一度でも解いた問題の数 */
+	covered: number;
+}
+
 export interface QuizSession {
 	mode: QuizMode;
 	items: QuizItem[];
@@ -31,6 +41,8 @@ export interface QuizSession {
 	/** 同じ条件でもう一度始めるときに使う */
 	request: QuizRequest;
 	finishedAt?: number;
+	/** 途中から残し始めたので、古い出題にはない */
+	before?: SessionStart;
 }
 
 export interface QuizRequest {
@@ -38,6 +50,8 @@ export interface QuizRequest {
 	count: number;
 	genre?: GenreId;
 	topic?: TopicId;
+	/** 挑戦状を送った人の正解数 */
+	rival?: number;
 }
 
 type Random = () => number;
@@ -142,6 +156,8 @@ export function selectQuestions(
 		case "plan":
 		case "quick":
 		case "mock":
+		// 挑戦状の問題はリンクで決まっているので、ここで選ぶのは続けて解くときだけ
+		case "challenge":
 			return rotateGenres(pool, request.count, progress, random);
 	}
 }

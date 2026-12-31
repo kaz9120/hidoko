@@ -12,6 +12,8 @@ export default [
 		route("train", "routes/train.tsx"),
 		route("review", "routes/review.tsx"),
 		route("stats", "routes/stats.tsx"),
+		route("report", "routes/report.tsx"),
+		route("challenge", "routes/challenge.tsx"),
 		route("about", "routes/about.tsx"),
 		route("account", "routes/account.tsx"),
 	]),

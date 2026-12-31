@@ -21,6 +21,7 @@ import {
 } from "../app/lib/progress";
 import { metaById, QUESTION_INDEX } from "../app/lib/question-index";
 import { loadQuestions } from "../app/lib/questions";
+import { addDays, currentStreak } from "../app/lib/streak";
 import { examShare } from "../app/lib/trends";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -32,9 +33,6 @@ const jstDay = (time: number) =>
 
 const daysBetween = (from: string, to: string) =>
 	Math.round((Date.parse(to) - Date.parse(from)) / DAY);
-
-const addDays = (day: string, n: number) =>
-	new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10);
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -75,15 +73,6 @@ function daily(state: StudyState, today: string, count: number) {
 		};
 		return { day, seen, correct };
 	});
-}
-
-/** 続けて解いた日数。今日まだ解いていなければ、昨日までを数える */
-function streakDays(state: StudyState, today: string) {
-	const isActive = (day: string) => (state.progress.days?.[day]?.seen ?? 0) > 0;
-	let day = isActive(today) ? today : addDays(today, -1);
-	let count = 0;
-	for (; isActive(day); day = addDays(day, -1)) count += 1;
-	return count;
 }
 
 export function overview(state: StudyState, now: number) {
@@ -131,7 +120,7 @@ export function overview(state: StudyState, now: number) {
 			answeredToday: week[6].seen,
 			answeredLast7Days: week.reduce((sum, d) => sum + d.seen, 0),
 			activeDaysLast7Days: week.filter((d) => d.seen > 0).length,
-			streakDays: streakDays(state, today),
+			streakDays: currentStreak(progress.days, today),
 		},
 		review: {
 			dueNow: dueWithin(now),

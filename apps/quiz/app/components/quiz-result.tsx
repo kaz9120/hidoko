@@ -1,16 +1,22 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Button } from "takibi-design-system";
+import { Button, Progress } from "takibi-design-system";
 import { GenreBreakdown } from "~/components/genre-breakdown";
+import { HighlightList } from "~/components/highlight-list";
 import { QuestionList } from "~/components/question-list";
+import { ReportLink } from "~/components/report-link";
+import { SendChallenge } from "~/components/send-challenge";
 import { percent } from "~/components/share-bar";
+import { compareScore } from "~/lib/challenge";
 import { examVerdict } from "~/lib/coach";
-import { EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
+import { dayKey, EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
 import { genreById } from "~/lib/genres";
+import { highlightsOf } from "~/lib/highlights";
 import { MODE_LABELS } from "~/lib/progress";
 import { loadedQuestion } from "~/lib/questions";
 import type { QuizSession } from "~/lib/quiz";
 import { useStartQuiz } from "~/lib/quiz-actions";
+import { goalStore, progressStore } from "~/lib/store";
 
 export function QuizResult({ session }: { session: QuizSession }) {
 	const navigate = useNavigate();
@@ -31,9 +37,23 @@ export function QuizResult({ session }: { session: QuizSession }) {
 	const correct = results.filter((r) => r.correct).length;
 	const missed = results.filter((r) => !r.correct);
 	const verdict = session.mode === "mock" ? examVerdict(results) : undefined;
-	const minutes = Math.round(
-		((session.finishedAt ?? session.startedAt) - session.startedAt) / 60_000,
-	);
+	const progress = progressStore.use();
+	const goal = goalStore.use();
+	const finishedAt = session.finishedAt ?? session.startedAt;
+	const highlights = highlightsOf({
+		before: session.before,
+		finishedAt,
+		results: results.map((r) => ({
+			questionId: r.question.id,
+			correct: r.correct,
+		})),
+		progress,
+		goal,
+	});
+	const today = progress.days?.[dayKey(finishedAt)]?.seen ?? 0;
+	const minutes = Math.round((finishedAt - session.startedAt) / 60_000);
+
+	const { rival } = session.request;
 
 	useEffect(() => {
 		window.scrollTo({ top: 0 });
@@ -55,6 +75,14 @@ export function QuizResult({ session }: { session: QuizSession }) {
 					{session.mode === "mock" &&
 						` ・ ${minutes}分（本番の速さでは${Math.round((results.length * SECONDS_PER_QUESTION) / 60)}分）`}
 				</p>
+				{session.mode === "challenge" && rival !== undefined && (
+					<p className="mt-2 font-semibold text-fg-strong text-lg">
+						{compareScore(correct, rival)}
+						<span className="block font-normal text-fg text-sm">
+							相手は{rival}問、あなたは{correct}問正解でした。
+						</span>
+					</p>
+				)}
 				{verdict && (
 					<p
 						className={`mt-2 font-semibold text-lg ${verdict.passed ? "text-success" : "text-danger"}`}
@@ -69,6 +97,16 @@ export function QuizResult({ session }: { session: QuizSession }) {
 							</span>
 						)}
 					</p>
+				)}
+			</div>
+
+			<div className="flex flex-col gap-4 empty:hidden">
+				<HighlightList items={highlights} />
+				{today > 0 && today < goal.daily && (
+					<Progress
+						label={`今日の目標まであと${goal.daily - today}問`}
+						value={(today / goal.daily) * 100}
+					/>
 				)}
 			</div>
 
@@ -89,7 +127,14 @@ export function QuizResult({ session }: { session: QuizSession }) {
 				)}
 				<Button
 					disabled={pending}
-					onClick={() => start(session.request)}
+					onClick={() =>
+						start(
+							// 挑戦状の問題は解き終えたので、続きはおまかせで出す
+							session.mode === "challenge"
+								? { mode: "quick", count: 10 }
+								: session.request,
+						)
+					}
 					size="lg"
 					variant={missed.length > 0 ? "secondary" : "primary"}
 				>
@@ -98,6 +143,17 @@ export function QuizResult({ session }: { session: QuizSession }) {
 				<Button onClick={() => navigate("/")} size="lg" variant="ghost">
 					ホームへ戻る
 				</Button>
+			</div>
+
+			<div className="flex flex-col gap-4">
+				<SendChallenge
+					results={results.map((r) => ({
+						questionId: r.question.id,
+						correct: r.correct,
+					}))}
+					rival={session.mode === "challenge" ? rival : undefined}
+				/>
+				<ReportLink />
 			</div>
 
 			<section className="flex flex-col gap-4">

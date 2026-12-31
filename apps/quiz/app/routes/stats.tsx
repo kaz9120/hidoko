@@ -14,7 +14,10 @@ import {
 	ToggleGroup,
 	ToggleGroupItem,
 } from "takibi-design-system";
+import { ReportLink } from "~/components/report-link";
 import { percent, ShareBar } from "~/components/share-bar";
+import { StudyCalendar } from "~/components/study-calendar";
+import { dayKey } from "~/lib/exam";
 import { EXAM_GENRES, type ExamGenreId, GENRES, genreById } from "~/lib/genres";
 import {
 	accuracy,
@@ -25,7 +28,13 @@ import {
 } from "~/lib/progress";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { pageMeta } from "~/lib/site";
-import { progressStore, sessionStore } from "~/lib/store";
+import {
+	goalStore,
+	progressStore,
+	sessionStore,
+	useHydrated,
+	useNow,
+} from "~/lib/store";
 import { commit, syncStore } from "~/lib/sync";
 import {
 	examShare,
@@ -63,6 +72,9 @@ export default function Stats() {
 function MyStats() {
 	const progress = progressStore.use();
 	const total = tally(QUESTION_INDEX, progress);
+	const goal = goalStore.use();
+	const now = useNow();
+	const hydrated = useHydrated();
 	const priorities = topicPriorities(QUESTION_INDEX, progress, examShare).slice(
 		0,
 		5,
@@ -73,8 +85,23 @@ function MyStats() {
 			<dl className="grid grid-cols-3 gap-3">
 				<Tile label="正答率" value={percent(accuracy(total))} />
 				<Tile label="解いた回数" value={`${total.seen}`} />
-				<Tile label="学習した問題" value={`${total.covered}/${total.total}`} />
+				<Tile
+					label="学習した問題"
+					note={`/${total.total}`}
+					value={`${total.covered}`}
+				/>
 			</dl>
+			<ReportLink />
+
+			{hydrated && (
+				<Section title="解いた日">
+					<StudyCalendar
+						daily={goal.daily}
+						days={progress.days}
+						today={dayKey(now)}
+					/>
+				</Section>
+			)}
 
 			<Section
 				description="出題が多いのに間違えやすい分野を、上から並べています。"
@@ -283,11 +310,24 @@ function Section({
 	);
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+function Tile({
+	label,
+	value,
+	note,
+}: {
+	label: string;
+	value: string;
+	note?: string;
+}) {
 	return (
 		<div className="flex flex-col gap-1 rounded-lg border border-line-subtle bg-surface-raised p-3">
 			<dt className="text-fg-muted text-xs">{label}</dt>
-			<dd className="font-semibold text-fg-strong text-xl">{value}</dd>
+			<dd className="font-semibold text-fg-strong text-xl">
+				{value}
+				{note && (
+					<span className="font-normal text-fg-muted text-xs">{note}</span>
+				)}
+			</dd>
 		</div>
 	);
 }

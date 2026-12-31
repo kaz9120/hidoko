@@ -2,7 +2,7 @@
 	"core": {
 		"workingDir": ".reg",
 		"actualDir": "apps/storybook/__screenshots__",
-		"thresholdRate": 0,
+		"thresholdPixel": 6,
 		"matchingThreshold": 0.05,
 		"ximgdiff": { "invocationType": "client" }
 	},

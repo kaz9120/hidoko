@@ -34,6 +34,7 @@ export const QUIZ_MODES = [
 	"weak",
 	"review",
 	"mock",
+	"challenge",
 ] as const;
 
 export type QuizMode = (typeof QUIZ_MODES)[number];
@@ -45,6 +46,7 @@ export const MODE_LABELS: Record<QuizMode, string> = {
 	weak: "苦手克服",
 	review: "復習",
 	mock: "模試",
+	challenge: "挑戦状",
 };
 
 export interface Progress {

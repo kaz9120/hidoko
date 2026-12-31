@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.7.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.6.0...quiz-v1.7.0) (2026-12-30)
+
+
+### Features
+
+* **quiz:** 成績を教養の通知表と挑戦状で人に見せられるようにする ([#413](https://github.com/kaz9120/hidoko/issues/413)) ([be4ed19](https://github.com/kaz9120/hidoko/commit/be4ed19ca4702a5a5dc57850042d31c6a8d65c3c))
+
+## [1.6.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.5.0...quiz-v1.6.0) (2026-12-30)
+
+
+### Features
+
+* **quiz:** 続けた日数と節目を見せ、毎日続けたくなるようにする ([#412](https://github.com/kaz9120/hidoko/issues/412)) ([6e17e14](https://github.com/kaz9120/hidoko/commit/6e17e14991ec2ef1aa49704f0f93cb039577cb40))
+
+## [1.5.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.4.0...quiz-v1.5.0) (2026-12-30)
+
+
+### Features
+
+* **quiz:** AI アシスタントが成績を分析し、学習の相談に乗れる MCP を足す ([#404](https://github.com/kaz9120/hidoko/issues/404)) ([a70b9e4](https://github.com/kaz9120/hidoko/commit/a70b9e4b68b358a4c23ff81073674c00a693d176))
+
 ## [1.4.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.3.0...quiz-v1.4.0) (2026-12-30)
 
 

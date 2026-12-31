@@ -9,6 +9,8 @@ export default {
 		"/train",
 		"/review",
 		"/stats",
+		"/report",
+		"/challenge",
 		"/about",
 		"/account",
 		"/quiz",
