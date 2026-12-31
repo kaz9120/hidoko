@@ -1,5 +1,12 @@
 # hidoko-id
 
+## [0.24.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.23.1...hidoko-id-v0.24.0) (2026-12-31)
+
+
+### Features
+
+* **studio:** ブランドスタジオに改名し、studio.y-kaz.com へ移す ([#469](https://github.com/kaz9120/hidoko/issues/469)) ([9516891](https://github.com/kaz9120/hidoko/commit/951689110c6861b35734f933a9cf6be1ffdbe6fd))
+
 ## [0.23.1](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.23.0...hidoko-id-v0.23.1) (2026-12-31)
 
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.0](https://github.com/kaz9120/hidoko/compare/studio-v1.0.1...studio-v1.1.0) (2026-12-31)
+
+
+### Features
+
+* **studio:** ブランドスタジオに改名し、studio.y-kaz.com へ移す ([#469](https://github.com/kaz9120/hidoko/issues/469)) ([9516891](https://github.com/kaz9120/hidoko/commit/951689110c6861b35734f933a9cf6be1ffdbe6fd))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * login bumped to 1.2.0
+
 ## [1.0.1](https://github.com/kaz9120/hidoko/compare/hokuchi-v1.0.0...hokuchi-v1.0.1) (2026-12-31)
 
 
