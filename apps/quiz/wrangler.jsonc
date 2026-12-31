@@ -12,6 +12,9 @@
 	// PR のプレビューを作る wrangler preview は、空でもこの項目がないと失敗する。
 	// 下の binding は引き継がれないので、プレビューではログインできない（本番の成績にも触れない）
 	"previews": {},
+	// プレビューの URL を workers.dev に出す。Durable Objects のある Worker では、
+	// 本番の設定で動く版ごとの URL は作られないので、出るのはプレビューだけ
+	"preview_urls": true,
 	"assets": {
 		"directory": "./build/client",
 		"binding": "ASSETS",

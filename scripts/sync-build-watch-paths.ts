@@ -249,6 +249,36 @@ for (const app of apps) {
 			console.error(`  -> 失敗: ${err instanceof Error ? err.message : err}`);
 		}
 	}
+
+	// PR のプレビューの設定は、トリガーとは別の場所にある
+	const buildPath = `/accounts/${accountId}/builds/workers/${tag}`;
+	const build = await cf<{
+		previews_enabled: boolean;
+		previews_base_config?: { path_includes?: string[] };
+	}>(token, buildPath);
+	if (!build.previews_enabled) continue;
+	const current = [...(build.previews_base_config?.path_includes ?? [])].sort();
+	const label = `${app.workerName} / プレビュー`;
+	if (JSON.stringify(current) === JSON.stringify(desired)) {
+		console.log(`ok: ${label} は同期済み`);
+		continue;
+	}
+	console.log(`update: ${label}`);
+	console.log(`  current: ${current.join(", ") || "(なし)"}`);
+	console.log(`  desired: ${desired.join(", ")}`);
+	if (args["dry-run"]) continue;
+	try {
+		await cf(token, `${buildPath}?patch_existing_previews=true`, {
+			method: "PATCH",
+			body: JSON.stringify({
+				previews_base_config: { path_includes: desired },
+			}),
+		});
+		console.log(`  -> 更新した`);
+	} catch (err) {
+		failed = true;
+		console.error(`  -> 失敗: ${err instanceof Error ? err.message : err}`);
+	}
 }
 
 if (args["dry-run"]) console.log("(dry-run のため変更していない)");
