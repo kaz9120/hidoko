@@ -3,6 +3,7 @@ import {
 	Links,
 	Meta,
 	Outlet,
+	PrefetchPageLinks,
 	Scripts,
 	ScrollRestoration,
 } from "react-router";
@@ -40,6 +41,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 				{children}
 				<ScrollRestoration />
 				<Scripts />
+				{/* 初めて開く人が見るログイン画面の部品を、最初の HTML から並行して読ませる */}
+				<PrefetchPageLinks page="/signin" />
 			</body>
 		</html>
 	);

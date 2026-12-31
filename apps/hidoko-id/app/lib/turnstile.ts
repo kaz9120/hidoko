@@ -49,6 +49,19 @@ export function prepareTurnstile() {
 	return loading;
 }
 
+// トークンの期限（5 分）より少し短くする。
+const TOKEN_MAX_AGE_MS = 4 * 60 * 1000;
+
+type Token = { value: string | undefined; at: number };
+
+// 入力のあいだに取っておくトークン。1 度しか使えないので、使うときに取り除く。
+const early = new WeakMap<HTMLElement, Promise<Token>>();
+
+/** 確認には数秒かかることがあるので、フォームに触れたら始めておく。 */
+export function startTurnstile(container: HTMLElement) {
+	if (!early.has(container)) early.set(container, requestToken(container));
+}
+
 /**
  * トークンをもらう。操作が要るときだけ、`container` にチェックボックスが出る。
  * もらえなければ undefined を返し、通すかどうかはサーバーに任せる。
@@ -56,12 +69,28 @@ export function prepareTurnstile() {
 export async function turnstileToken(
 	container: HTMLElement | null,
 ): Promise<string | undefined> {
+	if (!container) return undefined;
+	const ready = await takeToken(container);
+	if (ready.value && Date.now() - ready.at < TOKEN_MAX_AGE_MS) {
+		return ready.value;
+	}
+	return (await takeToken(container)).value;
+}
+
+async function takeToken(container: HTMLElement): Promise<Token> {
+	startTurnstile(container);
+	const token = await early.get(container);
+	early.delete(container);
+	return token ?? { value: undefined, at: 0 };
+}
+
+async function requestToken(container: HTMLElement): Promise<Token> {
 	const ready = await prepareTurnstile().catch(() => null);
-	if (!ready || !container) return undefined;
+	if (!ready) return { value: undefined, at: 0 };
 	const { api, sitekey } = ready;
 	let widgetId: string | undefined;
 	try {
-		return await new Promise<string | undefined>((resolve) => {
+		const value = await new Promise<string | undefined>((resolve) => {
 			widgetId = api.render(container, {
 				sitekey,
 				appearance: "interaction-only",
@@ -77,6 +106,7 @@ export async function turnstileToken(
 			});
 			if (!widgetId) resolve(undefined);
 		});
+		return { value, at: Date.now() };
 	} finally {
 		if (widgetId) api.remove(widgetId);
 	}

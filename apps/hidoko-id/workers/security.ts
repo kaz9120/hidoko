@@ -61,7 +61,12 @@ export function secureResponse(
 	const type = headers.get("content-type") ?? "";
 	const isHtml = type.startsWith("text/html");
 	const isStaticAsset = new URL(request.url).pathname.startsWith("/assets/");
-	if (isHtml || !isStaticAsset) headers.set("Cache-Control", "no-store");
+	if (isHtml || !isStaticAsset) {
+		headers.set("Cache-Control", "no-store");
+	} else if (res.status === 200) {
+		// 中身が変わるとファイル名も変わるので、開くたびに確かめ直させない。
+		headers.set("Cache-Control", "public, max-age=31536000, immutable");
+	}
 
 	const init = { status: res.status, statusText: res.statusText, headers };
 	if (!isHtml) return new Response(res.body, init);

@@ -398,6 +398,19 @@ test("画面には、script の nonce と一致する CSP などのヘッダを�
 	expect(res.headers.get("referrer-policy")).toBe("same-origin");
 });
 
+test("部品のファイルは使い回させ、無いファイルの代わりの画面は残させない", async () => {
+	expect(
+		(await owner.get("/assets/none.js")).headers.get("cache-control"),
+	).toBe("no-store, no-transform");
+	app.env.ASSETS = {
+		fetch: async () =>
+			new Response("1", { headers: { "Content-Type": "text/javascript" } }),
+	} as unknown as typeof app.env.ASSETS;
+	expect((await owner.get("/assets/a.js")).headers.get("cache-control")).toBe(
+		"public, max-age=31536000, immutable",
+	);
+});
+
 test("古いパラメータのハッシュも検証でき、作り直しの対象になる", async () => {
 	const current = await hashPassword(PASSWORD);
 	expect(await verifyPassword(PASSWORD, current)).toBe(true);

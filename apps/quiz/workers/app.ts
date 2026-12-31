@@ -26,8 +26,10 @@ const MAX_BODY_BYTES = 2_000_000;
 
 type Handler = (request: Request, env: Env) => Promise<Response>;
 
+const CLIENT_DOCUMENT = "GET /oauth/client.json";
+
 const ROUTES: Record<string, Handler> = {
-	"GET /oauth/client.json": async (_, env) => clientDocument(env),
+	[CLIENT_DOCUMENT]: async (_, env) => clientDocument(env),
 	"GET /auth/login": handleLogin,
 	[`GET ${CALLBACK_PATH}`]: handleCallback,
 	"GET /api/me": handleMe,
@@ -253,7 +255,11 @@ async function route(
 		console.error("[quiz] unhandled error", err);
 		res = error(500, "internal_error");
 	}
-	res.headers.set("Cache-Control", "no-store");
+	// アカウントのサイトがログインのたびに読みに来る公開の文書だけは、しばらく使い回してよい
+	res.headers.set(
+		"Cache-Control",
+		key === CLIENT_DOCUMENT && res.ok ? "public, max-age=3600" : "no-store",
+	);
 	res.headers.set("X-Content-Type-Options", "nosniff");
 	return res;
 }
