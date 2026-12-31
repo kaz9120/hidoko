@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.8.0...quiz-v1.9.0) (2026-12-31)
+
+
+### Features
+
+* **snapcrop:** 画面を英語と日本語に対応させ、文言を一覧にまとめる ([#425](https://github.com/kaz9120/hidoko/issues/425)) ([12a0746](https://github.com/kaz9120/hidoko/commit/12a07466a3d343547a1c3aa77589361e507a1a74))
+
 ## [1.8.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.7.2...quiz-v1.8.0) (2026-12-31)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.22.4...snapcrop-v0.23.0) (2026-12-31)
+
+
+### Features
+
+* **snapcrop:** 画面を英語と日本語に対応させ、文言を一覧にまとめる ([#425](https://github.com/kaz9120/hidoko/issues/425)) ([12a0746](https://github.com/kaz9120/hidoko/commit/12a07466a3d343547a1c3aa77589361e507a1a74))
+
 ## [0.22.4](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.22.3...snapcrop-v0.22.4) (2026-12-31)
 
 
