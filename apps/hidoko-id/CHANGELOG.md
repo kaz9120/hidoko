@@ -1,5 +1,12 @@
 # hidoko-id
 
+## [0.22.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.21.1...hidoko-id-v0.22.0) (2026-12-31)
+
+
+### Features
+
+* **hidoko-id:** アバター画像をアップロードできるようにし、Google の画像も取り込む ([#444](https://github.com/kaz9120/hidoko/issues/444)) ([a5f426a](https://github.com/kaz9120/hidoko/commit/a5f426a502352d17366c7753abaed721cd066700))
+
 ## [0.21.1](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.21.0...hidoko-id-v0.21.1) (2026-12-31)
 
 
