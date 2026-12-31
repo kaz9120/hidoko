@@ -1,97 +1,91 @@
+import { useEffect } from "react";
+
+// 全アプリで共通の ID。ページに出る値なので、秘密ではない。
+// アプリごとの数字は、GA4 はホスト名、Clarity は URL で絞って見る。
+const GA_ID = "G-7N7C9R9YY0";
+const CLARITY_ID = "x7qs4xf8qj";
+
 /**
- * GA4 (Google Analytics 4) と Microsoft Clarity の計測スニペットを共通化した
- * コンポーネント (Issue #79)。ID が未設定 (空文字 / null / undefined) のときは
- * 何もレンダリングしないので、dev サーバや preview デプロイでは自動的に
- * 計測が走らない (env が未設定だから)。
- *
- * SSR / SSG 環境でも安全に <script> タグだけ吐き出せるよう、`dangerouslySetInnerHTML`
- * で原文を埋め込む形にしている。React Router v7 の <Scripts /> より前に置く
- * ことで、ページの早い段階で計測が始まる。
- *
- * - GA4: `gtag.js` をロードし、`dataLayer` を初期化して `config` を発行
- * - Clarity: 公式の最小スニペットを埋め込み (mask 設定は `clarityMask` で切替)
+ * 訪問者の同意なしに Cookie を置けない地域（EEA、イギリス、スイス）。
+ * 同意のバナーを出す代わりに、計測しない。
  */
+const CONSENT_COUNTRIES = new Set(
+	(
+		"AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE " +
+		// EU の一部だが、国コードが別の地域
+		"AX GF GP MF MQ RE YT " +
+		"IS LI NO GB CH"
+	).split(" "),
+);
 
-type ClarityMaskMode = "off" | "balanced" | "strict";
+/** 本番の URL だけを計測する。手元と、PR のプレビュー（workers.dev）は数えない */
+export const isMeasuredHost = (hostname: string): boolean =>
+	/(^|\.)y-kaz\.com$/.test(hostname);
 
-export type AnalyticsProps = {
-	/**
-	 * GA4 の測定 ID (`G-XXXXXXXXXX`)。未設定なら GA4 タグは出力されない。
-	 * Vite の env で言えば `import.meta.env.VITE_GA_ID` を渡す想定。
-	 */
-	gaId?: string | null;
-	/**
-	 * Microsoft Clarity のプロジェクト ID。未設定なら Clarity タグは出力されない。
-	 * Vite の env で言えば `import.meta.env.VITE_CLARITY_ID` を渡す想定。
-	 */
-	clarityId?: string | null;
-	/**
-	 * Clarity のマスキング強度 (画像 / 入力フォームの伏字レベル)。
-	 * - `off`: マスクなし (Clarity の標準動作)
-	 * - `balanced`: 標準の伏字 (Clarity の既定)
-	 * - `strict`: フォーム + 画像も含めて伏字。snapcrop のように
-	 *   「セッション記録に編集中の画像を含めない」要件がある app で使う。
-	 *
-	 * snapcrop は `"strict"` 固定で使う前提 (Issue #79 の Done 条件)。
-	 */
-	clarityMask?: ClarityMaskMode;
-};
-
-export function Analytics({
-	gaId,
-	clarityId,
-	clarityMask = "balanced",
-}: AnalyticsProps) {
+/** Cloudflare の /cdn-cgi/trace の答えから、計測してよい国かを決める。国が分からなければ計測しない */
+export function isMeasuredCountry(trace: string): boolean {
+	const country = /^loc=([A-Z]{2})$/m.exec(trace)?.[1];
 	return (
-		<>
-			{gaId ? <Ga4Scripts gaId={gaId} /> : null}
-			{clarityId ? (
-				<ClarityScript clarityId={clarityId} mask={clarityMask} />
-			) : null}
-		</>
+		country !== undefined && country !== "XX" && !CONSENT_COUNTRIES.has(country)
 	);
 }
 
-function Ga4Scripts({ gaId }: { gaId: string }) {
-	const inline = `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', '${gaId}');`;
-	return (
-		<>
-			<script
-				async
-				src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`}
-			/>
-			{/* biome-ignore lint/security/noDangerouslySetInnerHtml: ID だけを差し込む、固定の計測スニペット */}
-			<script dangerouslySetInnerHTML={{ __html: inline }} />
-		</>
-	);
+let started = false;
+
+async function start() {
+	if (started || !isMeasuredHost(location.hostname)) return;
+	started = true;
+	const response = await fetch("/cdn-cgi/trace");
+	if (!response.ok || !isMeasuredCountry(await response.text())) return;
+	startGa4();
+	startClarity();
 }
 
-function ClarityScript({
-	clarityId,
-	mask,
-}: {
-	clarityId: string;
-	mask: ClarityMaskMode;
-}) {
-	// Clarity 公式のロードスニペット。`mask` は別 API (`clarity('set', ...)`) で
-	// 後付けする (snippet のロード直後に呼んで反映する)。
-	const loader = `(function(c,l,a,r,i,t,y){
-c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-})(window, document, "clarity", "script", "${clarityId}");`;
-	const maskCall =
-		mask === "strict"
-			? `window.clarity && window.clarity('set', 'mask', 'all');`
-			: mask === "off"
-				? `window.clarity && window.clarity('set', 'mask', 'none');`
-				: "";
-	const inline = maskCall ? `${loader}\n${maskCall}` : loader;
-	return (
-		// biome-ignore lint/security/noDangerouslySetInnerHtml: ID だけを差し込む、固定の計測スニペット
-		<script dangerouslySetInnerHTML={{ __html: inline }} />
-	);
+/**
+ * GA4 と Microsoft Clarity でアクセスを計測する。見た目は持たない。
+ *
+ * 置く前に、そのアプリのプライバシーの説明に計測のことを書く。
+ * 利用者が入れた文字や画像が画面に出るアプリでは、`<body data-clarity-mask="true">` を付け、
+ * Clarity の画面の記録で伏せる。Clarity には、伏せ方を変える JavaScript の API はない。
+ */
+export function Analytics() {
+	useEffect(() => {
+		// 広告ブロッカーなどで失敗しても、アプリの動きには関係しない
+		start().catch(() => {});
+	}, []);
+	return null;
+}
+
+type Queue = ((...args: unknown[]) => void) & { q?: unknown[] };
+
+function load(src: string) {
+	const script = document.createElement("script");
+	script.async = true;
+	script.src = src;
+	document.head.appendChild(script);
+}
+
+function startGa4() {
+	const w = window as unknown as { dataLayer?: unknown[] };
+	w.dataLayer ??= [];
+	const { dataLayer } = w;
+	// gtag.js は配列ではなく arguments を受け取る
+	function gtag(..._args: unknown[]) {
+		// biome-ignore lint/complexity/noArguments: 上のとおり
+		dataLayer.push(arguments);
+	}
+	gtag("js", new Date());
+	gtag("config", GA_ID);
+	load(`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`);
+}
+
+function startClarity() {
+	const w = window as unknown as { clarity?: Queue };
+	// 本体が読み込まれるまでの呼び出しをためておく、公式のスニペットと同じ形
+	const clarity: Queue = (...args) => {
+		clarity.q ??= [];
+		clarity.q.push(args);
+	};
+	w.clarity ??= clarity;
+	load(`https://www.clarity.ms/tag/${CLARITY_ID}`);
 }

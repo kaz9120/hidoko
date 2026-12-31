@@ -1,4 +1,4 @@
-import { AgentationDebugGate, Analytics } from "app-kit";
+import { AgentationDebugGate } from "app-kit";
 import { useLayoutEffect } from "react";
 import {
 	isRouteErrorResponse,
@@ -64,10 +64,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
 			</head>
 			<body>
 				{children}
-				<Analytics
-					gaId={import.meta.env.VITE_GA_ID}
-					clarityId={import.meta.env.VITE_CLARITY_ID}
-				/>
 				<AgentationDebugGate />
 				<ScrollRestoration />
 				<Scripts />

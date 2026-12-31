@@ -4,7 +4,7 @@
 
 | export | 内容 |
 |---|---|
-| `Analytics` | GA4 と Microsoft Clarity の計測タグ。ID が未設定なら何も出さない |
+| `Analytics` | GA4 と Microsoft Clarity でアクセスを計測する。ID は全アプリ共通。本番の URL だけで動き、同意が要る地域（EEA、イギリス、スイス）では計測しない |
 | `AgentationDebugGate` | `localhost` と `*.workers.dev` でだけ Agentation を読み込む |
 | `defineCopy`（`app-kit/copy`） | 英語と日本語の文言を受け取り、言語から文言を引く関数を返す |
 | `fill` / `Fill`（`app-kit/copy`） | 文言（各アプリの `app/copy/`）の `{name}` に、値や要素を差し込む。名前の間違いは型検査で落ちる |

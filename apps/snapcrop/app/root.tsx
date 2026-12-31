@@ -47,18 +47,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 				<Meta />
 				<Links />
 			</head>
-			<body>
+			{/* 画像と書き込みを外に送らない約束なので、Clarity の画面の記録では中身をすべて伏せる */}
+			<body data-clarity-mask="true">
 				{children}
-				{/*
-					snapcrop は「画像データを第三者に送信しない」をプライバシー上の
-					約束にしているので、Clarity のセッション記録は strict マスクで
-					走らせる (Issue #79)。
-				*/}
-				<Analytics
-					gaId={import.meta.env.VITE_GA_ID}
-					clarityId={import.meta.env.VITE_CLARITY_ID}
-					clarityMask="strict"
-				/>
+				<Analytics />
 				<AgentationDebugGate />
 				<ScrollRestoration />
 				<Scripts />

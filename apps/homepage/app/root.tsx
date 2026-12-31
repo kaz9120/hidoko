@@ -1,4 +1,3 @@
-import { Analytics } from "app-kit";
 import {
 	isRouteErrorResponse,
 	Links,
@@ -39,10 +38,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
 			</head>
 			<body>
 				{children}
-				<Analytics
-					gaId={import.meta.env.VITE_GA_ID}
-					clarityId={import.meta.env.VITE_CLARITY_ID}
-				/>
 				<ScrollRestoration />
 				<Scripts />
 			</body>
