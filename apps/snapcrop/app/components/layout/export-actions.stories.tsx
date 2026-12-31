@@ -48,6 +48,18 @@ export const Default: Story = {
 };
 
 /**
+ * コピーした直後。アイコンがチェックに替わる。
+ * @summary コピーした直後
+ */
+export const Copied: Story = {
+	args: {
+		copied: true,
+		onCopy: () => {},
+		onDownload: () => {},
+	},
+};
+
+/**
  * 画像未ロード時。site-header 上では `ExportActions` が context の image を
  * 見て全体を disabled にする。
  * @summary 画像未ロード時 (disabled)

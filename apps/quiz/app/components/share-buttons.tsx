@@ -1,5 +1,13 @@
-import { DownloadIcon, LinkIcon, Share2Icon } from "lucide-react";
-import { Button, toast } from "takibi-design-system";
+import { useDone } from "app-kit";
+import { CheckIcon, DownloadIcon, LinkIcon, Share2Icon } from "lucide-react";
+import type { ReactNode } from "react";
+import {
+	Button,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+	toast,
+} from "takibi-design-system";
 import { useCopy } from "~/lib/locale";
 import { SITE_URL } from "~/lib/site";
 import { useHydrated } from "~/lib/store";
@@ -18,6 +26,7 @@ export interface ShareContent {
 export function ShareButtons({ text, path, image }: ShareContent) {
 	const { share: label } = useCopy();
 	const hydrated = useHydrated();
+	const [copied, markCopied] = useDone();
 	const url = new URL(path, SITE_URL).href;
 	const canShare =
 		hydrated &&
@@ -41,7 +50,7 @@ export function ShareButtons({ text, path, image }: ShareContent) {
 	const copy = async () => {
 		try {
 			await navigator.clipboard.writeText(url);
-			toast.add({ title: label.copied });
+			markCopied();
 		} catch {
 			toast.add({ title: label.copyFailed });
 		}
@@ -74,21 +83,49 @@ export function ShareButtons({ text, path, image }: ShareContent) {
 	}
 	return (
 		<div className="flex flex-wrap gap-2">
-			<Button onClick={post} variant="secondary">
+			<IconButton label={label.post} onClick={post}>
 				<XLogoIcon />
-				{label.post}
-			</Button>
-			<Button onClick={copy} variant="secondary">
-				<LinkIcon />
-				{label.copy}
-			</Button>
+			</IconButton>
+			<IconButton label={label.copy} onClick={copy}>
+				{copied ? <CheckIcon className="text-success" /> : <LinkIcon />}
+			</IconButton>
 			{image && (
-				<Button onClick={save} variant="secondary">
+				<IconButton label={label.saveImage} onClick={save}>
 					<DownloadIcon />
-					{label.saveImage}
-				</Button>
+				</IconButton>
 			)}
+			<span className="sr-only" role="status">
+				{copied && label.copied}
+			</span>
 		</div>
+	);
+}
+
+function IconButton({
+	label,
+	onClick,
+	children,
+}: {
+	label: string;
+	onClick: () => void;
+	children: ReactNode;
+}) {
+	return (
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<Button
+						aria-label={label}
+						onClick={onClick}
+						size="icon"
+						variant="secondary"
+					/>
+				}
+			>
+				{children}
+			</TooltipTrigger>
+			<TooltipContent>{label}</TooltipContent>
+		</Tooltip>
 	);
 }
 

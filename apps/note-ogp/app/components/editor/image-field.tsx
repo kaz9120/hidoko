@@ -1,6 +1,11 @@
-import { ImagePlusIcon } from "lucide-react";
+import { ImagePlusIcon, ImageUpIcon, XIcon } from "lucide-react";
 import { type ChangeEvent, useRef } from "react";
-import { Button } from "takibi-design-system";
+import {
+	Button,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "takibi-design-system";
 import { useCopy } from "~/lib/locale";
 
 /**
@@ -37,30 +42,39 @@ export function ImageField({
 	return (
 		<div className="flex flex-col gap-2">
 			{value ? (
-				<div className="overflow-hidden rounded-md border border-line bg-surface">
-					<img
-						src={value}
-						alt={photo.alt}
-						className="block aspect-[1280/670] w-full object-cover"
-					/>
-					<div className="flex gap-px bg-line">
-						<Button
-							type="button"
-							variant="ghost"
-							className="flex-1 rounded-none font-mono text-[10px] uppercase tracking-[0.22em]"
-							onClick={openPicker}
+				<div className="relative">
+					<button
+						type="button"
+						aria-label={photo.replace}
+						onClick={openPicker}
+						className="group relative block w-full overflow-hidden rounded-md border border-line bg-surface transition-colors hover:border-brand focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2"
+					>
+						<img
+							src={value}
+							alt=""
+							className="block aspect-[1280/670] w-full object-cover"
+						/>
+						<span className="absolute right-2 bottom-2 grid size-8 place-items-center rounded-md bg-surface-overlay text-fg shadow-pop">
+							<ImageUpIcon className="size-4" strokeWidth={1.75} />
+						</span>
+					</button>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									type="button"
+									aria-label={photo.remove}
+									className="absolute top-2 right-2 bg-surface-overlay text-fg shadow-pop"
+									onClick={() => onChange(null)}
+									size="icon-sm"
+									variant="ghost"
+								/>
+							}
 						>
-							{photo.replace}
-						</Button>
-						<Button
-							type="button"
-							variant="ghost"
-							className="flex-1 rounded-none font-mono text-[10px] uppercase tracking-[0.22em] text-danger hover:text-danger"
-							onClick={() => onChange(null)}
-						>
-							{photo.remove}
-						</Button>
-					</div>
+							<XIcon />
+						</TooltipTrigger>
+						<TooltipContent>{photo.remove}</TooltipContent>
+					</Tooltip>
 				</div>
 			) : (
 				<button

@@ -1,3 +1,4 @@
+import { CHATGPT_CONNECT_GUIDE, claudeConnectorUrl, useDone } from "app-kit";
 import { fill } from "app-kit/copy";
 import {
 	ArrowUpRightIcon,
@@ -33,9 +34,6 @@ export const meta = pageMeta((copy) => copy.account);
 
 const ACCOUNT_URL = "https://id.y-kaz.com/account";
 const MCP_URL = `${SITE_URL}mcp`;
-// ChatGPT には、値を入れて開けるリンクがない。使えるプランも変わるので、公式の手順を開く
-const CHATGPT_GUIDE_URL =
-	"https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt";
 
 export default function AccountPage() {
 	const { account } = useCopy();
@@ -178,17 +176,6 @@ function SignedIn() {
 	);
 }
 
-/** 押してうまくいったことを、アイコンをしばらくチェックに替えて知らせる */
-function useDone() {
-	const [doneAt, setDoneAt] = useState<number>();
-	useEffect(() => {
-		if (!doneAt) return;
-		const timer = setTimeout(() => setDoneAt(undefined), 2000);
-		return () => clearTimeout(timer);
-	}, [doneAt]);
-	return [doneAt !== undefined, () => setDoneAt(Date.now())] as const;
-}
-
 function SyncButton() {
 	const { account } = useCopy();
 	const [busy, setBusy] = useState(false);
@@ -252,16 +239,16 @@ function AssistantGuide() {
 			toast.add({ title: assistant.copyFailed, description: MCP_URL });
 		}
 	};
-	// 名前と URL が入った状態で、追加の画面を開く
-	const claude = `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(site.name)}&connectorUrl=${encodeURIComponent(MCP_URL)}`;
 	return (
 		<section className="flex w-full flex-col gap-3">
 			<h2 className="font-semibold text-fg-strong text-lg">
 				{assistant.title}
 			</h2>
 			<InteractiveList>
-				<AssistantLink href={claude}>Claude</AssistantLink>
-				<AssistantLink href={CHATGPT_GUIDE_URL}>ChatGPT</AssistantLink>
+				<AssistantLink href={claudeConnectorUrl(site.name, MCP_URL)}>
+					Claude
+				</AssistantLink>
+				<AssistantLink href={CHATGPT_CONNECT_GUIDE}>ChatGPT</AssistantLink>
 				<InteractiveListItem>
 					<ListItemButton onClick={copy}>
 						<ListItemText>

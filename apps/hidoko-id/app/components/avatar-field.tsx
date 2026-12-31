@@ -1,4 +1,4 @@
-import { UserRound } from "lucide-react";
+import { Camera, UserRound } from "lucide-react";
 import { useRef, useState } from "react";
 import { useRevalidator } from "react-router";
 import { AuthButton } from "~/components/auth-button";
@@ -39,13 +39,24 @@ export function AvatarField({ url }: { url: string | null }) {
 	return (
 		<div className="flex flex-col gap-2">
 			<div className="flex items-center gap-4">
-				<span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-surface-overlay text-fg-subtle">
-					{url ? (
-						<img src={url} alt={text.avatar} className="size-full" />
-					) : (
-						<UserRound aria-hidden className="size-7" />
-					)}
-				</span>
+				<button
+					type="button"
+					aria-label={text.chooseAvatar}
+					disabled={busy}
+					onClick={() => input.current?.click()}
+					className="group relative size-16 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 disabled:opacity-50"
+				>
+					<span className="grid size-full place-items-center overflow-hidden rounded-full border border-line bg-surface-overlay text-fg-subtle transition-colors group-hover:border-brand">
+						{url ? (
+							<img src={url} alt="" className="size-full" />
+						) : (
+							<UserRound aria-hidden className="size-7" />
+						)}
+					</span>
+					<span className="absolute -right-1 -bottom-1 grid size-7 place-items-center rounded-full border border-line bg-surface-raised text-fg">
+						<Camera aria-hidden className="size-4" />
+					</span>
+				</button>
 				<input
 					ref={input}
 					type="file"
@@ -59,13 +70,6 @@ export function AvatarField({ url }: { url: string | null }) {
 						if (file) run(() => upload(file));
 					}}
 				/>
-				<AuthButton
-					size="sm"
-					disabled={busy}
-					onClick={() => input.current?.click()}
-				>
-					{text.chooseAvatar}
-				</AuthButton>
 				{url ? (
 					<AuthButton
 						size="sm"

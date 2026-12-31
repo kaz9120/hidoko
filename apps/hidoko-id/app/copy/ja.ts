@@ -113,6 +113,7 @@ export const ja: Translation<typeof en> = {
 		profile: {
 			displayName: "表示名",
 			avatar: "アバター画像",
+			// アバターの画像を押すと選べる（読み上げ用）
 			chooseAvatar: "画像を選ぶ",
 			removeAvatar: "削除",
 			saved: "保存しました",

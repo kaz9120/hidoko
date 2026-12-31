@@ -39,7 +39,7 @@ export const Empty: Story = {};
 /** 英語の画面。 */
 export const English: Story = { parameters: { path: "/en/" } };
 
-/** 画像選択済み。プレビュー＋差し替え／削除ボタン。 */
+/** 画像選択済み。写真を押すと差し替え、右上の × で外す。 */
 export const WithImage: Story = {
 	args: { value: SAMPLE_DATA_URL },
 };
