@@ -1,5 +1,12 @@
 # hidoko-id
 
+## [0.19.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.18.1...hidoko-id-v0.19.0) (2026-12-31)
+
+
+### Features
+
+* ID 基盤、snapcrop、note カバー画像の画面から重複と説明を減らす ([#432](https://github.com/kaz9120/hidoko/issues/432)) ([5ed2f70](https://github.com/kaz9120/hidoko/commit/5ed2f70297cb274e55f646ba6410e3d272301692))
+
 ## [0.18.1](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.18.0...hidoko-id-v0.18.1) (2026-12-31)
 
 
