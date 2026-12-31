@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.16.1...quiz-v1.17.0) (2026-12-31)
+
+
+### Features
+
+* **quiz:** 小中の学習指導要領で習う題材から150問を足す ([#460](https://github.com/kaz9120/hidoko/issues/460)) ([fc6a18c](https://github.com/kaz9120/hidoko/commit/fc6a18c4ee483565dded53b7445a4cc0a8aa66cb))
+
 ## [1.16.1](https://github.com/kaz9120/hidoko/compare/quiz-v1.16.0...quiz-v1.16.1) (2026-12-31)
 
 
