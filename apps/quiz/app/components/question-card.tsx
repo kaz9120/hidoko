@@ -76,7 +76,7 @@ export function QuestionCard({
 						<li key={option}>
 							<button
 								aria-pressed={isChosen}
-								className="flex min-h-14 w-full items-center gap-3 rounded-lg border border-line bg-surface-raised px-4 py-3 text-left text-base text-fg transition-colors duration-(--duration-fast) ease-standard data-[state=idle]:hover:border-line-strong data-[state=idle]:hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 data-[state=chosen]:border-brand data-[state=chosen]:bg-brand-soft data-[state=correct]:border-success data-[state=correct]:bg-success-soft data-[state=wrong]:border-danger data-[state=wrong]:bg-danger-soft data-[state=rest]:text-fg-muted"
+								className="flex min-h-14 w-full items-center gap-3 rounded-lg border border-line bg-surface-raised px-4 py-3 text-left text-base text-fg data-[state=idle]:hover:border-line-strong data-[state=idle]:hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 data-[state=chosen]:border-brand data-[state=chosen]:bg-brand-soft data-[state=correct]:border-success data-[state=correct]:bg-success-soft data-[state=wrong]:border-danger data-[state=wrong]:bg-danger-soft data-[state=rest]:text-fg-muted"
 								data-state={state}
 								disabled={revealed}
 								onClick={() => onChoose(option)}

@@ -4,16 +4,12 @@
 
 import { fill } from "app-kit/copy";
 import { Clock, LogOut, Monitor } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { AccountPage, Note } from "~/components/account-page";
 import { AuthButton } from "~/components/auth-button";
 import type { Copy } from "~/copy";
-import {
-	fetchSessions,
-	revokeOtherSessions,
-	revokeSession,
-	type SessionSummary,
-} from "~/lib/account-api";
+import { revokeOtherSessions, revokeSession } from "~/lib/account-api";
+import { sessionList, useAccountList } from "~/lib/account-data";
 import { errorMessage } from "~/lib/auth-api";
 import { formatDateTime } from "~/lib/format";
 import { useCopy, useLocale } from "~/lib/locale";
@@ -54,25 +50,14 @@ export default function AccountSessionsRoute() {
 	const copy = useCopy();
 	const locale = useLocale();
 	const text = copy.account.sessions;
-	const [sessions, setSessions] = useState<SessionSummary[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const sessions = useAccountList(sessionList, (err) =>
+		setError(errorMessage(err)),
+	);
 	const [busyId, setBusyId] = useState<string | null>(null);
 	const [bulkRunning, setBulkRunning] = useState(false);
 
 	const otherCount = sessions?.filter((s) => !s.isCurrent).length ?? 0;
-
-	const load = useCallback(async () => {
-		try {
-			const res = await fetchSessions();
-			setSessions(res.sessions);
-		} catch (err) {
-			setError(errorMessage(err));
-		}
-	}, []);
-
-	useEffect(() => {
-		load();
-	}, [load]);
 
 	async function onRevoke(id: string, isCurrent: boolean) {
 		if (busyId) return;
@@ -84,7 +69,7 @@ export default function AccountSessionsRoute() {
 				window.location.href = "/signin";
 				return;
 			}
-			await load();
+			sessionList.remove((s) => s.id === id);
 		} catch (err) {
 			setError(errorMessage(err));
 		} finally {
@@ -103,7 +88,7 @@ export default function AccountSessionsRoute() {
 		setError(null);
 		try {
 			await revokeOtherSessions();
-			await load();
+			sessionList.remove((s) => !s.isCurrent);
 		} catch (err) {
 			setError(errorMessage(err));
 		} finally {

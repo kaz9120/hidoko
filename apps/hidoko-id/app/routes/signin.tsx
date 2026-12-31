@@ -4,7 +4,7 @@ import {
 } from "@simplewebauthn/browser";
 import { KeyRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, PrefetchPageLinks } from "react-router";
 import { AuthButton } from "~/components/auth-button";
 import { AuthField, AuthInput } from "~/components/auth-input";
 import { AuthPage, PageTitle } from "~/components/auth-page";
@@ -23,6 +23,7 @@ import {
 	passkeyErrorMessage,
 	supportsPasskeys,
 } from "~/lib/passkeys";
+import { useSignedIn } from "~/lib/signed-in";
 import { turnstileToken } from "~/lib/turnstile";
 
 export const meta = () => pageMeta((copy) => copy.common.login);
@@ -44,7 +45,8 @@ export default function SigninRoute() {
 			? errorText(copy, oauthError, copy.login.googleFailed)
 			: null,
 	);
-	const [canUsePasskey, setCanUsePasskey] = useState(false);
+	const [ready, setReady] = useState(false);
+	const signedIn = useSignedIn();
 	const passkey = useRef(new PasskeySignin());
 
 	const googleStartHref = returnTo
@@ -53,7 +55,7 @@ export default function SigninRoute() {
 
 	// 対応するブラウザでは、メールの入力欄の候補にパスキーを出しておく。
 	useEffect(() => {
-		setCanUsePasskey(supportsPasskeys());
+		setReady(true);
 		let left = false;
 		async function offer() {
 			if (!(await browserSupportsWebAuthnAutofill()) || left) return;
@@ -61,7 +63,7 @@ export default function SigninRoute() {
 			if (left) return;
 			setSubmitting(true);
 			const res = await passkey.current.finish(response, returnTo);
-			window.location.href = res.redirectTo;
+			signedIn(res);
 		}
 		offer().catch((err) => {
 			// 候補を選ぶ前の失敗は、頼んでいない操作なので知らせない。
@@ -75,7 +77,7 @@ export default function SigninRoute() {
 			left = true;
 			WebAuthnAbortService.cancelCeremony();
 		};
-	}, [returnTo]);
+	}, [returnTo, signedIn]);
 
 	async function onPasskey() {
 		setError(null);
@@ -83,7 +85,7 @@ export default function SigninRoute() {
 		try {
 			const response = await passkey.current.choose(false);
 			const res = await passkey.current.finish(response, returnTo);
-			window.location.href = res.redirectTo;
+			signedIn(res);
 		} catch (err) {
 			setError(passkeyErrorMessage(err));
 			setSubmitting(false);
@@ -103,7 +105,7 @@ export default function SigninRoute() {
 				turnstileToken: await turnstileToken(turnstileRef.current),
 				...(returnTo ? { returnTo } : {}),
 			});
-			window.location.href = res.redirectTo;
+			signedIn(res);
 		} catch (err) {
 			setError(errorMessage(err));
 			setSubmitting(false);
@@ -180,7 +182,7 @@ export default function SigninRoute() {
 
 				<Divider>{copy.common.or}</Divider>
 
-				{canUsePasskey ? (
+				{ready && supportsPasskeys() ? (
 					<AuthButton
 						type="button"
 						className="w-full gap-2.5"
@@ -211,6 +213,10 @@ export default function SigninRoute() {
 					{copy.common.createAccount}
 				</Link>
 			</form>
+			{/* ログインしたら、すぐに次の画面を出す */}
+			{ready && (!returnTo || returnTo.startsWith("/account")) ? (
+				<PrefetchPageLinks page="/account" />
+			) : null}
 		</AuthPage>
 	);
 }

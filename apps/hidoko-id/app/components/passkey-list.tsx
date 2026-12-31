@@ -2,15 +2,11 @@
 
 import { fill } from "app-kit/copy";
 import { KeyRound, Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Note } from "~/components/account-page";
 import { AuthButton } from "~/components/auth-button";
-import {
-	deletePasskey,
-	fetchPasskeys,
-	type Passkey,
-	redirectForReauth,
-} from "~/lib/account-api";
+import { deletePasskey, redirectForReauth } from "~/lib/account-api";
+import { passkeyList, useAccountList } from "~/lib/account-data";
 import { formatDate } from "~/lib/format";
 import { useCopy, useLocale } from "~/lib/locale";
 import {
@@ -25,29 +21,18 @@ export function PasskeyList() {
 	const copy = useCopy();
 	const locale = useLocale();
 	const text = copy.account.passkeys;
-	const [passkeys, setPasskeys] = useState<Passkey[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const passkeys = useAccountList(passkeyList, (err) =>
+		setError(passkeyErrorMessage(err)),
+	);
 	/** 処理中のパスキーの ID。登録中は "new"。 */
 	const [busy, setBusy] = useState<string | null>(null);
-
-	const load = useCallback(async () => {
-		try {
-			setPasskeys(await fetchPasskeys());
-		} catch (err) {
-			setError(passkeyErrorMessage(err));
-		}
-	}, []);
-
-	useEffect(() => {
-		load();
-	}, [load]);
 
 	async function run(id: string, action: () => Promise<void>): Promise<void> {
 		setBusy(id);
 		setError(null);
 		try {
 			await action();
-			await load();
 		} catch (err) {
 			if (redirectForReauth(err, PATH)) return;
 			setError(passkeyErrorMessage(err));
@@ -98,7 +83,12 @@ export function PasskeyList() {
 									date: formatDate(locale, item.createdAt),
 								})}
 								disabled={busy !== null}
-								onClick={() => run(item.id, () => deletePasskey(item.id))}
+								onClick={() =>
+									run(item.id, async () => {
+										await deletePasskey(item.id);
+										passkeyList.remove((other) => other.id === item.id);
+									})
+								}
 							>
 								{text.remove}
 							</AuthButton>
@@ -111,7 +101,12 @@ export function PasskeyList() {
 				<div>
 					<AuthButton
 						disabled={busy !== null || passkeys == null}
-						onClick={() => run("new", registerPasskey)}
+						onClick={() =>
+							run("new", async () => {
+								await registerPasskey();
+								await passkeyList.refresh(true);
+							})
+						}
 					>
 						<Plus aria-hidden className="size-4" />
 						{text.add}

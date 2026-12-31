@@ -1,3 +1,4 @@
+import { waitUntil } from "cloudflare:workers";
 import { readHostCookie, serializeHostCookie } from "./cookies";
 import { now, randomToken, sha256Hex } from "./tokens";
 import type { Env } from "./types";
@@ -114,9 +115,12 @@ export async function loadSession(
 	}
 	// 5 分以上経っていれば last_seen_at を更新（書き込み頻度の節約）。
 	if (!row.last_seen_at || t - row.last_seen_at > 5 * 60 * 1000) {
-		await env.DB.prepare("UPDATE sessions SET last_seen_at = ? WHERE id = ?")
-			.bind(t, id)
-			.run();
+		// 記録のために、画面を待たせない。
+		waitUntil(
+			env.DB.prepare("UPDATE sessions SET last_seen_at = ? WHERE id = ?")
+				.bind(t, id)
+				.run(),
+		);
 	}
 	return {
 		id: row.user_id,

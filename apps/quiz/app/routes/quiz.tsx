@@ -11,19 +11,22 @@ import {
 } from "takibi-design-system";
 import { LoadState } from "~/components/load-state";
 import { QuestionCard } from "~/components/question-card";
+import { questionImageUrl } from "~/components/question-figure";
 import { QuizResult } from "~/components/quiz-result";
 import { Sparks } from "~/components/sparks";
 import { WikiPanel } from "~/components/wiki-panel";
 import { SECONDS_PER_QUESTION } from "~/lib/exam";
 import { correctRun, isRunMilestone } from "~/lib/highlights";
 import { useCopy, useLocalePath } from "~/lib/locale";
-import { loadedQuestion } from "~/lib/questions";
+import { preloadImage, preloadText } from "~/lib/preload";
+import { loadedQuestion, type Question } from "~/lib/questions";
 import { type QuizSession, revealsAtEnd } from "~/lib/quiz";
 import { answerCurrent, finishQuiz, moveTo } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { progressStore, sessionStore, useHydrated } from "~/lib/store";
 import { commit } from "~/lib/sync";
 import { useQuestions } from "~/lib/use-questions";
+import { preloadSummary } from "~/lib/wikipedia";
 
 const quizMeta = pageMeta((copy) => ({ page: copy.quiz.page }));
 export const meta = (args: Parameters<typeof quizMeta>[0]) => [
@@ -73,6 +76,13 @@ function Loaded({ session }: { session: QuizSession }) {
 	);
 }
 
+function preloadQuestion(question: Question) {
+	const { id, image, answer, distractors, explanation, related } = question;
+	if (image) preloadImage(questionImageUrl(id));
+	preloadText(question.question, 700);
+	preloadText([answer, ...distractors, explanation, ...related].join(""));
+}
+
 function Playing({ session }: { session: QuizSession }) {
 	const { quiz, modes } = useCopy();
 	const path = useLocalePath();
@@ -86,6 +96,17 @@ function Playing({ session }: { session: QuizSession }) {
 	const revealed = answered && !atEnd;
 	const isLast = index === items.length - 1;
 	const feedbackRef = useRef<HTMLDivElement>(null);
+
+	// 答えたらすぐ解説を読めて、次の問題もすぐ出るように、先に読んでおく
+	const article = atEnd ? undefined : question?.article;
+	const nextId = items[index + 1]?.questionId;
+	useEffect(() => {
+		if (article) preloadSummary(article);
+	}, [article]);
+	useEffect(() => {
+		const upcoming = nextId ? loadedQuestion(nextId) : undefined;
+		if (upcoming) preloadQuestion(upcoming);
+	}, [nextId]);
 
 	const next = () => (isLast ? finishQuiz() : moveTo(index + 1));
 
@@ -149,7 +170,8 @@ function Playing({ session }: { session: QuizSession }) {
 					</Button>
 					<Progress
 						aria-label={quiz.progress}
-						className="flex-1"
+						// 次の問題へ進んだあとまで、バーが伸び続けないようにする
+						className="flex-1 [&_[data-slot=progress-indicator]]:duration-150!"
 						size="sm"
 						value={((index + (answered ? 1 : 0)) / items.length) * 100}
 					/>

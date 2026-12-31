@@ -13,7 +13,7 @@ import {
 import { purgeExpired } from "./cleanup";
 import { AUTHORIZE_PATH, oauthServer, TOKEN_PATH } from "./oauth/server";
 import { handleGoogleCallback, handleGoogleStart } from "./oidc/google";
-import { pageAsset, pagePreload, pageRedirect } from "./pages";
+import { needsMe, pageAsset, pageRedirect, withInitialMe } from "./pages";
 import { allowTokenClient } from "./rate-limit";
 import {
 	handleChangePassword,
@@ -175,17 +175,16 @@ async function route(
 	const headers = new Headers(request.headers);
 	headers.delete("if-none-match");
 	headers.delete("if-modified-since");
+	const me = needsMe(request) ? handleMe(request, env) : null;
+	// HTML を読む間に失敗しても、扱いは withInitialMe に任せる。
+	me?.catch(() => {});
 	const page = await env.ASSETS.fetch(
 		new Request(new URL(pageAsset(request), url), {
 			method: request.method,
 			headers,
 		}),
 	);
-	const preload = pagePreload(request);
-	if (!preload) return page;
-	const res = new Response(page.body, page);
-	res.headers.append("Link", preload);
-	return res;
+	return me ? withInitialMe(page, me) : page;
 }
 
 export default {

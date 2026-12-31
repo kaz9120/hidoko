@@ -189,20 +189,20 @@ export function drawReportParts(ctx: Context, copy: Copy) {
 	}
 }
 
-/** 描く文字を集めてから書体を読み込み、描き直す。読み込む前に描くと、別の書体になる */
+/** 描く文字を集めて書体を読み込んでから描く。読み込めなければ、端末の書体で描く */
 export async function drawWithFonts(ctx: Context, draw: () => void) {
 	let used = "";
 	const fillText = ctx.fillText.bind(ctx);
-	ctx.fillText = (value, x, y) => {
+	ctx.fillText = (value) => {
 		used += value;
-		fillText(value, x, y);
 	};
 	draw();
+	ctx.fillText = fillText;
 	await Promise.all(
 		[500, 700].map((weight) =>
 			document.fonts.load(`${weight} 32px ${FAMILY}`, used),
 		),
-	);
+	).catch(() => {});
 	draw();
 }
 
@@ -212,10 +212,9 @@ export async function reportImage(copy: Copy, report: Report): Promise<Blob> {
 	canvas.height = HEIGHT;
 	const ctx = canvas.getContext("2d");
 	if (!ctx) throw new Error("canvas が使えません");
-	// 書体を読み込めなくても、先に端末の書体で描いたものが残る
 	await drawWithFonts(ctx, () => {
 		drawReport(ctx, copy, report);
-	}).catch(() => undefined);
+	});
 	return new Promise((resolve, reject) =>
 		canvas.toBlob(
 			(blob) =>

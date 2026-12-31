@@ -68,35 +68,60 @@ export function requireRecentAuth(user: SessionUser): Response | null {
 
 /**
  * GET /api/me
- * 現在のユーザー情報を返す。SPA が /account レイアウト初期化時に呼ぶ。
+ * 現在のユーザー情報を返す。/account の画面には、Worker が HTML と一緒に渡す。
  */
 export async function handleMe(request: Request, env: Env): Promise<Response> {
+	const sessionId = await currentSessionId(readSessionToken(request));
+	// セッションを確かめる間に並行して引き、有効だったときだけ返す。
+	const me = loadMe(
+		env,
+		"(SELECT user_id FROM sessions WHERE id = ?)",
+		sessionId,
+	);
+	me.catch(() => {});
 	const guard = await requireUser(request, env);
 	if (guard instanceof Response) return guard;
-	const { user } = guard;
-	const login = await env.DB.prepare(
-		"SELECT password_hash, identities.id AS google_id, identities.email AS google_email FROM users LEFT JOIN identities ON identities.user_id = users.id AND identities.provider = 'google' WHERE users.id = ?",
+	const found = await me;
+	return found ? jsonOk(found) : jsonError(401, "unauthenticated");
+}
+
+/** サインインの応答に添えて、アカウントの画面をすぐに描けるようにする。 */
+export const loadMeOf = (env: Env, userId: string) => loadMe(env, "?", userId);
+
+async function loadMe(env: Env, userIdSql: string, value: string | null) {
+	const row = await env.DB.prepare(
+		`SELECT users.id, users.email, users.email_verified, users.display_name,
+			users.avatar_url, users.password_hash,
+			identities.id AS google_id, identities.email AS google_email
+		FROM users LEFT JOIN identities
+			ON identities.user_id = users.id AND identities.provider = 'google'
+		WHERE users.id = ${userIdSql}`,
 	)
-		.bind(user.id)
+		.bind(value)
 		.first<{
+			id: string;
+			email: string;
+			email_verified: number;
+			display_name: string | null;
+			avatar_url: string | null;
 			password_hash: string;
 			google_id: string | null;
 			google_email: string | null;
 		}>();
-	return jsonOk({
+	if (!row) return null;
+	return {
 		user: {
-			id: user.id,
-			email: user.email,
-			emailVerified: user.emailVerified,
-			displayName: user.displayName,
-			avatarUrl: user.avatarUrl,
+			id: row.id,
+			email: row.email,
+			emailVerified: row.email_verified === 1,
+			displayName: row.display_name,
+			avatarUrl: row.avatar_url || null,
 		},
 		login: {
-			hasPassword:
-				login !== null && login.password_hash !== EXTERNAL_ONLY_PASSWORD_HASH,
-			google: login?.google_id ? { email: login.google_email } : null,
+			hasPassword: row.password_hash !== EXTERNAL_ONLY_PASSWORD_HASH,
+			google: row.google_id ? { email: row.google_email } : null,
 		},
-	});
+	};
 }
 
 /**

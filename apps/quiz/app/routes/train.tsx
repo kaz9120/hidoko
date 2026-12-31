@@ -12,7 +12,7 @@ import { useHydrated } from "~/lib/store";
 export const meta = pageMeta((copy) => copy.train);
 
 const CHOICE =
-	"min-h-11 rounded-lg border border-line bg-surface-raised px-3 py-2 text-sm text-fg transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:font-semibold aria-pressed:text-brand";
+	"min-h-11 rounded-lg border border-line bg-surface-raised px-3 py-2 text-sm text-fg hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:font-semibold aria-pressed:text-brand";
 
 const COUNTS = [10, 20, 50];
 

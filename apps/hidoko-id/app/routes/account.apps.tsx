@@ -2,14 +2,11 @@
 
 import { fill } from "app-kit/copy";
 import { Plug } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { AccountPage, Note } from "~/components/account-page";
 import { AuthButton } from "~/components/auth-button";
-import {
-	type Connection,
-	fetchConnections,
-	revokeConnection,
-} from "~/lib/account-api";
+import { revokeConnection } from "~/lib/account-api";
+import { connectionList, useAccountList } from "~/lib/account-data";
 import { errorMessage } from "~/lib/auth-api";
 import { formatDate } from "~/lib/format";
 import { useCopy, useLocale } from "~/lib/locale";
@@ -22,30 +19,18 @@ export default function AccountAppsRoute() {
 	const copy = useCopy();
 	const locale = useLocale();
 	const text = copy.account.apps;
-	const [connections, setConnections] = useState<Connection[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const connections = useAccountList(connectionList, (err) =>
+		setError(errorMessage(err)),
+	);
 	const [busyId, setBusyId] = useState<string | null>(null);
-
-	const load = useCallback(async () => {
-		try {
-			setConnections(await fetchConnections());
-		} catch (err) {
-			setError(errorMessage(err));
-		}
-	}, []);
-
-	useEffect(() => {
-		load();
-	}, [load]);
 
 	async function onRevoke(id: string) {
 		setBusyId(id);
 		setError(null);
 		try {
 			await revokeConnection(id);
-			setConnections(
-				(current) => current?.filter((item) => item.id !== id) ?? null,
-			);
+			connectionList.remove((item) => item.id === id);
 		} catch (err) {
 			setError(errorMessage(err));
 		} finally {

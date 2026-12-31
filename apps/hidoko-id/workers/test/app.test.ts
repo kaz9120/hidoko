@@ -491,6 +491,20 @@ describe("サインイン後の戻り先", () => {
 	});
 });
 
+test("サインインの応答には、アカウントの画面へ進むときだけ /api/me の中身を添える", async () => {
+	await createOwner();
+	const { ok: _, ...me } = (await (await owner.get("/api/me")).json()) as {
+		ok: boolean;
+	};
+	const bodyOf = async (returnTo?: string) =>
+		(await owner.signin(EMAIL, PASSWORD, returnTo)).json();
+	expect(await bodyOf()).toEqual({ ok: true, redirectTo: "/", me });
+	expect(await bodyOf(APP_ORIGIN)).toEqual({
+		ok: true,
+		redirectTo: APP_ORIGIN,
+	});
+});
+
 describe("画面の出し方", () => {
 	const locationOf = async (browser: Browser, path: string) =>
 		(await browser.get(path)).headers.get("location");
@@ -502,9 +516,38 @@ describe("画面の出し方", () => {
 		);
 		await createOwner();
 		expect(await locationOf(owner, "/")).toBe(`${ORIGIN}/account`);
-		const res = await owner.get("/account/apps");
-		expect(res.status).toBe(200);
-		expect(res.headers.get("link")).toContain("</api/me>; rel=preload");
+		expect((await owner.get("/account/apps")).status).toBe(200);
+	});
+
+	/** アカウントの画面の HTML に入れた、/api/me の答え。 */
+	const initialMe = async (browser: Browser, path: string) => {
+		app.env.ASSETS = {
+			fetch: async () =>
+				new Response("<html><body><p>枠</p></body></html>", {
+					headers: { "Content-Type": "text/html" },
+				}),
+		} as unknown as typeof app.env.ASSETS;
+		const html = await (await browser.get(path)).text();
+		return html.match(
+			/<p>枠<\/p><script type="application\/json" id="initial-me"[^>]*>(.*)<\/script><\/body>/,
+		)?.[1];
+	};
+
+	test("アカウントの画面の HTML に、/api/me の答えを入れる", async () => {
+		await createOwner();
+		await owner.send("/api/account", { displayName: "</script><b>" }, "PATCH");
+		const json = await initialMe(owner, "/account/apps");
+		expect(json).not.toContain("<");
+		expect(JSON.parse(json ?? "")).toEqual(
+			await (await owner.get("/api/me")).json(),
+		);
+		// ほかの画面には、ログインしている人の情報を入れない
+		expect(await initialMe(owner, "/terms")).toBeUndefined();
+
+		app.db.exec("DELETE FROM sessions");
+		expect(await initialMe(owner, "/account")).toBe(
+			'{"ok":false,"code":"unauthenticated"}',
+		);
 	});
 
 	test.each([
@@ -516,6 +559,7 @@ describe("画面の出し方", () => {
 		// 知らせやエラーが出るときは、中身のない HTML から組み立てる
 		["/signin?reauth=1", "ja", "/"],
 		["/terms?x=1", "ja", "/ja/terms/"],
+		["/signup", "en", "/"],
 		["/signup", "ja", "/"],
 		["/constructor", "ja", "/"],
 	])("%s（%s）には %s の HTML を返す", async (path, language, expected) => {
