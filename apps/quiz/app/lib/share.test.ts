@@ -21,7 +21,6 @@ import {
 	MIN_PER_SUBJECT,
 	parseReport,
 	remainingCount,
-	remark,
 	reportPath,
 	selectMissing,
 	subjectsOf,
@@ -46,7 +45,7 @@ function study(size: number, correct: (index: number) => number): Progress {
 }
 
 const reportOf = (progress: Progress) =>
-	buildReport(subjectsOf(QUESTION_INDEX, progress), 12);
+	buildReport(subjectsOf(QUESTION_INDEX, progress));
 
 describe("通知表", () => {
 	test("正答率を 5 段階にする", () => {
@@ -58,7 +57,7 @@ describe("通知表", () => {
 	test("全教科を決まった数だけ解くまではできあがらない", () => {
 		const progress = study(MIN_PER_SUBJECT - 1, () => 1);
 		const subjects = subjectsOf(QUESTION_INDEX, progress);
-		expect(buildReport(subjects, 0)).toBeUndefined();
+		expect(buildReport(subjects)).toBeUndefined();
 		expect(remainingCount(subjects)).toBe(10);
 
 		const ids = selectMissing(subjects, QUESTION_INDEX, progress, 50);
@@ -74,14 +73,7 @@ describe("通知表", () => {
 			type: "science",
 			percent: 46,
 			grades: [2, 2, 2, 2, 2, 5, 2, 2, 2, 2],
-			days: 12,
 		});
-		// 文言は変わるので、得意な教科と、伸びしろのある教科の 2 つが入ることだけを見る
-		const { genres } = getCopy("ja");
-		const text = report ? remark(getCopy("ja"), report) : "";
-		for (const id of ["science", "kotoba", "geo-history"] as const) {
-			expect(text).toContain(genres[id].name);
-		}
 	});
 
 	test("どの教科も高ければ万能選手になり、低くそろっていてもならない", () => {
@@ -98,6 +90,11 @@ describe("通知表", () => {
 		expect(reportOf(again)).toEqual(reportOf(progress));
 	});
 
+	test("学習した日の数が入った、前に配ったリンクも読める", () => {
+		const query = new URLSearchParams("g=1234512345&p=50&d=3&t=all");
+		expect(parseReport(query)?.percent).toBe(50);
+	});
+
 	test("リンクに載せて読み戻せる。形の違うものは読まない", () => {
 		const report = reportOf(study(5, (i) => i % 6));
 		if (!report) throw new Error("通知表ができていない");
@@ -105,13 +102,12 @@ describe("通知表", () => {
 		expect(parseReport(url.searchParams)).toEqual(report);
 		for (const query of [
 			"",
-			"g=1234512345&p=50&d=3",
-			"g=1234512345&p=50&d=3&t=toString",
-			"g=1234512340&p=50&d=3&t=all",
-			"g=123451234&p=50&d=3&t=all",
-			"g=1234512345&p=101&d=3&t=all",
-			"g=1234512345&p=50&d=<b>&t=all",
-			"g=1234512345&p=<b>&d=3&t=all",
+			"g=1234512345&p=50",
+			"g=1234512345&p=50&t=toString",
+			"g=1234512340&p=50&t=all",
+			"g=123451234&p=50&t=all",
+			"g=1234512345&p=101&t=all",
+			"g=1234512345&p=<b>&t=all",
 		]) {
 			expect(parseReport(new URLSearchParams(query))).toBeUndefined();
 		}
@@ -190,8 +186,8 @@ describe("挑戦状", () => {
 	test("点を比べ、どちらの言語でも値を差し込む", () => {
 		for (const copy of [getCopy("ja"), getCopy("en")]) {
 			const { win, lose, draw } = copy.result;
-			expect(compareScore(copy, 9, 8)).toBe(fill(win, { points: 1 }));
-			expect(compareScore(copy, 5, 8)).toBe(fill(lose, { points: 3 }));
+			expect(compareScore(copy, 9, 8)).toBe(fill(win, { rival: 8 }));
+			expect(compareScore(copy, 5, 8)).toBe(fill(lose, { rival: 8 }));
 			expect(compareScore(copy, 8, 8)).toBe(draw);
 			const text = challengeText(copy, [true, false, true], 1);
 			expect(text).toContain("\n🟠⚪🟠\n");
@@ -203,7 +199,7 @@ describe("挑戦状", () => {
 test("リンクを貼ったときに出る画像が、すべてそろっている", () => {
 	const ten = QUESTION_INDEX.slice(0, 10).map((q) => q.id);
 	const paths = [
-		...TYPE_IDS.map((t) => `/report?g=3333333333&p=60&d=3&t=${t}`),
+		...TYPE_IDS.map((t) => `/report?g=3333333333&p=60&t=${t}`),
 		...Array.from({ length: CHALLENGE_SIZE + 1 }, (_, score) =>
 			challengePath({ questionIds: ten, score }),
 		),

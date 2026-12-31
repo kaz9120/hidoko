@@ -37,8 +37,6 @@ export interface Report {
 	percent: number;
 	/** 本番の領域の順に並べた、5 段階の評価 */
 	grades: number[];
-	/** 学習した日の数。日ごとの記録がなければ 0 */
-	days: number;
 }
 
 export interface Subject {
@@ -76,10 +74,7 @@ export const remainingCount = (subjects: Subject[]) =>
 	subjects.reduce((sum, s) => sum + Math.max(0, MIN_PER_SUBJECT - s.seen), 0);
 
 /** 全教科に評価がつくまでは undefined */
-export function buildReport(
-	subjects: Subject[],
-	days: number,
-): Report | undefined {
+export function buildReport(subjects: Subject[]): Report | undefined {
 	const grades = subjects.flatMap((s) => s.grade ?? []);
 	if (grades.length < EXAM_GENRE_IDS.length) return undefined;
 	const seen = subjects.reduce((sum, s) => sum + s.seen, 0);
@@ -94,7 +89,6 @@ export function buildReport(
 		type: even ? "all" : best.genre,
 		percent: Math.round((correct / seen) * 100),
 		grades,
-		days,
 	};
 }
 
@@ -126,42 +120,19 @@ export function selectMissing(
 }
 
 export const reportPath = (r: Report) =>
-	`/report?g=${r.grades.join("")}&p=${r.percent}&d=${r.days}&t=${r.type}`;
+	`/report?g=${r.grades.join("")}&p=${r.percent}&t=${r.type}`;
 
 /** リンクから通知表を読む。人が書き換えられる値なので、形が違えば undefined */
 export function parseReport(params: URLSearchParams): Report | undefined {
 	const g = params.get("g") ?? "";
 	const p = params.get("p") ?? "";
-	const d = params.get("d") ?? "";
 	const type = params.get("t");
 	const isValid =
-		/^[1-5]{10}$/.test(g) &&
-		/^\d{1,3}$/.test(p) &&
-		Number(p) <= 100 &&
-		/^\d{1,4}$/.test(d);
+		/^[1-5]{10}$/.test(g) && /^\d{1,3}$/.test(p) && Number(p) <= 100;
 	return isValid && isTypeId(type)
-		? { type, percent: Number(p), grades: [...g].map(Number), days: Number(d) }
+		? { type, percent: Number(p), grades: [...g].map(Number) }
 		: undefined;
 }
 
-/** 評価のいちばん高い教科といちばん低い教科から作る、一言の所見 */
-export function remark(copy: Copy, { grades }: Report): string {
-	const text = copy.reportCard;
-	const max = Math.max(...grades);
-	const min = Math.min(...grades);
-	const names = (grade: number) =>
-		EXAM_GENRE_IDS.filter((_, i) => grades[i] === grade)
-			.slice(0, 2)
-			.map((id) => copy.genres[id].name)
-			.join(text.and);
-	return max === min
-		? text.even
-		: fill(text.remark, { best: names(max), rest: names(min) });
-}
-
 export const reportText = (copy: Copy, r: Report) =>
-	fill(copy.reportCard.text, {
-		title: copy.titles[r.type],
-		rate: r.percent,
-		remark: remark(copy, r),
-	});
+	fill(copy.reportCard.text, { title: copy.titles[r.type] });

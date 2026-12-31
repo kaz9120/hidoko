@@ -23,7 +23,6 @@ export const Ordinary: Story = {
 			{
 				kind: "streak",
 				title: "5日連続です",
-				note: "次の節目は7日です",
 				special: false,
 			},
 			{
@@ -42,13 +41,11 @@ export const Milestone: Story = {
 			{
 				kind: "streak",
 				title: "7日連続です",
-				note: "これまでで最も長く続いています",
 				special: true,
 			},
 			{
 				kind: "goal",
 				title: "今日の目標に届きました",
-				note: "今日は60問解きました",
 				special: true,
 			},
 		],

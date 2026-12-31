@@ -190,9 +190,8 @@ function Playing({ session }: { session: QuizSession }) {
 				<div aria-live="polite" className="scroll-mb-28" ref={feedbackRef}>
 					{revealed && (
 						<div className="space-y-2">
-							<p
-								className={`font-semibold text-lg ${isCorrect ? "text-success" : "text-danger"}`}
-							>
+							{/* 選択肢の印で分かるので、読み上げだけにする */}
+							<p className="sr-only">
 								{isCorrect ? (
 									quiz.correct
 								) : (

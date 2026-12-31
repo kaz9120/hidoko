@@ -11,7 +11,6 @@ import { useCopy, useLocalePath } from "~/lib/locale";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { buildReport, remainingCount, subjectsOf } from "~/lib/report";
 import { progressStore } from "~/lib/store";
-import { activeDays } from "~/lib/streak";
 
 /** 教養の通知表への入口。できあがるまでは、あと何問かを出す */
 export function ReportLink() {
@@ -20,7 +19,7 @@ export function ReportLink() {
 	const navigate = useNavigate();
 	const progress = progressStore.use();
 	const subjects = subjectsOf(QUESTION_INDEX, progress);
-	const report = buildReport(subjects, activeDays(progress.days).length);
+	const report = buildReport(subjects);
 	return (
 		<InteractiveCard
 			className="flex-row items-center gap-4 p-4"
@@ -34,10 +33,8 @@ export function ReportLink() {
 				<InteractiveCardTitle>{copy.report.page}</InteractiveCardTitle>
 				<InteractiveCardDescription>
 					{report
-						? fill(copy.report.link, { title: copy.titles[report.type] })
-						: fill(copy.report.linkRemaining, {
-								count: remainingCount(subjects),
-							})}
+						? copy.titles[report.type]
+						: fill(copy.report.remaining, { count: remainingCount(subjects) })}
 				</InteractiveCardDescription>
 			</span>
 			<InteractiveCardArrow />

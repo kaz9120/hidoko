@@ -7,7 +7,6 @@ import { HighlightList } from "~/components/highlight-list";
 import { QuestionList } from "~/components/question-list";
 import { ReportLink } from "~/components/report-link";
 import { SendChallenge } from "~/components/send-challenge";
-import { percent } from "~/components/share-bar";
 import { compareScore } from "~/lib/challenge";
 import { examVerdict } from "~/lib/coach";
 import { dayKey, EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
@@ -75,24 +74,17 @@ export function QuizResult({ session }: { session: QuizSession }) {
 						{fill(text.score, { total: results.length })}
 					</span>
 				</p>
-				<p className="text-fg-muted text-sm">
-					{fill(text.accuracy, {
-						rate: percent(
-							results.length ? correct / results.length : undefined,
-						),
-					})}
-					{session.mode === "mock" &&
-						` · ${fill(text.time, {
+				{session.mode === "mock" && (
+					<p className="text-fg-muted text-sm">
+						{fill(text.time, {
 							minutes,
 							pace: Math.round((results.length * SECONDS_PER_QUESTION) / 60),
-						})}`}
-				</p>
+						})}
+					</p>
+				)}
 				{session.mode === "challenge" && rival !== undefined && (
 					<p className="mt-2 font-semibold text-fg-strong text-lg">
 						{compareScore(copy, correct, rival)}
-						<span className="block font-normal text-fg text-sm">
-							{fill(text.versus, { rival, score: correct })}
-						</span>
 					</p>
 				)}
 				{verdict && (
@@ -170,12 +162,15 @@ export function QuizResult({ session }: { session: QuizSession }) {
 				<ReportLink />
 			</div>
 
-			<section className="flex flex-col gap-4">
-				<h2 className="font-semibold text-fg-strong text-lg">
-					{text.bySubject}
-				</h2>
-				<GenreBreakdown results={results} />
-			</section>
+			{/* ほかの出題は 1 ジャンルが 1、2 問なので、割合を出しても読み取れることがない */}
+			{session.mode === "mock" && (
+				<section className="flex flex-col gap-4">
+					<h2 className="font-semibold text-fg-strong text-lg">
+						{text.bySubject}
+					</h2>
+					<GenreBreakdown results={results} />
+				</section>
+			)}
 
 			{missed.length > 0 && (
 				<section className="flex flex-col gap-4">

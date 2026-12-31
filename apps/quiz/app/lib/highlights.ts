@@ -4,7 +4,7 @@ import type { Goal } from "./coach";
 import { dayKey } from "./exam";
 import type { Progress } from "./progress";
 import type { SessionStart } from "./quiz";
-import { activeDays, currentStreak, longestStreak } from "./streak";
+import { currentStreak } from "./streak";
 
 /** 続けて解いた日数の節目。100 日からは 100 日ごと */
 const STREAK_MILESTONES = [3, 7, 14, 21, 30, 50, 75];
@@ -17,10 +17,6 @@ const PERFECT_MIN = 5;
 
 export const isStreakMilestone = (days: number) =>
 	STREAK_MILESTONES.includes(days) || (days > 0 && days % 100 === 0);
-
-/** 次の節目の日数 */
-export const nextStreakMilestone = (days: number) =>
-	STREAK_MILESTONES.find((m) => m > days) ?? (Math.floor(days / 100) + 1) * 100;
 
 /** before から after の間に越えた節目のうち、最も大きいもの */
 function crossedCovered(before: number, after: number) {
@@ -44,7 +40,6 @@ export const isRunMilestone = (run: number) =>
 export interface Highlight {
 	kind: "streak" | "goal" | "covered" | "perfect" | "recovered";
 	title: string;
-	note?: string;
 	/** めったに来ない節目。火の粉を散らして祝う */
 	special: boolean;
 }
@@ -76,20 +71,10 @@ export function highlightsOf({
 		const seenBefore = before.day === today ? before.seen : 0;
 		const streak = currentStreak(progress.days, today);
 		if (seenBefore === 0 && streak > 0) {
-			const total = activeDays(progress.days).length;
-			const isBest = streak > 1 && streak === longestStreak(progress.days);
 			out.push({
 				kind: "streak",
 				title:
 					streak === 1 ? text.firstDay : fill(text.streak, { days: streak }),
-				note:
-					streak === 1
-						? total === 1
-							? text.firstDayNote
-							: fill(text.totalDays, { days: total })
-						: isBest && total > streak
-							? text.longest
-							: fill(text.nextMilestone, { days: nextStreakMilestone(streak) }),
 				special: isStreakMilestone(streak),
 			});
 		}
@@ -97,7 +82,6 @@ export function highlightsOf({
 			out.push({
 				kind: "goal",
 				title: text.goal,
-				note: fill(text.goalNote, { count: seen }),
 				special: true,
 			});
 		}

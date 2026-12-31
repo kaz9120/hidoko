@@ -1,102 +1,70 @@
+import { fill } from "app-kit/copy";
+import { useEffect, useState } from "react";
 import { EXAM_GENRE_IDS } from "~/lib/genres";
 import { useCopy } from "~/lib/locale";
-import { averageGrade, type Report, remark } from "~/lib/report";
+import { type Report, reportPath } from "~/lib/report";
+import { REPORT_HEIGHT, REPORT_WIDTH, reportImage } from "~/lib/share-image";
 
-const DOTS = [1, 2, 3, 4, 5];
-
-/** 教科ごとの評価。まだ評価のつかない教科には、代わりに note を出す */
-export function GradeTable({
-	rows,
-}: {
-	rows: { grade?: number; note?: string }[];
-}) {
-	const { genres, reportCard } = useCopy();
-	return (
-		<table className="w-full text-sm">
-			<thead className="sr-only">
-				<tr>
-					<th>{reportCard.subject}</th>
-					<th>{reportCard.grade}</th>
-				</tr>
-			</thead>
-			<tbody>
-				{EXAM_GENRE_IDS.map((genre, i) => {
-					const { grade, note } = rows[i];
-					return (
-						<tr
-							className="border-line-subtle border-b last:border-b-0"
-							key={genre}
-						>
-							<th className="py-2.5 text-left font-normal text-fg">
-								{genres[genre].name}
-							</th>
-							<td className="py-2.5">
-								{grade === undefined ? (
-									<span className="block text-right text-fg-muted">{note}</span>
-								) : (
-									<span className="flex items-center justify-end gap-4">
-										<span aria-hidden="true" className="flex gap-1.5">
-											{DOTS.map((n) => (
-												<span
-													className={`size-2.5 rounded-full ${n <= grade ? "bg-chart-1" : "bg-line"}`}
-													key={n}
-												/>
-											))}
-										</span>
-										<span className="w-4 text-right font-semibold text-base text-fg-strong tabular-nums">
-											{grade}
-										</span>
-									</span>
-								)}
-							</td>
-						</tr>
-					);
-				})}
-			</tbody>
-		</table>
-	);
+export interface ReportImage {
+	file: File;
+	url: string;
 }
 
-/** できあがった通知表 */
-export function ReportCard({ report }: { report: Report }) {
+/**
+ * 通知表の画像を作る。人に送るのと同じものを、そのまま画面にも出す。
+ * 押してから作ると、共有メニューを開く許可が切れるブラウザがあるので、先に作っておく。
+ */
+export function useReportImage(report: Report) {
 	const copy = useCopy();
-	const text = copy.reportCard;
+	const [image, setImage] = useState<ReportImage>();
+	const key = reportPath(report);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 中身が同じなら作り直さない
+	useEffect(() => {
+		let url: string | undefined;
+		let cancelled = false;
+		reportImage(copy, report).then(
+			(blob) => {
+				if (cancelled) return;
+				url = URL.createObjectURL(blob);
+				const file = new File([blob], "kyoyo-report.png", {
+					type: blob.type,
+				});
+				setImage({ file, url });
+			},
+			// 画像がなくても、代わりの文とリンクは残る
+			() => {},
+		);
+		return () => {
+			cancelled = true;
+			if (url) URL.revokeObjectURL(url);
+		};
+	}, [copy, key]);
+	return image;
+}
+
+/** できあがった通知表。画像の中の文字は読み上げられないので、同じ中身を代わりの文に入れる */
+export function ReportCard({
+	report,
+	image,
+}: {
+	report: Report;
+	image: ReportImage | undefined;
+}) {
+	const copy = useCopy();
+	const alt = [
+		copy.titles[report.type],
+		fill(copy.report.accuracyAlt, { rate: report.percent }),
+		...EXAM_GENRE_IDS.map(
+			(id, i) => `${copy.genres[id].name} ${report.grades[i]}`,
+		),
+	].join(copy.common.listSeparator);
 	return (
-		<section
-			aria-label={text.label}
-			className="flex flex-col gap-5 rounded-lg border border-line-subtle bg-surface-raised p-5 shadow-card"
-		>
-			<div className="space-y-2">
-				<p className="font-semibold text-2xl text-fg-strong">
-					{copy.titles[report.type]}
-				</p>
-				<p className="text-fg text-sm">{remark(copy, report)}</p>
-			</div>
-			<dl className="flex flex-wrap gap-x-8 gap-y-3">
-				<div>
-					<dt className="text-fg-muted text-sm">{text.accuracy}</dt>
-					<dd className="font-semibold text-4xl text-brand tabular-nums">
-						{report.percent}
-						<span className="text-xl">%</span>
-					</dd>
-				</div>
-				<div>
-					<dt className="text-fg-muted text-sm">{text.average}</dt>
-					<dd className="font-semibold text-4xl text-fg-strong tabular-nums">
-						{averageGrade(report.grades).toFixed(1)}
-					</dd>
-				</div>
-				{report.days > 0 && (
-					<div>
-						<dt className="text-fg-muted text-sm">{text.days}</dt>
-						<dd className="font-semibold text-4xl text-fg-strong tabular-nums">
-							{report.days}
-							<span className="text-xl">{text.dayUnit}</span>
-						</dd>
-					</div>
-				)}
-			</dl>
-			<GradeTable rows={report.grades.map((grade) => ({ grade }))} />
-		</section>
+		<img
+			alt={alt}
+			className="mx-auto h-auto w-full max-w-sm rounded-lg border border-line-subtle bg-surface-raised text-fg text-sm shadow-card"
+			height={REPORT_HEIGHT}
+			src={image?.url}
+			width={REPORT_WIDTH}
+		/>
 	);
 }
