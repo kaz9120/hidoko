@@ -36,7 +36,7 @@ export function loadLastIssue(): string | null {
 /**
  * 直近の号から +1 した文字列を返す。ゼロ詰めは入力の桁数を保つ
  * (例: "013" → "014"、"7" → "8"、"099" → "100")。
- * 直近の号が無いときは `fallback`（DEFAULTS.issue 想定）をそのまま返す。
+ * 直近の号が無いときは `fallback`（初期値の issue 想定）をそのまま返す。
  */
 export function computeNextIssue(fallback: string): string {
 	const last = loadLastIssue();

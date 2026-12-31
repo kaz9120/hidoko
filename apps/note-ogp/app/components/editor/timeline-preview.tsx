@@ -18,9 +18,6 @@ export function TimelinePreview({ fields }: { fields: Fields }) {
 			className="flex max-w-full flex-shrink-0 flex-col items-center gap-2"
 			style={{ width: TIMELINE_CARD_WIDTH }}
 		>
-			<div className="font-mono text-[10px] uppercase tracking-[0.22em] text-fg-muted">
-				タイムライン実寸　·　{TIMELINE_CARD_WIDTH}px
-			</div>
 			<div
 				aria-hidden="true"
 				className="overflow-hidden rounded-[3px]"

@@ -10,7 +10,7 @@ note のアイキャッチ画像（OGP, 1280×670 PNG）を作るブラウザ完
 
 「タイトルの居場所」と「号数の身振り」をセットにした名前付きレイアウト。この 2 つを独立した軸として選ばせず、成立する 12 種だけを提供する。
 
-UI では「レイアウト」と呼ぶ。`kumi` / `KUMI` / `KumiId` は内部識別子として残し、画面には出さない。下の表の `A1` `B1` のような記号も設計時の符牒なので、ユーザーには見せない（タイルは矩形だけを並べ、読み上げ名は `KUMI[id].name` を使う）。
+UI では「レイアウト」と呼ぶ。`kumi` / `KUMI` / `KumiId` は内部識別子として残し、画面には出さない。下の表の `A1` `B1` のような記号も設計時の符牒なので、ユーザーには見せない（タイルは矩形だけを並べ、読み上げ名は [app/copy](app/copy) の `layout.names` を使う）。
 
 | id | 名前 | タイトル | 号数 |
 |---|---|---|---|
@@ -25,7 +25,7 @@ UI では「レイアウト」と呼ぶ。`kumi` / `KUMI` / `KumiId` は内部�
 | f7 | F7 浮き帯 | 下部の半透明帯の中 | 帯の中の右側 |
 | g7 | G7 目次風 | 左下一行 | 点線リーダーの先 |
 | g10 | G10 対角巨大 | 左上 | 右下奥に巨大数字 |
-| h1 | H1 静けさ | 写真の静かな面へ自動配置 | タイトルの尻に添える |
+| h1 | H1 自動 | 写真の静かな面へ自動配置 | タイトルの尻に添える |
 
 ### 節目号（milestone）
 
@@ -33,7 +33,7 @@ UI では「レイアウト」と呼ぶ。`kumi` / `KUMI` / `KumiId` は内部�
 
 ### 自動インク計画
 
-タイトル領域の平均輝度で 3 分岐する。0.45 未満はオフ白のまま、0.62 未満はスクリムを敷く、それ以上はハロ（黒淵の白）で浮かせる。輝度は写真を 64×34 に縮小した輝度マップから領域平均で取る。ユーザーが触るのは「スクリム: 自動 / 強制」だけ。
+タイトル領域の平均輝度で 3 分岐する。0.45 未満はオフ白のまま、0.62 未満はスクリムを敷く、それ以上はハロ（黒淵の白）で浮かせる。輝度は写真を 64×34 に縮小した輝度マップから領域平均で取る。ユーザーが触るのは「写真を暗くする: 自動 / 常に」だけ。
 
 ### 詰め
 
@@ -46,18 +46,23 @@ bun --filter note-ogp dev               # ローカル開発サーバ
 bun --filter note-ogp build             # 本番ビルド
 bun --filter note-ogp deploy            # Cloudflare Workers にデプロイ
 bun --filter note-ogp typecheck         # tsc --noEmit
+bun --filter note-ogp draw:og           # リンクを貼ったときの画像 (public/og) を作り直す
 ```
 
 Storybook は [apps/storybook](../storybook) に集約されている。台紙のカタログは `note-ogp/Templates/CoverV10`、組みセレクタは `note-ogp/Editor/KumiTiles`。
 
 ## 構成
 
-- React Router 7 (SPA mode, `ssr: false`)
+- React Router 7 (`ssr: false`。画面ごとの HTML をビルド時に書き出す)
 - Vite 7 + Tailwind 4
 - [html-to-image](https://github.com/bubkoo/html-to-image) で `pixelRatio: 2` の 1280×670 PNG を書き出す
 - Cloudflare Workers (Static Assets のみ、Worker コードなし)
 
-`build/client` を Static Assets として配信し、未知のパスは `index.html` にフォールバックする。
+`build/client` を Static Assets として配信し、未知のパスには `404.html` を返す。
+
+### 言語
+
+日本語はもとの URL、英語は `/en` の下に置く。1 つの route で両方を受けるので、言語を切り替えても作りかけのカバー画像は残る。見本の文字（はじめのタイトルと名前）は、手を付けていないときだけ表示中の言語に入れ替える。文言は [app/copy](app/copy) にまとめてある。利用規約とプライバシーポリシーの本文は日本語だけ。
 
 ### app/lib/og-templates
 

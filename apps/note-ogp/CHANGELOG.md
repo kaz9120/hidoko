@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/kaz9120/hidoko/compare/note-ogp-v0.17.4...note-ogp-v0.18.0) (2026-12-31)
+
+
+### Features
+
+* **snapcrop:** 画面を英語と日本語に対応させ、文言を一覧にまとめる ([#425](https://github.com/kaz9120/hidoko/issues/425)) ([12a0746](https://github.com/kaz9120/hidoko/commit/12a07466a3d343547a1c3aa77589361e507a1a74))
+
 ## [0.17.4](https://github.com/kaz9120/hidoko/compare/note-ogp-v0.17.3...note-ogp-v0.17.4) (2026-12-31)
 
 
