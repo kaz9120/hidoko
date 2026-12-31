@@ -16,7 +16,7 @@
     },
     "apps/hidoko-id": {
       "name": "hidoko-id",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "@cloudflare/workers-oauth-provider": "^1.5.0",
         "@simplewebauthn/browser": "^14.2.0",
@@ -79,7 +79,7 @@
     },
     "apps/homepage": {
       "name": "homepage",
-      "version": "0.6.1",
+      "version": "0.6.2",
       "dependencies": {
         "app-kit": "workspace:*",
         "class-variance-authority": "^0.7.1",
@@ -104,7 +104,7 @@
     },
     "apps/note-ogp": {
       "name": "note-ogp",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "dependencies": {
         "app-kit": "workspace:*",
         "html-to-image": "^1.11.13",
@@ -131,7 +131,7 @@
     },
     "apps/quiz": {
       "name": "quiz",
-      "version": "1.17.0",
+      "version": "1.17.1",
       "dependencies": {
         "@cloudflare/workers-oauth-provider": "^1.5.0",
         "@modelcontextprotocol/server": "^2.6.0",
@@ -163,7 +163,7 @@
     },
     "apps/snapcrop": {
       "name": "snapcrop",
-      "version": "0.25.2",
+      "version": "0.25.3",
       "dependencies": {
         "app-kit": "workspace:*",
         "lucide-react": "^1.17.0",
@@ -210,7 +210,7 @@
     },
     "packages/app-kit": {
       "name": "app-kit",
-      "version": "1.3.2",
+      "version": "1.3.3",
       "dependencies": {
         "agentation": "^3.0.2",
       },
