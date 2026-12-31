@@ -2,7 +2,7 @@
 @source "../../snapcrop/app";
 @source "../../homepage/app";
 @source "../../note-ogp/app";
-@source "../../hokuchi/app";
+@source "../../studio/app";
 @source "../../quiz/app";
 @import "takibi-design-system/styles.css";
 

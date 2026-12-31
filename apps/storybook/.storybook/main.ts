@@ -13,7 +13,7 @@ const config: StorybookConfig = {
 		"../../snapcrop/app/**/*.stories.@(ts|tsx)",
 		"../../homepage/app/**/*.stories.@(ts|tsx)",
 		"../../note-ogp/app/**/*.stories.@(ts|tsx)",
-		"../../hokuchi/app/**/*.stories.@(ts|tsx)",
+		"../../studio/app/**/*.stories.@(ts|tsx)",
 		"../../quiz/app/**/*.stories.@(ts|tsx)",
 	],
 };

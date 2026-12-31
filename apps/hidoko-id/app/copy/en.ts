@@ -25,7 +25,7 @@ export const en = {
 	apps: {
 		"note-ogp": "note Cover Image",
 		quiz: "Kyoyo Quiz",
-		hokuchi: "Hokuchi",
+		studio: "Brand Studio",
 	},
 
 	authorize: {

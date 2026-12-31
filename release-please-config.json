@@ -8,7 +8,7 @@
 	"plugins": ["node-workspace"],
 	"packages": {
 		"apps/hidoko-id": {},
-		"apps/hokuchi": {},
+		"apps/studio": {},
 		"apps/homepage": {},
 		"apps/note-ogp": {},
 		"apps/quiz": {},
