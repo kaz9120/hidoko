@@ -444,7 +444,9 @@ describe("画面の出し方", () => {
 		app.env.ASSETS = {
 			fetch: async (request: Request) => {
 				asked.push(new URL(request.url).pathname);
-				return new Response("", { headers: { "Content-Type": "text/html" } });
+				return new Response("<p>", {
+					headers: { "Content-Type": "text/html" },
+				});
 			},
 		} as unknown as typeof app.env.ASSETS;
 		await owner.request(path, { headers: { "accept-language": language } });
