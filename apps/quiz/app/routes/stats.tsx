@@ -11,21 +11,19 @@ import {
 	AlertDialogTrigger,
 	Button,
 } from "takibi-design-system";
+import { AccuracyTrend } from "~/components/accuracy-trend";
+import { GenreAccuracy } from "~/components/genre-accuracy";
+import { MemoryBar } from "~/components/memory-bar";
 import { ReportSection } from "~/components/report-section";
-import { percent, ShareBar } from "~/components/share-bar";
+import { percent } from "~/components/share-bar";
 import { StudyCalendar } from "~/components/study-calendar";
 import { forecast } from "~/lib/coach";
-import { dayKey, EXAM, formatTime } from "~/lib/exam";
-import { GENRE_IDS } from "~/lib/genres";
-import { useCopy, useLocale, useLocalePath } from "~/lib/locale";
-import {
-	accuracy,
-	type Progress,
-	tally,
-	topicPriorities,
-} from "~/lib/progress";
+import { dayKey, EXAM } from "~/lib/exam";
+import { useCopy, useLocalePath } from "~/lib/locale";
+import { accuracy, tally, topicPriorities } from "~/lib/progress";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { pageMeta } from "~/lib/site";
+import { memoryOf, weeklyAccuracy } from "~/lib/stats";
 import {
 	goalStore,
 	progressStore,
@@ -33,13 +31,14 @@ import {
 	useHydrated,
 	useNow,
 } from "~/lib/store";
+import { activeDays } from "~/lib/streak";
 import { commit, syncStore } from "~/lib/sync";
 import { examShare } from "~/lib/trends";
 
 export const meta = pageMeta((copy) => copy.stats);
 
 export default function Stats() {
-	const { stats, genres, home, common } = useCopy();
+	const { stats, genres, home, calendar } = useCopy();
 	const path = useLocalePath();
 	const progress = progressStore.use();
 	const total = tally(QUESTION_INDEX, progress);
@@ -48,8 +47,11 @@ export default function Stats() {
 	const hydrated = useHydrated();
 	const priorities = topicPriorities(QUESTION_INDEX, progress, examShare).slice(
 		0,
-		5,
+		3,
 	);
+	const today = dayKey(now);
+	const weeks = weeklyAccuracy(progress.days, today);
+	const memory = memoryOf(progress.records);
 
 	return (
 		<div className="flex flex-col gap-10">
@@ -67,13 +69,26 @@ export default function Stats() {
 					}
 				/>
 				<Tile
-					label={stats.studied}
-					note={`/${total.total}`}
-					value={`${total.covered}`}
+					label={calendar.total}
+					note={calendar.unit}
+					value={`${activeDays(progress.days).length}`}
 				/>
 			</dl>
 
-			{hydrated && <StudyCalendar days={progress.days} today={dayKey(now)} />}
+			{hydrated && <StudyCalendar days={progress.days} today={today} />}
+
+			{/* 1 週だけでは、線にならない */}
+			{hydrated && weeks.length > 1 && (
+				<Section title={stats.trend}>
+					<AccuracyTrend weeks={weeks} />
+				</Section>
+			)}
+
+			{Object.values(memory).some((count) => count > 0) && (
+				<Section title={stats.missed}>
+					<MemoryBar memory={memory} />
+				</Section>
+			)}
 
 			{priorities.length > 0 && (
 				<Section title={stats.focus}>
@@ -108,57 +123,11 @@ export default function Stats() {
 			)}
 
 			<Section title={stats.bySubject}>
-				{GENRE_IDS.map((genre) => {
-					const t = tally(
-						QUESTION_INDEX.filter((q) => q.genre === genre),
-						progress,
-					);
-					return (
-						<ShareBar
-							key={genre}
-							label={genres[genre].name}
-							value={accuracy(t)}
-							valueText={
-								t.seen === 0 ? common.notStarted : percent(accuracy(t))
-							}
-						/>
-					);
-				})}
+				<GenreAccuracy progress={progress} />
 			</Section>
 
-			<History progress={progress} />
 			<ResetButton />
 		</div>
-	);
-}
-
-function History({ progress }: { progress: Progress }) {
-	const { stats, modes } = useCopy();
-	const locale = useLocale();
-	if (progress.sessions.length === 0) return null;
-	return (
-		<Section title={stats.history}>
-			<table className="w-full text-sm">
-				<thead className="sr-only">
-					<tr>
-						<th>{stats.date}</th>
-						<th>{stats.mode}</th>
-						<th>{stats.correct}</th>
-					</tr>
-				</thead>
-				<tbody className="tabular-nums">
-					{progress.sessions.slice(0, 10).map((s) => (
-						<tr className="border-line-subtle border-b" key={s.at}>
-							<td className="py-2.5">{formatTime(locale, s.at)}</td>
-							<td className="py-2.5">{modes[s.mode]}</td>
-							<td className="py-2.5 text-right">
-								{s.correct}/{s.total}
-							</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
-		</Section>
 	);
 }
 

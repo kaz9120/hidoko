@@ -2,13 +2,16 @@ import { fill } from "app-kit/copy";
 import { basePath, localeOf } from "app-kit/locale";
 import { getCopy } from "~/copy";
 import { CHALLENGE_SIZE, parseChallenge } from "./challenge";
-import { parseReport } from "./report";
-import { ogImage } from "./site";
+import { parseReport, reportQuery } from "./report";
+import { ogDir, ogImage } from "./site";
+
+/** 通知表の画像。Worker がその場で作る（workers/report-image.ts） */
+export const REPORT_IMAGE = "report.png";
 
 export interface ShareMeta {
 	title: string;
 	description: string;
-	/** public からのパス */
+	/** サイトの中のパス */
 	image: string;
 }
 
@@ -29,7 +32,7 @@ export function shareMeta(url: URL): ShareMeta | undefined {
 				description: fill(copy.reportCard.linkDescription, {
 					rate: report.percent,
 				}),
-				image: ogImage(locale, `report-${report.type}`),
+				image: `${ogDir(locale)}${REPORT_IMAGE}?${reportQuery(report)}`,
 			}
 		);
 	}

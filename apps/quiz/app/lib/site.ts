@@ -31,4 +31,6 @@ export const pageMeta =
 
 /** リンクを貼ったときに出る画像。scripts/draw-og.ts で作る */
 export const ogImage = (locale: Locale, name: string) =>
-	`/og/${locale === "en" ? "en/" : ""}${name}.jpg`;
+	`${ogDir(locale)}${name}.jpg`;
+
+export const ogDir = (locale: Locale) => `/og/${locale === "en" ? "en/" : ""}`;

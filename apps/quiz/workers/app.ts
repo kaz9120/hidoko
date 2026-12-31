@@ -1,9 +1,11 @@
 // quiz の Worker。画面は静的な HTML のまま配信し、ログインと成績の同期だけをここで受ける。
 
+import type { Locale } from "app-kit/copy";
 import { basePath, localePath } from "app-kit/locale";
 import { MAX_CHANGES, parseChange } from "../app/lib/changes";
-import { shareMeta } from "../app/lib/share-meta";
-import { SITE_URL } from "../app/lib/site";
+import { parseReport, reportQuery } from "../app/lib/report";
+import { REPORT_IMAGE, shareMeta } from "../app/lib/share-meta";
+import { ogDir, ogImage, SITE_URL } from "../app/lib/site";
 import { SESSION_DAYS } from "./login-session";
 import { isMcpPath, mcpServer } from "./mcp";
 import {
@@ -14,6 +16,7 @@ import {
 	randomToken,
 	sha256,
 } from "./oauth";
+import { drawReportImage } from "./report-image";
 import type { Env } from "./types";
 
 export { LoginSession } from "./login-session";
@@ -213,6 +216,56 @@ async function sharePage(request: Request, env: Env): Promise<Response> {
 	return res;
 }
 
+const REPORT_IMAGES = new Map<string, Locale>(
+	(["ja", "en"] as const).map((locale) => [
+		ogDir(locale) + REPORT_IMAGE,
+		locale,
+	]),
+);
+
+// 型は DOM のものが優先されるので、Workers だけにある default を付け足す
+const edgeCache = () => (caches as unknown as { default: Cache }).default;
+
+/** 通知表のリンクの画像。作れなければ、サイトの画像で代える */
+async function reportImage(
+	request: Request,
+	env: Env,
+	ctx: ExecutionContext,
+	locale: Locale,
+): Promise<Response> {
+	const url = new URL(request.url);
+	const report = parseReport(url.searchParams);
+	const fallback = () =>
+		env.ASSETS.fetch(new URL(ogImage(locale, "site"), url));
+	if (!report) return fallback();
+	// 余分な値を付けたリンクで、同じ画像を何度も作らせない
+	const key = new URL(`${url.pathname}?${reportQuery(report)}`, url).href;
+	try {
+		const cached = await edgeCache().match(key);
+		if (cached) return cached;
+		const read = async (name: string) => {
+			const res = await env.ASSETS.fetch(
+				new URL(`${ogDir(locale)}report/${name}.png`, url),
+			);
+			if (!res.ok) throw new Error(`${name} がない`);
+			return new Uint8Array(await res.arrayBuffer());
+		};
+		const [base, parts] = await Promise.all([read(report.type), read("parts")]);
+		const image = await drawReportImage(report, base, parts);
+		const res = new Response(image, {
+			headers: {
+				"Content-Type": "image/png",
+				"Cache-Control": "public, max-age=86400",
+			},
+		});
+		ctx.waitUntil(edgeCache().put(key, res.clone()));
+		return res;
+	} catch (err) {
+		console.error("[quiz] report image failed", err);
+		return fallback();
+	}
+}
+
 /** この画面から送られたか。他のサブドメインは same-site なので、SameSite の cookie だけでは防げない */
 function isSameOrigin(request: Request, env: Env): boolean {
 	const site = request.headers.get("sec-fetch-site");
@@ -244,6 +297,11 @@ async function route(
 		SHARE_PAGES.includes(basePath(pathname).replace(/\/$/, ""))
 	) {
 		return sharePage(request, env);
+	}
+	const imageLocale = REPORT_IMAGES.get(pathname);
+	if (imageLocale && ["GET", "HEAD"].includes(request.method)) {
+		if (!(await allowClient(request, env))) return error(429, "rate_limited");
+		return reportImage(request, env, ctx, imageLocale);
 	}
 	if (!isMcp && !Object.hasOwn(ROUTES, key)) {
 		return pathname.startsWith("/api/")

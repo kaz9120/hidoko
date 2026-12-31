@@ -19,7 +19,7 @@ export function ReportLink() {
 	const navigate = useNavigate();
 	const progress = progressStore.use();
 	const subjects = subjectsOf(QUESTION_INDEX, progress);
-	const report = buildReport(subjects);
+	const report = buildReport(subjects, progress.days);
 	return (
 		<InteractiveCard
 			className="flex-row items-center gap-4 p-4"

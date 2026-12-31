@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { EXAM_GENRE_IDS } from "~/lib/genres";
 import { useCopy } from "~/lib/locale";
 import { type Report, reportPath } from "~/lib/report";
-import { HEIGHT, reportImage, WIDTH } from "~/lib/share-image";
+import { HEIGHT, statRows, WIDTH } from "~/lib/report-layout";
+import { reportImage } from "~/lib/share-image";
 
 export interface ReportImage {
 	file: File;
@@ -53,7 +54,9 @@ export function ReportCard({
 	const copy = useCopy();
 	const alt = [
 		copy.titles[report.type],
-		fill(copy.report.accuracyAlt, { rate: report.percent }),
+		...statRows(report).map(({ id, value }) =>
+			fill(copy.report.statAlt, { ...copy.reportCard[id], value }).trim(),
+		),
 		...EXAM_GENRE_IDS.map(
 			(id, i) => `${copy.genres[id].name} ${report.grades[i]}`,
 		),

@@ -20,6 +20,8 @@ const meta = {
 			type: "science",
 			percent: 72,
 			grades: [4, 3, 3, 4, 4, 5, 3, 2, 4, 3],
+			studied: 1160,
+			longest: 7,
 		},
 	},
 	// 画像はあとから出るので、できあがるまで待つ
