@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.2](https://github.com/kaz9120/hidoko/compare/app-kit-v1.3.1...app-kit-v1.3.2) (2026-12-31)
+
+
+### Performance Improvements
+
+* 全アプリのフォント、部品の使い回し、先読みを見直し、開くのと押したあとを速くする ([#455](https://github.com/kaz9120/hidoko/issues/455)) ([9cc3f4f](https://github.com/kaz9120/hidoko/commit/9cc3f4fee08a782ee4686fbf3714ed0036583744))
+
 ## [1.3.1](https://github.com/kaz9120/hidoko/compare/app-kit-v1.3.0...app-kit-v1.3.1) (2026-12-31)
 
 
