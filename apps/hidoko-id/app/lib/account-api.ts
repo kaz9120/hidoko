@@ -1,6 +1,7 @@
 // /account 配下から呼ぶ /api/* のラッパ。401 を ApiError として bubble up する。
 
-import { ApiError, readJsonOk } from "./auth-api";
+import { ApiError, postJson, readJsonOk } from "./auth-api";
+import { getLocale } from "./locale";
 
 export interface MeResponse {
 	ok: true;
@@ -72,7 +73,7 @@ export interface Connection {
 	id: string;
 	clientName: string;
 	clientDomain: string | null;
-	appName: string;
+	app: string;
 	scopes: string[];
 	createdAt: number;
 }
@@ -107,6 +108,8 @@ export async function fetchPasskeys(): Promise<Passkey[]> {
 export async function deletePasskey(id: string): Promise<void> {
 	const res = await fetch(`/api/passkeys/${encodeURIComponent(id)}`, {
 		method: "DELETE",
+		// お知らせのメールを、画面と同じ言語で送ってもらう。
+		headers: { "Accept-Language": getLocale() },
 		credentials: "same-origin",
 	});
 	await readJsonOk<{ ok: true }>(res);
@@ -167,13 +170,7 @@ export interface RequestEmailChangeResponse {
 export async function requestEmailChange(
 	body: RequestEmailChangeBody,
 ): Promise<RequestEmailChangeResponse> {
-	const res = await fetch("/api/account/email", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		credentials: "same-origin",
-		body: JSON.stringify(body),
-	});
-	return readJsonOk<RequestEmailChangeResponse>(res);
+	return postJson("/api/account/email", body);
 }
 
 export interface DeleteAccountBody {

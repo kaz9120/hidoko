@@ -16,6 +16,7 @@ import {
 	inBackground,
 	jsonError,
 	jsonOk,
+	localeOf,
 	parseEmail,
 	readJson,
 	str,
@@ -100,12 +101,14 @@ export async function handleSignup(
 			if (!userId) {
 				await sendAccountExistsEmail(env, {
 					to: email,
+					locale: localeOf(request),
 					signinUrl: `${baseUrl}/signin`,
 				});
 				return undefined;
 			}
 			const sent = await sendVerificationEmail(env, {
 				to: email,
+				locale: localeOf(request),
 				verifyUrl: `${baseUrl}/verify?token=${encodeURIComponent(verifyToken)}`,
 			});
 			return sent.devUrl;

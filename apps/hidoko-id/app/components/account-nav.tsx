@@ -2,18 +2,19 @@
 
 import { NavLink } from "react-router";
 import { cn } from "takibi-design-system";
-import { copy } from "~/copy";
+import { useCopy } from "~/lib/locale";
 
 const NAV = [
-	{ label: copy.account.nav.profile, to: "/account" },
-	{ label: copy.account.nav.credentials, to: "/account/credentials" },
-	{ label: copy.account.nav.passkeys, to: "/account/passkeys" },
-	{ label: copy.account.nav.apps, to: "/account/apps" },
-	{ label: copy.account.nav.sessions, to: "/account/sessions" },
-	{ label: copy.account.nav.delete, to: "/account/danger" },
+	{ page: "profile", to: "/account" },
+	{ page: "credentials", to: "/account/credentials" },
+	{ page: "passkeys", to: "/account/passkeys" },
+	{ page: "apps", to: "/account/apps" },
+	{ page: "sessions", to: "/account/sessions" },
+	{ page: "delete", to: "/account/danger" },
 ] as const;
 
 export function AccountNav() {
+	const copy = useCopy();
 	return (
 		<nav
 			aria-label={copy.account.nav.label}
@@ -21,7 +22,7 @@ export function AccountNav() {
 		>
 			{NAV.map((item) => (
 				<NavLink
-					key={item.label}
+					key={item.page}
 					to={item.to}
 					end={item.to === "/account"}
 					className={({ isActive }) =>
@@ -33,7 +34,7 @@ export function AccountNav() {
 						)
 					}
 				>
-					{item.label}
+					{copy.account.nav[item.page]}
 				</NavLink>
 			))}
 		</nav>

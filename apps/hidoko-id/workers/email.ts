@@ -1,12 +1,16 @@
-import { fill } from "app-kit/copy";
-import { copy } from "../app/copy";
+import { fill, type Locale } from "app-kit/copy";
+import { getCopy } from "../app/copy";
 import type { Env } from "./types";
 
 const FROM_ADDRESS = "no-reply@id.y-kaz.com";
-const { mail: text } = copy;
 
-interface Mail {
+/** メールを送る先と、その言語。 */
+interface Recipient {
 	to: string;
+	locale: Locale;
+}
+
+interface Mail extends Recipient {
 	subject: string;
 	/** 1 つが 1 段落になる。 */
 	paragraphs: string[];
@@ -34,7 +38,7 @@ async function send(env: Env, mail: Mail): Promise<{ devUrl?: string }> {
 		text: [first, ...link, ...rest].join("\n\n"),
 		html: [
 			"<!doctype html>",
-			'<html lang="ja"><body>',
+			`<html lang="${mail.locale}"><body>`,
 			p(first),
 			...link.map((url) => {
 				const safe = escapeHtml(url);
@@ -49,10 +53,12 @@ async function send(env: Env, mail: Mail): Promise<{ devUrl?: string }> {
 
 export function sendVerificationEmail(
 	env: Env,
-	{ to, verifyUrl }: { to: string; verifyUrl: string },
+	{ to, locale, verifyUrl }: Recipient & { verifyUrl: string },
 ) {
+	const text = getCopy(locale).mail;
 	return send(env, {
 		to,
+		locale,
 		subject: text.verify.subject,
 		paragraphs: [text.verify.body, text.ignore],
 		url: verifyUrl,
@@ -61,10 +67,12 @@ export function sendVerificationEmail(
 
 export function sendPasswordResetEmail(
 	env: Env,
-	{ to, resetUrl }: { to: string; resetUrl: string },
+	{ to, locale, resetUrl }: Recipient & { resetUrl: string },
 ) {
+	const text = getCopy(locale).mail;
 	return send(env, {
 		to,
+		locale,
 		subject: text.reset.subject,
 		paragraphs: [text.reset.body, text.ignore],
 		url: resetUrl,
@@ -77,10 +85,12 @@ export function sendPasswordResetEmail(
  */
 export async function sendAccountExistsEmail(
 	env: Env,
-	{ to, signinUrl }: { to: string; signinUrl: string },
+	{ to, locale, signinUrl }: Recipient & { signinUrl: string },
 ): Promise<void> {
+	const text = getCopy(locale).mail;
 	await send(env, {
 		to,
+		locale,
 		subject: text.accountExists.subject,
 		paragraphs: [text.accountExists.body, text.ignore],
 		url: signinUrl,
@@ -95,12 +105,15 @@ export function sendEmailChangeVerification(
 	env: Env,
 	{
 		to,
+		locale,
 		verifyUrl,
 		currentEmail,
-	}: { to: string; verifyUrl: string; currentEmail: string },
+	}: Recipient & { verifyUrl: string; currentEmail: string },
 ) {
+	const text = getCopy(locale).mail;
 	return send(env, {
 		to,
+		locale,
 		subject: text.emailChange.subject,
 		paragraphs: [
 			fill(text.emailChange.body, { email: currentEmail }),
@@ -116,10 +129,12 @@ export function sendEmailChangeVerification(
  */
 export async function sendEmailChangeNotice(
 	env: Env,
-	{ to, newEmail }: { to: string; newEmail: string },
+	{ to, locale, newEmail }: Recipient & { newEmail: string },
 ): Promise<void> {
+	const text = getCopy(locale).mail;
 	await send(env, {
 		to,
+		locale,
 		subject: text.emailChangeNotice.subject,
 		paragraphs: [
 			fill(text.emailChangeNotice.body, { email: newEmail }),
@@ -134,12 +149,14 @@ export async function sendEmailChangeNotice(
  */
 export async function sendPasskeyNotice(
 	env: Env,
-	{ to, change }: { to: string; change: "added" | "removed" },
+	{ to, locale, change }: Recipient & { change: "added" | "removed" },
 ): Promise<void> {
+	const text = getCopy(locale).mail;
 	const { subject, body } =
 		change === "added" ? text.passkeyAdded : text.passkeyRemoved;
 	await send(env, {
 		to,
+		locale,
 		subject,
 		paragraphs: [body, text.secure],
 	});

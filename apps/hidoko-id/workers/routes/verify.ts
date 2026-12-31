@@ -11,6 +11,7 @@ import {
 	inBackground,
 	jsonError,
 	jsonOk,
+	localeOf,
 	parseEmail,
 	readJson,
 	str,
@@ -156,6 +157,7 @@ export async function handleVerifyResend(
 		if (!inserted?.results.length) return undefined;
 		const sent = await sendVerificationEmail(env, {
 			to: email,
+			locale: localeOf(request),
 			verifyUrl: `${baseUrl}/verify?token=${encodeURIComponent(token)}`,
 		});
 		return sent.devUrl;

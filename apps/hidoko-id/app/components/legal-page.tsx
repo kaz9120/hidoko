@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { LocaleSwitch } from "~/components/locale-switch";
 import { LogoMark } from "~/components/logo-mark";
-import { copy } from "~/copy";
+import { useCopy, useLocale } from "~/lib/locale";
 
 /** 利用規約とプライバシーポリシーの枠 */
 export function LegalPage({
@@ -13,12 +14,16 @@ export function LegalPage({
 	updated: string;
 	children: ReactNode;
 }) {
+	const copy = useCopy();
 	return (
 		<main className="min-h-dvh bg-surface px-6 py-10 text-fg">
 			<div className="mx-auto flex max-w-prose flex-col gap-8">
-				<Link aria-label={copy.common.site} className="self-start" to="/">
-					<LogoMark size={22} title={copy.common.site} />
-				</Link>
+				<div className="flex items-center justify-between">
+					<Link aria-label={copy.common.site} to="/">
+						<LogoMark size={22} title={copy.common.site} />
+					</Link>
+					<LocaleSwitch />
+				</div>
 				<header className="space-y-2">
 					<h1 className="font-semibold text-2xl text-fg-strong">{title}</h1>
 					<p className="text-fg-muted text-sm">{updated}</p>
@@ -51,6 +56,6 @@ export const ContactLink = () => (
 		rel="noreferrer"
 		target="_blank"
 	>
-		X（@kyamamoto9120）
+		{useLocale() === "ja" ? "X（@kyamamoto9120）" : "X (@kyamamoto9120)"}
 	</a>
 );

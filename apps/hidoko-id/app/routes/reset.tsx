@@ -5,14 +5,15 @@ import { AuthField, AuthInput } from "~/components/auth-input";
 import { AuthPage, Lead, PageTitle } from "~/components/auth-page";
 import { BackToLogin } from "~/components/back-to-login";
 import { TurnstileSlot } from "~/components/turnstile-slot";
-import { copy } from "~/copy";
 import { errorMessage, resetRequest } from "~/lib/auth-api";
+import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 import { turnstileToken } from "~/lib/turnstile";
 
-export const meta = () => pageMeta(copy.reset.title);
+export const meta = () => pageMeta((copy) => copy.reset.title);
 
 export default function ResetRoute() {
+	const copy = useCopy();
 	const navigate = useNavigate();
 	const [email, setEmail] = useState("");
 	const [submitting, setSubmitting] = useState(false);

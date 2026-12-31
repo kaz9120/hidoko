@@ -6,7 +6,6 @@ import { Check, TriangleAlert } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { AuthButton } from "~/components/auth-button";
 import { AuthPage, Lead, PageTitle } from "~/components/auth-page";
-import { copy } from "~/copy";
 import {
 	ApiError,
 	beginConsent,
@@ -14,12 +13,14 @@ import {
 	decideConsent,
 	errorMessage,
 } from "~/lib/auth-api";
+import { currentCopy, useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 import { permissions } from "~/lib/permissions";
 
-export const meta = () => pageMeta(copy.authorize.page);
+export const meta = () => pageMeta((copy) => copy.authorize.page);
 
 export default function OAuthAuthorizeRoute() {
+	const copy = useCopy();
 	const [consent, setConsent] = useState<Consent | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
@@ -39,7 +40,7 @@ export default function OAuthAuthorizeRoute() {
 					window.location.reload();
 					return;
 				}
-				setError(errorMessage(err, copy.authorize.failedReason));
+				setError(failure(err));
 			});
 	}, []);
 
@@ -55,7 +56,7 @@ export default function OAuthAuthorizeRoute() {
 			window.location.replace(redirectTo);
 		} catch (err) {
 			setConsent(null);
-			setError(errorMessage(err, copy.authorize.failedReason));
+			setError(failure(err));
 		}
 	}
 
@@ -81,6 +82,10 @@ export default function OAuthAuthorizeRoute() {
 	);
 }
 
+function failure(err: unknown): string {
+	return errorMessage(err, currentCopy().authorize.failedReason);
+}
+
 function ConsentForm({
 	consent,
 	submitting,
@@ -90,6 +95,7 @@ function ConsentForm({
 	submitting: boolean;
 	onDecide: (approve: boolean) => void;
 }) {
+	const copy = useCopy();
 	const text = copy.authorize;
 	const details = [
 		[text.account, consent.account.email],
@@ -107,7 +113,7 @@ function ConsentForm({
 					{text.permissions}
 				</h2>
 				<ul className="m-0 flex flex-col gap-2.5 p-0">
-					{permissions(consent).map((label) => (
+					{permissions(copy, consent).map((label) => (
 						<li
 							key={label}
 							className="flex items-start gap-2.5 text-[14px] text-fg"

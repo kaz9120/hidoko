@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { copy } from "../../app/copy";
+import { getCopy } from "../../app/copy";
 import { Authenticator } from "./authenticator";
 import { APP_ORIGIN, Browser, codeOf, ORIGIN, TestApp } from "./harness";
 
@@ -77,7 +77,7 @@ describe("パスキーの登録", () => {
 		expect((await passkeys(owner)).map((p) => p.id)).toEqual([device.id]);
 		expect(app.mails.at(-1)).toMatchObject({
 			to: EMAIL,
-			subject: copy.mail.passkeyAdded.subject,
+			subject: getCopy("en").mail.passkeyAdded.subject,
 		});
 	});
 
@@ -219,7 +219,9 @@ describe("パスキーの削除", () => {
 
 	test("削除すると使えなくなり、本人にメールで知らせる", async () => {
 		await owner.send(`/api/passkeys/${device.id}`, {}, "DELETE");
-		expect(app.mails.at(-1)?.subject).toBe(copy.mail.passkeyRemoved.subject);
+		expect(app.mails.at(-1)?.subject).toBe(
+			getCopy("en").mail.passkeyRemoved.subject,
+		);
 		expect(await codeOf(await signin(new Browser(app), device))).toBe(
 			"unknown_passkey",
 		);

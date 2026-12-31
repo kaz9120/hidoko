@@ -1,8 +1,14 @@
 import { ContactLink, LegalPage, LegalSection } from "~/components/legal-page";
+import { useLocale } from "~/lib/locale";
+import { pageMeta } from "~/lib/page-meta";
 
-export const meta = () => [{ title: "プライバシーポリシー｜アカウント" }];
+export const meta = () => pageMeta((copy) => copy.signup.privacy);
 
 export default function PrivacyRoute() {
+	return useLocale() === "ja" ? <Japanese /> : <English />;
+}
+
+function Japanese() {
 	return (
 		<LegalPage title="プライバシーポリシー" updated="2026年12月30日">
 			<LegalSection title="保存する情報">
@@ -50,6 +56,80 @@ export default function PrivacyRoute() {
 					内容を変えるときは、このページを書き換えて日付を改めます。情報の扱いについての連絡は
 					<ContactLink />
 					へお願いします。
+				</p>
+			</LegalSection>
+		</LegalPage>
+	);
+}
+
+function English() {
+	return (
+		<LegalPage title="Privacy Policy" updated="December 30, 2026">
+			<p>This is a translation. The Japanese version is the original.</p>
+			<LegalSection title="Information we store">
+				<ul className="list-disc space-y-1 pl-5">
+					<li>
+						Your email address, and your password converted into a form that
+						can’t be reversed
+					</li>
+					<li>Your display name and avatar URL, if you set them</li>
+					<li>
+						If you log in with Google, your Google account’s identifier and
+						email address
+					</li>
+					<li>
+						If you register a passkey, its public key and the times it was
+						registered and used. Face and fingerprint data stay on your device
+						and never reach us
+					</li>
+					<li>
+						The times you logged in, your IP address, and your browser type
+					</li>
+					<li>The apps you connected and what you allowed them to do</li>
+					<li>
+						App data. For Kyoyo Quiz, this is your results, goals, review
+						schedule, and saved questions
+					</li>
+				</ul>
+			</LegalSection>
+			<LegalSection title="How we use it">
+				<p>
+					We use it to log you in, sync your data across devices, send
+					verification and password reset emails, and prevent and investigate
+					abuse. We don’t use it for advertising, and we don’t sell it.
+				</p>
+			</LegalSection>
+			<LegalSection title="Where it is kept, and who receives it">
+				<p>
+					We use Cloudflare to store and deliver data, send email, and check for
+					bots. When you log in with Google, we communicate with Google. The
+					servers may be located outside Japan.
+				</p>
+				<p>
+					External apps receive only the information you allow on the permission
+					screen. Beyond that, we don’t share your information with third
+					parties without your consent, except when required by law.
+				</p>
+			</LegalSection>
+			<LegalSection title="Cookies">
+				<p>
+					We use cookies to keep you logged in. We don’t use analytics on the
+					account site.
+				</p>
+			</LegalSection>
+			<LegalSection title="Viewing, correcting, and deleting">
+				<p>
+					You can view and correct your information on the settings page. When
+					you delete your account, your account information is deleted right
+					away, and app data is deleted in about a week. Backups and system logs
+					may remain for a while after that.
+				</p>
+			</LegalSection>
+			<LegalSection title="Changes and contact">
+				<p>
+					When this policy changes, this page and its date will be updated. For
+					questions about how your information is handled, contact us on{" "}
+					<ContactLink />.
 				</p>
 			</LegalSection>
 		</LegalPage>

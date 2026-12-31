@@ -1,5 +1,5 @@
 import { cn } from "takibi-design-system";
-import { copy } from "~/copy";
+import { useCopy } from "~/lib/locale";
 import type { StrengthScore } from "~/lib/strength";
 
 // 4 セグメントの強度メーター。暗い橙から明るい橙へ、弱→強 を表す。
@@ -13,6 +13,7 @@ const SEGMENT_TONES = [
 
 /** パスワード強度メーター。`scorePassword` の結果をそのまま受ける。 */
 export function PasswordStrength({ score }: { score: StrengthScore }) {
+	const copy = useCopy();
 	const lit = score + 1;
 	return (
 		<div

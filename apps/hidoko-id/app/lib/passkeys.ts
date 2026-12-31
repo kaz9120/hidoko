@@ -10,13 +10,13 @@ import {
 	startRegistration,
 	WebAuthnError,
 } from "@simplewebauthn/browser";
-import { copy } from "~/copy";
 import {
 	ApiError,
 	errorMessage,
 	postJson,
 	type SigninResponse,
 } from "./auth-api";
+import { currentCopy } from "./locale";
 
 // サーバー側の期限（10 分）より少し短くする。
 const OPTIONS_MAX_AGE_MS = 9 * 60 * 1000;
@@ -38,7 +38,7 @@ export function passkeyErrorMessage(err: unknown): string | null {
 		err instanceof WebAuthnError &&
 		err.code === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED"
 	) {
-		return copy.errors.already_registered;
+		return currentCopy().errors.already_registered;
 	}
 	return errorMessage(err);
 }

@@ -2,13 +2,14 @@
 // 他人が先に登録していた場合に備え、パスワードは必ずここで決め直す。
 
 import { NewPasswordForm } from "~/components/new-password-form";
-import { copy } from "~/copy";
 import { verifyConfirm } from "~/lib/auth-api";
+import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 
-export const meta = () => pageMeta(copy.setPassword.title);
+export const meta = () => pageMeta((copy) => copy.setPassword.title);
 
 export default function VerifyEmailPasswordRoute() {
+	const copy = useCopy();
 	return (
 		<NewPasswordForm
 			lead={copy.setPassword.verify}

@@ -2,15 +2,15 @@
 
 import { Link, useOutletContext } from "react-router";
 import { AccountPage } from "~/components/account-page";
-import { copy } from "~/copy";
+import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 import type { AccountContext } from "./account";
 
-const text = copy.account.profile;
-
-export const meta = () => pageMeta(copy.account.nav.profile);
+export const meta = () => pageMeta((copy) => copy.account.nav.profile);
 
 export default function AccountProfileRoute() {
+	const copy = useCopy();
+	const text = copy.account.profile;
 	const { user } = useOutletContext<AccountContext>();
 
 	return (

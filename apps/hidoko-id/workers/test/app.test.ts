@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { copy } from "../../app/copy";
+import { getCopy } from "../../app/copy";
 import { hashPassword, needsRehash, verifyPassword } from "../password";
 import { clientKey } from "../rate-limit";
 import { APP_ORIGIN, Browser, codeOf, ORIGIN, TestApp } from "./harness";
@@ -73,11 +73,38 @@ describe("サインアップとメール確認", () => {
 		expect(app.user(EMAIL)?.email_verified).toBe(0);
 	});
 
+	test("メールは、画面が伝えた言語で送る", async () => {
+		for (const [header, locale] of [
+			["ja", "ja"],
+			["en", "en"],
+			["fr", "en"],
+		] as const) {
+			await owner.request("/api/signup", {
+				method: "POST",
+				headers: {
+					"content-type": "application/json",
+					"sec-fetch-site": "same-origin",
+					"accept-language": header,
+				},
+				body: JSON.stringify({
+					email: `${header}@example.com`,
+					password: PASSWORD,
+					termsAccepted: true,
+				}),
+			});
+			expect(app.mails.at(-1)?.subject).toBe(
+				getCopy(locale).mail.verify.subject,
+			);
+		}
+	});
+
 	test("登録済みのメールでも応答は変えず、本人にだけ知らせる", async () => {
 		await createOwner();
 		const before = app.user(EMAIL);
 		const known = await attacker.signup(EMAIL, ATTACKER_PASSWORD);
-		expect(app.mails.at(-1)?.subject).toBe(copy.mail.accountExists.subject);
+		expect(app.mails.at(-1)?.subject).toBe(
+			getCopy("en").mail.accountExists.subject,
+		);
 		const unknown = await attacker.signup("new@example.com", PASSWORD);
 		expect(known.status).toBe(unknown.status);
 		expect(Object.keys(await known.json())).toEqual(

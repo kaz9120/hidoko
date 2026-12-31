@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AuthField, AuthInput } from "~/components/auth-input";
 import { PasswordStrength } from "~/components/password-strength";
-import { copy } from "~/copy";
+import { useCopy } from "~/lib/locale";
 import {
 	isAcceptablePassword,
 	PASSWORD_MAX,
@@ -33,6 +33,7 @@ export function NewPasswordFields({
 	state: ReturnType<typeof useNewPassword>;
 	error: string | null;
 }) {
+	const copy = useCopy();
 	const { value, setValue, confirm, setConfirm } = state;
 	const mismatch = confirm.length > 0 && confirm !== value;
 	const shared = {

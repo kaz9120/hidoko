@@ -6,8 +6,8 @@ import {
 	NewPasswordFields,
 	useNewPassword,
 } from "~/components/new-password-fields";
-import { copy } from "~/copy";
 import { ApiError, errorMessage } from "~/lib/auth-api";
+import { useCopy } from "~/lib/locale";
 
 interface NewPasswordFormProps {
 	lead: string;
@@ -23,6 +23,7 @@ export function NewPasswordForm({
 	onSubmit,
 	retryTo,
 }: NewPasswordFormProps) {
+	const copy = useCopy();
 	const navigate = useNavigate();
 	const [params] = useSearchParams();
 	const token = params.get("token") ?? "";

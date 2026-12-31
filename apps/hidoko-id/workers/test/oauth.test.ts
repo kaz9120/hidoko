@@ -101,7 +101,7 @@ interface ConsentBody {
 		redirectHost: string;
 		redirectIsLoopback: boolean;
 		scopes: string[];
-		appName: string;
+		app: string;
 		account: { id: string; email: string };
 	};
 }
@@ -262,7 +262,7 @@ describe("同意", () => {
 			redirectHost: "127.0.0.1",
 			redirectIsLoopback: true,
 			scopes: ["profile"],
-			appName: "アプリ",
+			app: "app",
 			account: { email: EMAIL },
 		});
 	});
@@ -380,7 +380,7 @@ describe("取り消し", () => {
 		expect(item).toMatchObject({
 			clientName: "MCP Client",
 			clientDomain: "mcp-client.example.net",
-			appName: "アプリ",
+			app: "app",
 			scopes: ["profile"],
 		});
 		await owner.send(`/api/connections/${item?.id}/revoke`, {});

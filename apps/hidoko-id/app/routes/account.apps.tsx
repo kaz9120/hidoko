@@ -5,7 +5,6 @@ import { Plug } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AccountPage, Note } from "~/components/account-page";
 import { AuthButton } from "~/components/auth-button";
-import { copy } from "~/copy";
 import {
 	type Connection,
 	fetchConnections,
@@ -13,14 +12,16 @@ import {
 } from "~/lib/account-api";
 import { errorMessage } from "~/lib/auth-api";
 import { formatDate } from "~/lib/format";
+import { useCopy, useLocale } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 import { permissions } from "~/lib/permissions";
 
-const text = copy.account.apps;
-
-export const meta = () => pageMeta(copy.account.nav.apps);
+export const meta = () => pageMeta((copy) => copy.account.nav.apps);
 
 export default function AccountAppsRoute() {
+	const copy = useCopy();
+	const locale = useLocale();
+	const text = copy.account.apps;
 	const [connections, setConnections] = useState<Connection[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [busyId, setBusyId] = useState<string | null>(null);
@@ -73,11 +74,13 @@ export default function AccountAppsRoute() {
 									{item.clientName}
 								</p>
 								<p className="mt-1 mb-0 break-words text-[12px] text-fg-muted leading-[1.7]">
-									{permissions(item).join("、")}
+									{permissions(copy, item).join(copy.common.listSeparator)}
 								</p>
-								<p className="mt-1 mb-0 break-all font-mono text-[11px] text-fg-subtle">
-									{item.clientDomain ? `${item.clientDomain}・` : ""}
-									{fill(text.created, { date: formatDate(item.createdAt) })}
+								<p className="mt-1 mb-0 break-words font-mono text-[11px] text-fg-subtle">
+									{item.clientDomain ? `${item.clientDomain} · ` : ""}
+									{fill(text.created, {
+										date: formatDate(locale, item.createdAt),
+									})}
 								</p>
 							</div>
 							<AuthButton

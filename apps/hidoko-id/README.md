@@ -52,7 +52,7 @@ Cloudflare の機能は、回数制限に Rate Limiting binding、期限切れ�
 
 プロトコルの処理は [`@cloudflare/workers-oauth-provider`](https://github.com/cloudflare/workers-oauth-provider) に任せている。アプリの側には、次の 3 つが要る。
 
-1. `wrangler.jsonc` の `OAUTH_RESOURCES` に、アプリの表示名と resource（例: `https://note-ogp.y-kaz.com/mcp`）を足す。
+1. `wrangler.jsonc` の `OAUTH_RESOURCES` に、アプリの名前（`app/copy` の `apps` と同じもの）と resource（例: `https://note-ogp.y-kaz.com/mcp`）を足す。
 2. アプリの Worker に、この Worker の `Identity` への Service Binding を足す。`"services": [{ "binding": "IDENTITY", "service": "hidoko-id", "entrypoint": "Identity" }]`
 3. アプリの Worker で `OAuthResourceServer` を使い、`validateToken: (env) => env.IDENTITY.validateToken` を渡す。トークンが有効なら、利用者の ID と許可された範囲の情報が届く。
 
@@ -98,4 +98,4 @@ migration はデプロイでは適用されない。スキーマを変えると�
 
 ## 文言
 
-画面、エラー、メールの文言は [app/copy.ts](app/copy.ts) にまとめてある。Worker はエラーをコードだけで返し、画面が `errors` から文を引く。「Hidoko」「火床」は出さず、「アカウント」「共通アカウント」と書く（AGENTS.md のブランドルール）。
+画面、エラー、メールの文言は [app/copy](app/copy) の `en.ts` と `ja.ts` にまとめてある。言語はブラウザの設定に合わせ、画面の右上で切り替えられる。画面は API を呼ぶとき `Accept-Language` に表示中の言語を入れ、Worker はその言語でメールを書く。Worker はエラーをコードだけで返し、画面が `errors` から文を引く。「Hidoko」「火床」は出さず、「アカウント」「共通アカウント」と書く（AGENTS.md のブランドルール）。

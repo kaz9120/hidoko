@@ -11,6 +11,7 @@ import {
 	inBackground,
 	jsonError,
 	jsonOk,
+	localeOf,
 	parseEmail,
 	readJson,
 	str,
@@ -73,6 +74,7 @@ export async function handleResetRequest(
 			]);
 			const sent = await sendPasswordResetEmail(env, {
 				to: email,
+				locale: localeOf(request),
 				resetUrl: `${baseUrl}/reset/new?token=${encodeURIComponent(token)}`,
 			});
 			return sent.devUrl;

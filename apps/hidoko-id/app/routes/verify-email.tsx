@@ -2,15 +2,16 @@ import { useRef } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { MailSent } from "~/components/mail-sent";
 import { TurnstileSlot } from "~/components/turnstile-slot";
-import { copy } from "~/copy";
 import { resendVerification } from "~/lib/auth-api";
 import { safeDevUrl } from "~/lib/dev-url";
+import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 import { turnstileToken } from "~/lib/turnstile";
 
-export const meta = () => pageMeta(copy.mailSent.title);
+export const meta = () => pageMeta((copy) => copy.mailSent.title);
 
 export default function VerifyEmailRoute() {
+	const copy = useCopy();
 	const [params, setParams] = useSearchParams();
 	const turnstileRef = useRef<HTMLDivElement>(null);
 	const email = params.get("email");

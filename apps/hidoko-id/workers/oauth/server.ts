@@ -26,7 +26,7 @@ export interface GrantProps {
 	userId: string;
 }
 
-/** `OAUTH_RESOURCES` を、resource から表示名を引ける形にする。 */
+/** `OAUTH_RESOURCES` を、resource からアプリの名前（`app/copy` の `apps`）を引ける形にする。 */
 export function oauthResources(env: Env): Map<string, string> {
 	return new Map(
 		env.OAUTH_RESOURCES.split(",").map((entry) => {

@@ -8,9 +8,9 @@ import {
 } from "react-router";
 import { Toaster, TooltipProvider } from "takibi-design-system";
 import faviconUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
+import { useCopy, useLocale } from "~/lib/locale";
 import type { Route } from "./+types/root";
 import "./globals.css";
-import { copy } from "~/copy";
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "icon", type: "image/svg+xml", href: faviconUrl },
@@ -29,7 +29,7 @@ export const links: Route.LinksFunction = () => [
 export function Layout({ children }: { children: React.ReactNode }) {
 	return (
 		// 夜（Takibi の既定）だけで見せるので、data-theme は付けない
-		<html lang="ja">
+		<html lang={useLocale()}>
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -55,6 +55,7 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+	const copy = useCopy();
 	const notFound = isRouteErrorResponse(error) && error.status === 404;
 	const stack =
 		import.meta.env.DEV && error instanceof Error ? error.stack : undefined;

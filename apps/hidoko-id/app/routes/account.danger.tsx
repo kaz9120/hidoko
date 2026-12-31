@@ -8,17 +8,17 @@ import { useOutletContext } from "react-router";
 import { AccountPage } from "~/components/account-page";
 import { AuthButton } from "~/components/auth-button";
 import { AuthField, AuthInput } from "~/components/auth-input";
-import { copy } from "~/copy";
 import { deleteAccount, redirectForReauth } from "~/lib/account-api";
 import { errorMessage } from "~/lib/auth-api";
+import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 import type { AccountContext } from "./account";
 
-const text = copy.account.delete;
-
-export const meta = () => pageMeta(copy.account.nav.delete);
+export const meta = () => pageMeta((copy) => copy.account.nav.delete);
 
 export default function AccountDangerRoute() {
+	const copy = useCopy();
+	const text = copy.account.delete;
 	const { user } = useOutletContext<AccountContext>();
 	const [confirmEmail, setConfirmEmail] = useState("");
 	const [submitting, setSubmitting] = useState(false);

@@ -1,6 +1,7 @@
 // SPA から Worker の /api/* を呼ぶラッパ。サーバー側のレスポンス型をここに集約する。
 
 import { errorText } from "~/copy";
+import { currentCopy, getLocale } from "./locale";
 
 export interface SignupRequest {
 	email: string;
@@ -41,7 +42,11 @@ export class ApiError extends Error {
 
 /** エラーを画面に出す文にする。 */
 export function errorMessage(err: unknown, fallback?: string): string {
-	return errorText(err instanceof ApiError ? err.code : undefined, fallback);
+	return errorText(
+		currentCopy(),
+		err instanceof ApiError ? err.code : undefined,
+		fallback,
+	);
 }
 
 /** Worker の JSON を読む。失敗の応答なら ApiError を投げる。 */
@@ -57,7 +62,11 @@ export async function readJsonOk<T>(res: Response): Promise<T> {
 export async function postJson<T>(path: string, body: unknown): Promise<T> {
 	const res = await fetch(path, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
+		headers: {
+			"Content-Type": "application/json",
+			// メールを、画面と同じ言語で送ってもらう。
+			"Accept-Language": getLocale(),
+		},
 		body: JSON.stringify(body),
 		credentials: "same-origin",
 	});
@@ -126,7 +135,7 @@ export interface Consent {
 	redirectHost: string;
 	redirectIsLoopback: boolean;
 	scopes: string[];
-	appName: string;
+	app: string;
 	account: { id: string; email: string };
 }
 
