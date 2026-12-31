@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/kaz9120/hidoko/compare/note-ogp-v0.18.0...note-ogp-v0.19.0) (2026-12-31)
+
+
+### Features
+
+* **note-ogp:** 画面を英語と日本語に対応させ、文言を一覧にまとめる ([#427](https://github.com/kaz9120/hidoko/issues/427)) ([e98521d](https://github.com/kaz9120/hidoko/commit/e98521d644a121937daf5b3eda1c0ada26495478))
+
 ## [0.18.0](https://github.com/kaz9120/hidoko/compare/note-ogp-v0.17.4...note-ogp-v0.18.0) (2026-12-31)
 
 
