@@ -149,8 +149,8 @@ fix(snapcrop): favicon をライト用 mark-cream に差し替え
 - コンポーネントは `takibi-design-system` から import する。足りない部品はアプリの中で Takibi のトークンを使って作り、汎用にできるものは Takibi のリポジトリに提案する。
 - 色は Takibi の役割のトークン（`bg-surface`、`text-fg-muted`、`border-line`、`text-brand` など）だけを使う。Tailwind の既定パレット・角丸・影・文字サイズは Takibi が消しているので、書いても CSS が出ない。`bun run takibi:check` で検出する。
 - 夜（ダーク）が既定で、昼は `<html data-theme="light">`。切り替えのあるアプリは、描く前に `takibi-theme` を読んで `data-theme` を当てるスクリプトと、`useLayoutEffect(() => restoreTheme(), [])`、設定の保存に `useThemePreference` を使う（手本は `apps/snapcrop/app/root.tsx` と `theme-toggle.tsx`）。`setTheme()` だけでは設定が保存されない。
-- CSS の入口は `@import "tailwindcss";` のあとに `@import "takibi-design-system/styles.css";`。フォントの `<link>` は画面が出るのを遅らせるので `root.tsx` に置かない。画面の文字の分は `bun run fonts` が書き出す `app/fonts.css` を読み、残りは app-kit の `<RestOfFonts />` があとから読む。画面の文言を大きく変えたら `bun run fonts` を動かす。
-- アプリの中のリンクには `prefetch="viewport"` を付け、押してから読み込みを待たせない。
+- CSS の入口は `@import "tailwindcss";` のあとに `@import "takibi-design-system/styles.css";`。Google Fonts の CSS への `<link>` は画面が出るのを遅らせるので `root.tsx` に置かない。画面の文字の分は `bun run fonts` が `app/fonts/` と `app/fonts.css` に書き出し、残りは app-kit の `<RestOfFonts />` があとから読む。画面の文言を大きく変えたら `bun run fonts` を動かす。
+- 押してすぐ動くようにする。アプリの中のリンクには `prefetch="viewport"` を付け、画面を切り替えるタブやメニューには app-kit の `useInstantPress` を使う。開いた画面でデータを読むときは、前に読んだものを先に出してから読み直す。
 - 計測タグなど、見た目を持たない共通部品は [packages/app-kit](packages/app-kit) に置く。
 
 ## 画面のシンプルさ

@@ -2,6 +2,7 @@
 import { mock } from "bun:test";
 
 mock.module("cloudflare:workers", () => ({
+	waitUntil: (promise: Promise<unknown>) => void promise,
 	WorkerEntrypoint: class {
 		constructor(
 			protected ctx: unknown,

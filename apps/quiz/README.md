@@ -6,6 +6,14 @@
 
 画面は英語と日本語に対応し、日本語はもとの URL、英語は `/en` の下に置く。文言は [app/copy](app/copy) にある。問題と解説、「このアプリについて」の文章は日本語だけにする。
 
+## 端末に置いて、すぐに開く
+
+一度開いた端末には、画面の HTML と部品を Service Worker（[service-worker.js](service-worker.js)）が置き、次からは通信を待たずに開く。電波がなくても解ける。
+
+- 新しい版は裏で受け取り、画面が隠れたときか、開いてから何も触っていないうちに入れ替える（[app/lib/offline.ts](app/lib/offline.ts)）。デプロイの直後に開くと、前の版がしばらく見えることがある。
+- 置くファイルの一覧は、ビルドの最後に `react-router.config.ts` が書き出す。リンクごとに Worker が中身を書き換える `/report` と `/challenge` は置かない。
+- 手元の `bun --filter quiz dev` では動かない。
+
 ## ログインと同期
 
 画面は静的な HTML のままで、`/api/*`、`/auth/*`、`/oauth/*` と、次に書く MCP だけを Worker（[workers/app.ts](workers/app.ts)）が受ける。

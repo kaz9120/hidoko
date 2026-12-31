@@ -3,6 +3,33 @@ import { DEFAULT_GOAL, type Goal } from "./coach";
 import { EMPTY_PROGRESS, type Progress } from "./progress";
 import type { QuizSession } from "./quiz";
 
+/** 描いたあとに保存する値。画面が閉じるか隠れるときは、待たずに保存する */
+const unsaved = new Set<() => void>();
+let scheduled = false;
+
+function flush() {
+	scheduled = false;
+	const saves = [...unsaved];
+	unsaved.clear();
+	for (const save of saves) save();
+}
+
+if (typeof document !== "undefined") {
+	window.addEventListener("pagehide", flush);
+	document.addEventListener("visibilitychange", () => {
+		if (document.hidden) flush();
+	});
+}
+
+/** 成績が増えると保存に時間がかかるので、押した結果を先に見せる。隠れた画面は描かれないので、すぐに保存する */
+function saveAfterPaint(save: () => void) {
+	if (typeof document === "undefined" || document.hidden) return save();
+	unsaved.add(save);
+	if (scheduled) return;
+	scheduled = true;
+	requestAnimationFrame(() => setTimeout(flush));
+}
+
 /**
  * localStorage に置く値を、画面の間で共有する小さなストア。
  * prerender と hydration の間は initial を返し、終わってから保存した値に切り替わる。
@@ -14,8 +41,10 @@ export function createStore<T>(
 ) {
 	const listeners = new Set<() => void>();
 	let cache: { raw: string | null; value: T } | undefined;
+	let changed: { value: T } | undefined;
 
 	const read = (): T => {
+		if (changed) return changed.value;
 		let raw: string | null = null;
 		try {
 			raw = localStorage.getItem(key);
@@ -38,7 +67,10 @@ export function createStore<T>(
 		for (const l of listeners) l();
 	};
 
-	const set = (value: T) => {
+	const save = () => {
+		if (!changed) return;
+		const { value } = changed;
+		changed = undefined;
 		const raw = JSON.stringify(value) ?? null;
 		try {
 			if (raw === null) localStorage.removeItem(key);
@@ -53,6 +85,11 @@ export function createStore<T>(
 			}
 			cache = { raw: current, value };
 		}
+	};
+
+	const set = (value: T) => {
+		changed = { value };
+		saveAfterPaint(save);
 		notify();
 	};
 

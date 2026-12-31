@@ -12,8 +12,8 @@ import {
 import { LoadState } from "~/components/load-state";
 import { QuestionList } from "~/components/question-list";
 import { useCopy } from "~/lib/locale";
-import { dueAt } from "~/lib/progress";
-import { metaById, QUESTION_INDEX } from "~/lib/question-index";
+import { missedQuestions } from "~/lib/missed";
+import { metaById } from "~/lib/question-index";
 import { loadedQuestion } from "~/lib/questions";
 import { REVIEW_COUNT } from "~/lib/quiz";
 import { useStartQuiz } from "~/lib/quiz-actions";
@@ -35,10 +35,7 @@ export default function Review() {
 	const [view, setView] = useState("missed");
 	const now = useNow();
 
-	const missed = QUESTION_INDEX.flatMap(({ id }) => {
-		const due = dueAt(progress.records[id]);
-		return due === undefined ? [] : [{ id, due }];
-	}).sort((a, b) => a.due - b.due);
+	const missed = missedQuestions(progress.records);
 	const dueCount = missed.filter((m) => m.due <= now).length;
 	const bookmarks = progress.bookmarks.filter(metaById);
 

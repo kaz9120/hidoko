@@ -3,6 +3,22 @@
 import { errorText } from "~/copy";
 import { currentCopy, getLocale } from "./locale";
 
+/** ログイン中の人。/api/me が返す。 */
+export interface Me {
+	user: {
+		id: string;
+		email: string;
+		emailVerified: boolean;
+		displayName: string | null;
+		avatarUrl: string | null;
+	};
+	login: {
+		hasPassword: boolean;
+		/** Google と連携していなければ null。email は、次に Google でログインするまで不明なことがある。 */
+		google: { email: string | null } | null;
+	};
+}
+
 export interface SignupRequest {
 	email: string;
 	password: string;
@@ -28,6 +44,8 @@ export interface SigninResponse {
 	ok: true;
 	// signin 完了後の遷移先。
 	redirectTo: string;
+	/** このサイトのアカウントの画面へ進むときに付く、/api/me の中身。 */
+	me?: Me;
 }
 
 export class ApiError extends Error {

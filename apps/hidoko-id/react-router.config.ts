@@ -5,8 +5,14 @@ export default {
 	ssr: false,
 	// よく最初に開く画面は中身の入った HTML を作っておき、JavaScript を待たずに見せる。
 	// どの HTML を返すかは workers/pages.ts が決める。
-	prerender: ["/signin", "/terms", "/privacy"].flatMap((path) => [
-		path,
-		`/ja${path}`,
-	]),
+	prerender: [
+		"/signin",
+		"/terms",
+		"/privacy",
+		"/account",
+		"/account/credentials",
+		"/account/apps",
+		"/account/sessions",
+		"/account/danger",
+	].flatMap((path) => [path, `/ja${path}`]),
 } satisfies Config;

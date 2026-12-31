@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import type { GenreId } from "./genres";
-import { genresOf, loadGenre } from "./questions";
+import { genresOf, isGenreLoaded, loadGenre } from "./questions";
 
 export type QuestionsState = "loading" | "ready" | "error";
 
 /** ids の問題を読み込む。ready になったら loadedQuestion で引ける */
 export function useQuestions(ids: string[]) {
-	const key = genresOf(ids).join(",");
+	const genres = genresOf(ids);
+	const key = genres.join(",");
 	const [settled, setSettled] = useState<{
 		key: string;
 		state: QuestionsState;
@@ -29,8 +30,12 @@ export function useQuestions(ids: string[]) {
 		};
 	}, [key, attempt]);
 
-	const state: QuestionsState =
-		settled?.key === key ? settled.state : "loading";
+	// 先に読んであれば、読み込み中の表示を挟まずに出す
+	const state: QuestionsState = genres.every(isGenreLoaded)
+		? "ready"
+		: settled?.key === key
+			? settled.state
+			: "loading";
 	return {
 		state,
 		retry: () => {
