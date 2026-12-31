@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.1](https://github.com/kaz9120/hidoko/compare/homepage-v0.6.0...homepage-v0.6.1) (2026-12-31)
+
+
+### Performance Improvements
+
+* 全アプリのフォント、部品の使い回し、先読みを見直し、開くのと押したあとを速くする ([#455](https://github.com/kaz9120/hidoko/issues/455)) ([9cc3f4f](https://github.com/kaz9120/hidoko/commit/9cc3f4fee08a782ee4686fbf3714ed0036583744))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * app-kit bumped to 1.3.2
+
 ## [0.6.0](https://github.com/kaz9120/hidoko/compare/homepage-v0.5.1...homepage-v0.6.0) (2026-12-31)
 
 
