@@ -128,7 +128,7 @@ export async function loadSession(
 		email: user.email,
 		emailVerified: user.email_verified === 1,
 		displayName: user.display_name,
-		avatarUrl: user.avatar_url,
+		avatarUrl: user.avatar_url || null,
 		authenticatedAt: row.created_at,
 	};
 }

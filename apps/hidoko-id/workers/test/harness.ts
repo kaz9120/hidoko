@@ -14,7 +14,7 @@ export const OTHER_RESOURCE = "https://other.example.test/mcp";
 /** D1 の API のうち、Worker が使う分だけを bun:sqlite に載せ替える。 */
 function fakeD1(db: Database) {
 	const prepare = (sql: string) => {
-		let args: (string | number | null)[] = [];
+		let args: (string | number | null | Uint8Array)[] = [];
 		const exec = () => {
 			const before = db.query("SELECT total_changes() AS n").get() as {
 				n: number;
@@ -26,8 +26,10 @@ function fakeD1(db: Database) {
 			return { results, success: true, meta: { changes: after.n - before.n } };
 		};
 		const stmt = {
-			bind(...values: (string | number | null)[]) {
-				args = values;
+			bind(...values: (string | number | null | ArrayBuffer)[]) {
+				args = values.map((v) =>
+					v instanceof ArrayBuffer ? new Uint8Array(v) : v,
+				);
 				return stmt;
 			},
 			exec,

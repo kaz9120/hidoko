@@ -11,13 +11,13 @@ export default function PrivacyRoute() {
 
 function Japanese() {
 	return (
-		<LegalPage title="プライバシーポリシー" updated="2026年12月30日">
+		<LegalPage title="プライバシーポリシー" updated="2026年12月31日">
 			<LegalSection title="保存する情報">
 				<ul className="list-disc space-y-1 pl-5">
 					<li>メールアドレスと、元に戻せない形に変換したパスワード</li>
-					<li>表示名とアイコンのURL（設定したとき）</li>
+					<li>表示名とアバター画像（設定したとき）</li>
 					<li>
-						Googleでログインしたときの、Googleアカウントの識別番号とメールアドレス
+						Googleでログインしたときの、Googleアカウントの識別番号、メールアドレス、プロフィール画像
 					</li>
 					<li>
 						パスキーの公開鍵と、登録や利用の日時（登録したとき）。顔や指紋の情報は端末の中だけで使われ、届きません
@@ -65,7 +65,7 @@ function Japanese() {
 
 function English() {
 	return (
-		<LegalPage title="Privacy Policy" updated="December 30, 2026">
+		<LegalPage title="Privacy Policy" updated="December 31, 2026">
 			<p>This is a translation. The Japanese version is the original.</p>
 			<LegalSection title="Information we store">
 				<ul className="list-disc space-y-1 pl-5">
@@ -73,10 +73,10 @@ function English() {
 						Your email address, and your password converted into a form that
 						can’t be reversed
 					</li>
-					<li>Your display name and avatar URL, if you set them</li>
+					<li>Your display name and avatar image, if you set them</li>
 					<li>
-						If you log in with Google, your Google account’s identifier and
-						email address
+						If you log in with Google, your Google account’s identifier, email
+						address, and profile picture
 					</li>
 					<li>
 						If you register a passkey, its public key and the times it was

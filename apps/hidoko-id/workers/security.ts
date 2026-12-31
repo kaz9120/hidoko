@@ -1,5 +1,6 @@
 // 全リクエストに共通の防御。CSRF の検査と、レスポンスのセキュリティヘッダ。
 
+import { AVATAR_PATH } from "./avatar";
 import { TURNSTILE_ORIGIN, turnstileSiteKey } from "./turnstile";
 import type { Env } from "./types";
 
@@ -27,8 +28,7 @@ function contentSecurityPolicy(nonce: string, env: Env): string {
 		// React の style 属性と Toaster が差し込む <style> のために必要。
 		"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
 		"font-src 'self' https://fonts.gstatic.com",
-		// アバターは利用者が指定した https の URL を表示する。
-		"img-src 'self' data: https:",
+		"img-src 'self' data:",
 		"connect-src 'self'",
 		"object-src 'none'",
 		"base-uri 'none'",
@@ -60,8 +60,13 @@ export function secureResponse(
 
 	const type = headers.get("content-type") ?? "";
 	const isHtml = type.startsWith("text/html");
-	const isStaticAsset = new URL(request.url).pathname.startsWith("/assets/");
-	if (isHtml || !isStaticAsset) {
+	const { pathname } = new URL(request.url);
+	if (pathname.startsWith(AVATAR_PATH) && res.status === 200) {
+		// 差し替えると URL も変わる。消したあとに長く残らないよう、1 日にとどめる。
+		headers.set("Cache-Control", "public, max-age=86400");
+		headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+		headers.set("Content-Security-Policy", "default-src 'none'; sandbox");
+	} else if (isHtml || !pathname.startsWith("/assets/")) {
 		headers.set("Cache-Control", "no-store");
 	} else if (res.status === 200) {
 		// 中身が変わるとファイル名も変わるので、開くたびに確かめ直させない。

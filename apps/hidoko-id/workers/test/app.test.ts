@@ -8,6 +8,7 @@ const EMAIL = "owner@example.com";
 const PASSWORD = "correct horse 1";
 const ATTACKER_PASSWORD = "attacker pass 1";
 const SESSION = "__Host-hidoko_session";
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const HOUR = 60 * 60 * 1000;
 
 let app: TestApp;
@@ -252,8 +253,10 @@ describe("Google でのサインイン", () => {
 	let fetchSpy: ReturnType<typeof spyOn>;
 	let tokenRequest: URLSearchParams;
 	let claims: Record<string, unknown>;
+	let pictures: string[];
 
 	beforeEach(() => {
+		pictures = [];
 		claims = {
 			iss: "https://accounts.google.com",
 			aud: "client-id",
@@ -264,9 +267,13 @@ describe("Google でのサインイン", () => {
 			exp: Math.floor(Date.now() / 1000) + 600,
 		};
 		fetchSpy = spyOn(globalThis, "fetch").mockImplementation((async (
-			_url: string,
+			url: string,
 			init: RequestInit,
 		) => {
+			if (url.includes("googleusercontent.com")) {
+				pictures.push(url);
+				return new Response(JPEG);
+			}
 			tokenRequest = init.body as URLSearchParams;
 			const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
 			return Response.json({ id_token: `h.${payload}.s` });
@@ -300,9 +307,41 @@ describe("Google でのサインイン", () => {
 		const login = async () =>
 			((await (await owner.get("/api/me")).json()) as { login: unknown }).login;
 		await owner.get(await start(owner));
-		expect(await login()).toEqual({ hasPassword: false, google: true });
+		expect(await login()).toEqual({
+			hasPassword: false,
+			google: { email: EMAIL },
+		});
 		await owner.send("/api/account/password", { newPassword: PASSWORD });
-		expect(await login()).toEqual({ hasPassword: true, google: true });
+		expect(await login()).toEqual({
+			hasPassword: true,
+			google: { email: EMAIL },
+		});
+	});
+
+	test("Google の画像を取り込み、本人が消したあとは取り込まない", async () => {
+		const avatarUrl = async () =>
+			(
+				(await (await owner.get("/api/me")).json()) as {
+					user: { avatarUrl: string | null };
+				}
+			).user.avatarUrl;
+		claims.picture = "https://lh3.googleusercontent.com/a/x=s96-c";
+		await owner.get(await start(owner));
+		expect(pictures).toEqual(["https://lh3.googleusercontent.com/a/x=s256-c"]);
+		expect((await owner.get((await avatarUrl()) ?? "")).status).toBe(200);
+
+		await owner.send("/api/account/avatar", {}, "DELETE");
+		delete claims.nonce;
+		await owner.get(await start(owner));
+		expect(await avatarUrl()).toBeNull();
+		expect(pictures).toHaveLength(1);
+	});
+
+	test("Google 以外の配信元の画像は取りに行かない", async () => {
+		claims.picture = "https://googleusercontent.com.evil.example/a";
+		await owner.get(await start(owner));
+		expect(pictures).toEqual([]);
+		expect((await owner.get("/api/me")).status).toBe(200);
 	});
 
 	test("始めたのと別のブラウザに戻ってきたら断る", async () => {
@@ -340,6 +379,46 @@ describe("Google でのサインイン", () => {
 		claims[key] = value;
 		expect(await errorOf(await owner.get(await start(owner)))).toBe(error);
 		expect(owner.cookies.has(SESSION)).toBe(false);
+	});
+});
+
+describe("アバター画像", () => {
+	beforeEach(createOwner);
+
+	const put = (body: Uint8Array | string) =>
+		owner.request("/api/account/avatar", {
+			method: "PUT",
+			headers: { "sec-fetch-site": "same-origin" },
+			body: body as string,
+		});
+	const urlOf = async (res: Response) =>
+		((await res.json()) as { avatarUrl: string }).avatarUrl;
+
+	test("保存した画像を配り、差し替えや退会で前の画像は消える", async () => {
+		const first = await urlOf(await put(JPEG));
+		const image = await attacker.get(first);
+		expect(image.headers.get("content-type")).toBe("image/jpeg");
+		expect(image.headers.get("cross-origin-resource-policy")).toBe(
+			"cross-origin",
+		);
+		expect(new Uint8Array(await image.arrayBuffer())).toEqual(JPEG);
+
+		const second = await urlOf(await put(JPEG));
+		expect((await attacker.get(first)).status).toBe(404);
+		expect((await attacker.get(second)).status).toBe(200);
+		await owner.send("/api/account", { confirmEmail: EMAIL }, "DELETE");
+		expect((await attacker.get(second)).status).toBe(404);
+	});
+
+	test("画像でないもの、大きすぎるもの、ログインしていない人からは受け取らない", async () => {
+		expect(await codeOf(await put("<svg onload=alert(1)>"))).toBe(
+			"invalid_avatar",
+		);
+		const large = new Uint8Array(201 * 1024);
+		large.set(JPEG);
+		expect(await codeOf(await put(large))).toBe("invalid_avatar");
+		owner.cookies.clear();
+		expect((await put(JPEG)).status).toBe(401);
 	});
 });
 

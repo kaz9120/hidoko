@@ -75,10 +75,14 @@ export async function handleMe(request: Request, env: Env): Promise<Response> {
 	if (guard instanceof Response) return guard;
 	const { user } = guard;
 	const login = await env.DB.prepare(
-		"SELECT password_hash, EXISTS (SELECT 1 FROM identities WHERE user_id = users.id AND provider = 'google') AS google FROM users WHERE id = ?",
+		"SELECT password_hash, identities.id AS google_id, identities.email AS google_email FROM users LEFT JOIN identities ON identities.user_id = users.id AND identities.provider = 'google' WHERE users.id = ?",
 	)
 		.bind(user.id)
-		.first<{ password_hash: string; google: number }>();
+		.first<{
+			password_hash: string;
+			google_id: string | null;
+			google_email: string | null;
+		}>();
 	return jsonOk({
 		user: {
 			id: user.id,
@@ -90,7 +94,7 @@ export async function handleMe(request: Request, env: Env): Promise<Response> {
 		login: {
 			hasPassword:
 				login !== null && login.password_hash !== EXTERNAL_ONLY_PASSWORD_HASH,
-			google: login?.google === 1,
+			google: login?.google_id ? { email: login.google_email } : null,
 		},
 	});
 }
@@ -182,12 +186,11 @@ export async function handleRevokeOtherSessions(
 
 interface ProfileBody {
 	displayName: string | null;
-	avatarUrl: string | null;
 }
 
 /**
  * PATCH /api/account
- * 表示名・アバター URL を更新する。空文字は null として扱い、未設定状態に戻せる。
+ * 表示名を更新する。空文字は null として扱い、未設定状態に戻せる。
  */
 export async function handleUpdateProfile(
 	request: Request,
@@ -201,27 +204,13 @@ export async function handleUpdateProfile(
 	if (!body) return jsonError(400, "bad_json");
 
 	const displayName = normalizeOptionalString(body.displayName, 60);
-	const avatarUrl = normalizeAvatarUrl(body.avatarUrl);
-	if (avatarUrl === undefined) {
-		return jsonError(400, "invalid_avatar");
-	}
-
-	const t = now();
 	await env.DB.prepare(
-		"UPDATE users SET display_name = ?, avatar_url = ?, updated_at = ? WHERE id = ?",
+		"UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?",
 	)
-		.bind(displayName, avatarUrl, t, user.id)
+		.bind(displayName, now(), user.id)
 		.run();
 
-	return jsonOk({
-		user: {
-			id: user.id,
-			email: user.email,
-			emailVerified: user.emailVerified,
-			displayName,
-			avatarUrl,
-		},
-	});
+	return jsonOk({});
 }
 
 interface PasswordBody {
@@ -423,22 +412,4 @@ function normalizeOptionalString(raw: unknown, maxLen: number): string | null {
 	const trimmed = raw.trim();
 	if (!trimmed) return null;
 	return trimmed.slice(0, maxLen);
-}
-
-/**
- * アバター URL のホワイトリスト。`https:` のみ受け入れ、それ以外（javascript:、
- * data: 等）は弾く。空文字は null として扱う。
- */
-function normalizeAvatarUrl(raw: unknown): string | null | undefined {
-	if (typeof raw !== "string") return null;
-	const trimmed = raw.trim();
-	if (!trimmed) return null;
-	let url: URL;
-	try {
-		url = new URL(trimmed);
-	} catch {
-		return undefined;
-	}
-	if (url.protocol !== "https:") return undefined;
-	return url.toString();
 }
