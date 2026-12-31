@@ -1,0 +1,205 @@
+// 記事とスライドの画面で同じ、題、画像の追加、削除。
+
+import { fill } from "app-kit/copy";
+import { Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
+import {
+	AlertDialog,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+	Button,
+	MenuItem,
+	toast,
+} from "takibi-design-system";
+import { ApiError, call, errorText, refresh, type WorkDetail } from "~/lib/api";
+import { useCopy } from "~/lib/locale";
+
+export interface WorkProps {
+	work: WorkDetail;
+	reload: () => Promise<void>;
+}
+
+/** 題。その場で書き換え、欄を離れると保存する */
+export function TitleField({ work, reload }: WorkProps) {
+	const copy = useCopy();
+	const [title, setTitle] = useState(work.title);
+	useEffect(() => {
+		setTitle(work.title);
+		document.title = `${work.title} | ${copy.site.name}`;
+	}, [work.title, copy]);
+
+	async function save() {
+		const next = title.trim();
+		if (!next || next === work.title) return setTitle(work.title);
+		try {
+			await call("PATCH", `/api/works/${work.id}`, { title: next });
+			await reload();
+		} catch (err) {
+			toast.add({ title: errorText(copy, err), type: "danger" });
+		}
+	}
+	return (
+		<h1>
+			<textarea
+				aria-label={copy.article.title}
+				className="field-sizing-content w-full resize-none rounded-md bg-transparent font-semibold text-2xl text-fg-strong leading-snug outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-4"
+				maxLength={200}
+				onBlur={save}
+				onChange={(e) => setTitle(e.target.value.replace(/\n/g, ""))}
+				onFocus={(e) => title === copy.works.untitled && e.target.select()}
+				onKeyDown={(e) => {
+					if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+						e.preventDefault();
+						e.currentTarget.blur();
+					}
+				}}
+				rows={1}
+				value={title}
+			/>
+		</h1>
+	);
+}
+
+/** 同じ名前の画像があれば番号を付け、上書きしない */
+function freePath(name: string, taken: Record<string, string>) {
+	const dot = name.lastIndexOf(".");
+	const stem =
+		name
+			.slice(0, dot)
+			.normalize("NFKC")
+			.replace(/[^\p{L}\p{N}_-]+/gu, "-")
+			.replace(/^-+|-+$/g, "") || "image";
+	const extension = name.slice(dot).toLowerCase();
+	for (let n = 1; ; n++) {
+		const path = `assets/${stem}${n > 1 ? `-${n}` : ""}${extension}`;
+		if (!taken[path]) return path;
+	}
+}
+
+/** 画像を作品に置き、置けたもののパスを返す */
+export function useAddImages({ work, reload }: WorkProps) {
+	const copy = useCopy();
+	return async (files: File[]) => {
+		const taken = { ...work.assets };
+		const added: string[] = [];
+		for (const file of files) {
+			const path = freePath(file.name, taken);
+			try {
+				const { url } = await call<{ url: string }>(
+					"POST",
+					`/api/works/${work.id}/assets?path=${encodeURIComponent(path)}`,
+					file,
+				);
+				taken[path] = url;
+				added.push(path);
+			} catch (err) {
+				const { errors } = copy;
+				const status = err instanceof ApiError ? err.status : 0;
+				toast.add({
+					title:
+						status === 413
+							? errors.tooLarge
+							: status === 400
+								? errors.notImage
+								: errorText(copy, err),
+					description: file.name,
+					type: "danger",
+				});
+			}
+		}
+		if (added.length > 0) await reload();
+		return added;
+	};
+}
+
+/** ファイルを選ぶ窓を開く */
+export function pickImages(onFiles: (files: File[]) => void) {
+	const input = document.createElement("input");
+	input.type = "file";
+	input.multiple = true;
+	input.accept = "image/*,video/mp4";
+	input.onchange = () => onFiles([...(input.files ?? [])]);
+	input.click();
+}
+
+/** メニューの「削除」。押すと確かめる窓を開く */
+export const RemoveItem = ({ onClick }: { onClick: () => void }) => (
+	<MenuItem onClick={onClick} variant="danger">
+		<Trash2 aria-hidden />
+		{useCopy().remove.action}
+	</MenuItem>
+);
+
+interface ConfirmProps {
+	open: boolean;
+	onClose: () => void;
+	title: string;
+	lead: string;
+	action: string;
+	run: () => Promise<void>;
+}
+
+export function Confirm(props: ConfirmProps) {
+	const copy = useCopy();
+	const [busy, setBusy] = useState(false);
+	async function confirm() {
+		setBusy(true);
+		try {
+			await props.run();
+			props.onClose();
+		} catch (err) {
+			toast.add({ title: errorText(copy, err), type: "danger" });
+		} finally {
+			setBusy(false);
+		}
+	}
+	return (
+		<AlertDialog onOpenChange={props.onClose} open={props.open}>
+			<AlertDialogContent>
+				<AlertDialogHeader>
+					<AlertDialogTitle>{props.title}</AlertDialogTitle>
+					<AlertDialogDescription>{props.lead}</AlertDialogDescription>
+				</AlertDialogHeader>
+				<AlertDialogFooter>
+					<Button onClick={props.onClose} variant="secondary">
+						{copy.common.cancel}
+					</Button>
+					<Button disabled={busy} onClick={confirm} variant="danger">
+						{props.action}
+					</Button>
+				</AlertDialogFooter>
+			</AlertDialogContent>
+		</AlertDialog>
+	);
+}
+
+export function RemoveDialog({
+	work,
+	open,
+	onClose,
+}: {
+	work: WorkDetail;
+	open: boolean;
+	onClose: () => void;
+}) {
+	const { remove } = useCopy();
+	const navigate = useNavigate();
+	return (
+		<Confirm
+			action={remove.action}
+			lead={remove.lead}
+			onClose={onClose}
+			open={open}
+			run={async () => {
+				await call("DELETE", `/api/works/${work.id}`);
+				await refresh("/api/works");
+				navigate("/", { replace: true });
+			}}
+			title={fill(remove.title, { title: work.title })}
+		/>
+	);
+}

@@ -1,0 +1,70 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "hidoko-hokuchi",
+	"compatibility_date": "2026-05-06",
+	// @cloudflare/puppeteer が Node の部品を使う
+	"compatibility_flags": ["nodejs_compat"],
+	"main": "./workers/app.ts",
+	"routes": [
+		{ "pattern": "hokuchi.y-kaz.com", "custom_domain": true },
+		// 作品のコードを動かすサイト。ログインの cookie が届かない
+		{ "pattern": "slides.y-kaz.com", "custom_domain": true }
+	],
+	// PR のプレビューは、下の binding を引き継がない。画面は開くが、ログインと作品は使えない
+	"previews": {},
+	"preview_urls": true,
+	"assets": {
+		"directory": "./build/client",
+		"binding": "ASSETS",
+		"not_found_handling": "none",
+		// 2 つのサイトを分けるので、すべて Worker を通す
+		"run_worker_first": true
+	},
+	"durable_objects": {
+		"bindings": [
+			{ "name": "LOGIN_SESSION", "class_name": "LoginSession" },
+			{ "name": "RELEASE_FILES", "class_name": "ReleaseFiles" }
+		]
+	},
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["LoginSession", "ReleaseFiles"] }
+	],
+	// migration はデプロイでは当たらない
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "hidoko-hokuchi",
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			"migrations_dir": "migrations"
+		}
+	],
+	"r2_buckets": [{ "binding": "FILES", "bucket_name": "hidoko-hokuchi" }],
+	"browser": { "binding": "BROWSER" },
+	"services": [
+		{
+			"binding": "IDENTITY",
+			"service": "hidoko-id",
+			"entrypoint": "Identity"
+		},
+		{ "binding": "ID_SITE", "service": "hidoko-id" }
+	],
+	// 1 つの IP からの、ログイン、API、MCP
+	"ratelimits": [
+		{
+			"name": "RL_CLIENT",
+			"namespace_id": "914001",
+			"simple": { "limit": 300, "period": 60 }
+		}
+	],
+	// 消したアカウントの作品の片づけ。毎週月曜の 4:17（日本時間）
+	"triggers": { "crons": ["17 19 * * SUN"] },
+	"version_metadata": { "binding": "CF_VERSION_METADATA" },
+	// 本番の値。ローカルでは .dev.vars で上書きする（.dev.vars.example を見る）
+	"vars": {
+		"PUBLIC_ORIGIN": "https://hokuchi.y-kaz.com",
+		"SLIDES_ORIGIN": "https://slides.y-kaz.com",
+		"ID_ORIGIN": "https://id.y-kaz.com",
+		"OAUTH_CLIENT_ID": ""
+	},
+	"observability": { "enabled": true }
+}

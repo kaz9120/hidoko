@@ -1,0 +1,15 @@
+{
+	"name": "y-kaz",
+	"description": "y-kaz.com のアプリを Claude から使うための plugin",
+	"owner": {
+		"name": "kyamamoto9120",
+		"url": "https://y-kaz.com/"
+	},
+	"plugins": [
+		{
+			"name": "hokuchi",
+			"source": "./plugins/hokuchi",
+			"description": "話したことから、記事とスライドを作る"
+		}
+	]
+}

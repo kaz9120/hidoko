@@ -1,0 +1,556 @@
+/* テーマが定義するトークン
+   --stage-bg  ステージの背景 (background の値)
+   --fg / --fg-sub / --muted        文字
+   --accent / --accent-strong       強調・線・塗り
+   --accent-bg / --accent-faint     強調の面
+   --surface / --line               カードの面と罫
+   --font                           本文と見出しの書体 */
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+body {
+  background: #141316;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ---- 舞台 ---- */
+.stage {
+  position: relative;
+  overflow: hidden;
+  font-family: var(--font);
+  color: var(--fg);
+  font-feature-settings: 'palt';
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.4;
+  /* 和文を文節で折り返す (Chrome の BudouX 相当)。単語の途中で行が割れないようにする */
+  word-break: auto-phrase;
+}
+.stage-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--stage-bg);
+}
+.pan,
+.scene {
+  position: absolute;
+  inset: 0;
+}
+.pan {
+  will-change: transform;
+}
+/* トーク全体を通して残る層。シーン (.pan) より下に描く */
+.world {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* ---- シーンでよく使う型。使わずに素で書いてもよい ---- */
+.headline {
+  position: absolute;
+  left: 96px;
+  top: 60px;
+  right: 200px;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  text-wrap: balance;
+}
+.card {
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  font-size: 28px;
+  font-weight: 600;
+}
+/* 状態ごとのトーン (Morph の tone)。色はテーマのトークンから取り、CSS の transition で移す */
+.card {
+  transition: background-color 0.5s, border-color 0.5s, color 0.5s, opacity 0.5s;
+}
+.tone-accent {
+  border-color: var(--accent);
+}
+.tone-hot {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+.tone-quiet {
+  opacity: 0.55;
+}
+.tone-dim {
+  opacity: 0.3;
+}
+body[data-mode='shot'] *,
+body[data-mode='shot'] *::before,
+body[data-mode='shot'] *::after {
+  transition: none !important;
+}
+.morph-inner {
+  position: relative;
+  width: 100%;
+}
+.label {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--fg-sub);
+  letter-spacing: 0.04em;
+}
+.source {
+  position: absolute;
+  left: 96px;
+  bottom: 40px;
+  font-size: 18px;
+  color: var(--fg-sub);
+}
+.wires {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.wire-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent-strong);
+  background: var(--label-bg, var(--surface));
+  padding: 2px 12px;
+  border-radius: 999px;
+}
+.flow-token {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  offset-anchor: 50% 50%;
+  offset-rotate: 0deg;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* ---- ライブ ---- */
+.player.live {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #000;
+  overflow: hidden;
+}
+.player-stage {
+  cursor: pointer;
+  user-select: none;
+  touch-action: pan-y;
+}
+.live-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  font: 12px system-ui, sans-serif;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.player.live:hover .live-hint {
+  opacity: 0.45;
+}
+
+/* ---- 公開用の画面。資料を読むことだけに絞る ---- */
+/* ステージの外の色と書体は、テーマごとに変える。既定 (mosh など) は中立の暗色と OS のフォント。
+   hokuchi 系は BRAND.md の「夜の焚き火」に合わせ、暖灰と ember、LINE Seed JP / Inter にする */
+.public {
+  --pub-bg: #1d1c1f;
+  --pub-ink: #f4f3f1;
+  --pub-line: rgb(255 255 255 / 0.08);
+  --pub-hover: rgb(255 255 255 / 0.1);
+  --pub-progress: rgb(255 255 255 / 0.5);
+  --pub-font: system-ui, -apple-system, 'Hiragino Sans', sans-serif;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--pub-bg);
+  color: var(--pub-ink);
+  font-family: var(--pub-font);
+}
+.public[data-theme^='hokuchi'] {
+  --pub-bg: #13110e;
+  --pub-ink: #ebe5d8;
+  --pub-line: #26221c;
+  --pub-hover: rgb(244 125 58 / 0.14);
+  --pub-progress: #f47d3a;
+  --pub-font: 'LINE Seed JP', 'Inter', system-ui, -apple-system, 'Hiragino Sans', sans-serif;
+}
+.public button:focus-visible,
+.public-actions a:focus-visible {
+  outline: 2px solid #f47d3a;
+  outline-offset: 1px;
+}
+.public-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.public-stage {
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.35);
+}
+.public-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  font-size: 14px;
+  border-top: 1px solid var(--pub-line);
+}
+.public-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.public-pos {
+  min-width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.public-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.6;
+}
+.public-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  margin-left: auto;
+}
+.public button,
+.public-actions a {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.public-nav button {
+  font-size: 22px;
+  line-height: 1;
+  padding: 4px 12px 8px;
+}
+.public button:hover:not(:disabled),
+.public-actions a:hover {
+  background: var(--pub-hover);
+}
+.public button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.public-progress {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+}
+.public-progress > div {
+  height: 100%;
+  background: var(--pub-progress);
+  transition: width 0.4s;
+}
+/* 縦長の画面では、スライドと操作の帯を離さず、まとめて縦の真ん中に置く */
+@media (orientation: portrait) {
+  .public {
+    justify-content: center;
+  }
+  .public-main {
+    flex: none;
+  }
+}
+@media (max-width: 720px) {
+  .public-title,
+  .public-wide {
+    display: none;
+  }
+  .public-bar {
+    gap: 0;
+    padding: 0 4px;
+  }
+  .public-bar button,
+  .public-actions a {
+    padding-inline: 8px;
+  }
+}
+
+/* ---- ノートを読むモード (話者なしで読む人向け。スマホの縦画面では既定) ---- */
+.player.reader {
+  min-height: 100%;
+  background: #f4f3f1;
+  color: #1d1c1f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 24px 64px;
+  box-sizing: border-box;
+  /* ステージの外の UI は OS のフォントで描く */
+  font-family: system-ui, -apple-system, 'Hiragino Sans', sans-serif;
+}
+.player.reader .player-stage {
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.12);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.reader-panel {
+  width: 100%;
+  max-width: 1072px;
+}
+.reader-progress {
+  height: 3px;
+  background: #e2dfdb;
+  margin-top: 16px;
+}
+.reader-progress > div {
+  height: 100%;
+  background: #1d1c1f;
+  transition: width 0.4s;
+}
+.reader-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+  color: #6b6863;
+}
+.reader-nav button {
+  font: inherit;
+  border: 1px solid #d6d2cc;
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+.reader-nav button:first-child,
+.reader-nav button:nth-child(3) {
+  font-size: 20px;
+  line-height: 1;
+  padding: 6px 16px 8px;
+}
+.reader-title {
+  flex: 1;
+  text-align: right;
+}
+.reader-notes {
+  font-size: 17px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  min-height: 5.7em;
+  margin: 20px 0 32px;
+}
+.reader-talk {
+  font-size: 15px;
+  font-weight: 700;
+  border-top: 1px solid #e2dfdb;
+  padding-top: 16px;
+  margin: 0;
+}
+.reader-talk small {
+  display: block;
+  font-weight: 400;
+  color: #6b6863;
+  margin-top: 4px;
+}
+@media (orientation: portrait) {
+  .player.reader {
+    padding: 0 0 48px;
+  }
+  .player.reader .player-stage {
+    border-radius: 0;
+  }
+  .reader-panel {
+    padding: 0 16px;
+    box-sizing: border-box;
+  }
+}
+
+/* ---- 一覧 ---- */
+.overview {
+  position: fixed;
+  inset: 0;
+  background: #0c0c0e;
+  overflow: auto;
+  padding: 24px;
+  z-index: 10;
+}
+.overview-grid {
+  display: grid;
+  gap: 16px;
+  justify-content: center;
+}
+.overview-item {
+  all: unset;
+  cursor: pointer;
+  color: #ddd;
+  font: 13px system-ui, sans-serif;
+  display: grid;
+  gap: 6px;
+}
+.overview-item > div:first-child {
+  border-radius: 6px;
+  overflow: hidden;
+  outline: 2px solid transparent;
+}
+.overview-item.current > div:first-child {
+  outline-color: #f47d3a;
+}
+.public .overview {
+  background: var(--pub-bg);
+}
+.public .overview-item {
+  color: var(--pub-ink);
+  font-family: var(--pub-font);
+}
+
+/* ---- 発表者ビュー ---- */
+.presenter {
+  position: fixed;
+  inset: 0;
+  background: #111;
+  color: #eee;
+  font-family: system-ui, -apple-system, 'Hiragino Sans', sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+.presenter header {
+  display: flex;
+  gap: 24px;
+  align-items: baseline;
+  padding: 16px 24px;
+  font-size: 18px;
+}
+.presenter-timer {
+  font: 700 36px ui-monospace, monospace;
+}
+.presenter-help {
+  margin-left: auto;
+  font-size: 13px;
+  opacity: 0.5;
+}
+.presenter main {
+  flex: 1;
+  display: flex;
+  gap: 24px;
+  padding: 0 24px 24px;
+  min-height: 0;
+}
+.presenter aside {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.presenter-label {
+  font-size: 13px;
+  opacity: 0.55;
+}
+.presenter-end {
+  padding: 40px;
+  opacity: 0.5;
+}
+.presenter-notes {
+  font-size: 24px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow: auto;
+  margin: 0;
+}
+
+/* ---- 静止画 ---- */
+body[data-mode='shot'] {
+  background: #fff;
+}
+.shots {
+  display: grid;
+  gap: 0;
+}
+/* PDF の書き出し。1 状態を 1 ページにする */
+@media print {
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+  body {
+    margin: 0;
+  }
+  .shot {
+    break-after: page;
+    overflow: hidden;
+  }
+}
+
+/* ---- 小さな型 ---- */
+.chip {
+  background: var(--fg);
+  color: var(--surface);
+  font-size: 20px;
+  font-weight: 700;
+  padding: 2px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.bullet {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 28px;
+  font-weight: 600;
+}
+.bullet::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+.tile {
+  background: var(--accent-faint);
+  border: 2px solid var(--accent-bg);
+  border-radius: 14px;
+  padding: 16px 28px;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.stage-error {
+  margin: 0;
+  padding: 32px;
+  color: #ebe5d8;
+  font: 16px/1.7 ui-monospace, monospace;
+  white-space: pre-wrap;
+}
