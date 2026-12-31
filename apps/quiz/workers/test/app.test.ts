@@ -53,9 +53,9 @@ describe("ログイン", () => {
 	});
 
 	test("公開している文書の戻り先は、送り出すときの戻り先と同じ", async () => {
-		const doc = (await (
-			await device.request("/oauth/client.json")
-		).json()) as Record<string, unknown>;
+		const res = await device.request("/oauth/client.json");
+		expect(res.headers.get("cache-control")).toBe("public, max-age=3600");
+		const doc = (await res.json()) as Record<string, unknown>;
 		const start = await device.request("/auth/login");
 		const { searchParams } = new URL(start.headers.get("location") ?? "");
 		expect(doc.client_id).toBe(searchParams.get("client_id"));
