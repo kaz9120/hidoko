@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/kaz9120/hidoko/compare/homepage-v0.4.3...homepage-v0.5.0) (2026-12-31)
+
+
+### Features
+
+* **homepage:** 英語の画面を足し、文言を減らして一覧にまとめる ([#430](https://github.com/kaz9120/hidoko/issues/430)) ([5e2b925](https://github.com/kaz9120/hidoko/commit/5e2b925b6ca822d6368d4e68f175d53a7dad6432))
+
 ## [0.4.3](https://github.com/kaz9120/hidoko/compare/homepage-v0.4.2...homepage-v0.4.3) (2026-12-31)
 
 
