@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.17.4](https://github.com/kaz9120/hidoko/compare/quiz-v1.17.3...quiz-v1.17.4) (2026-12-31)
+
+
+### Bug Fixes
+
+* **quiz:** 通知表の言葉を短くする ([#470](https://github.com/kaz9120/hidoko/issues/470)) ([b1c9442](https://github.com/kaz9120/hidoko/commit/b1c94429a01dec7c3d095ec214e8863e19ce4b23))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * login bumped to 1.2.0
+
 ## [1.17.3](https://github.com/kaz9120/hidoko/compare/quiz-v1.17.2...quiz-v1.17.3) (2026-12-31)
 
 
