@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.7.1](https://github.com/kaz9120/hidoko/compare/quiz-v1.7.0...quiz-v1.7.1) (2026-12-31)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * app-kit bumped to 1.1.0
+
 ## [1.7.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.6.0...quiz-v1.7.0) (2026-12-30)
 
 

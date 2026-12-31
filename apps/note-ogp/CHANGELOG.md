@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.17.2](https://github.com/kaz9120/hidoko/compare/note-ogp-v0.17.1...note-ogp-v0.17.2) (2026-12-31)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * app-kit bumped to 1.1.0
+
 ## [0.17.1](https://github.com/kaz9120/hidoko/compare/note-ogp-v0.17.0...note-ogp-v0.17.1) (2026-12-30)
 
 
