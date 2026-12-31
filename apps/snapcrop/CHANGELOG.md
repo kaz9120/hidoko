@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.25.1](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.25.0...snapcrop-v0.25.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **snapcrop:** 計測の画面の記録で、書き込んだ文字と画像を伏せる ([#437](https://github.com/kaz9120/hidoko/issues/437)) ([820e64e](https://github.com/kaz9120/hidoko/commit/820e64ef0eb169cc9c80e85d9492a912cb649d0b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * app-kit bumped to 1.3.1
+
 ## [0.25.0](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.24.0...snapcrop-v0.25.0) (2026-12-31)
 
 

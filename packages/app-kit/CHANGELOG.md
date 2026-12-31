@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/kaz9120/hidoko/compare/app-kit-v1.3.0...app-kit-v1.3.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **snapcrop:** 計測の画面の記録で、書き込んだ文字と画像を伏せる ([#437](https://github.com/kaz9120/hidoko/issues/437)) ([820e64e](https://github.com/kaz9120/hidoko/commit/820e64ef0eb169cc9c80e85d9492a912cb649d0b))
+
 ## [1.3.0](https://github.com/kaz9120/hidoko/compare/app-kit-v1.2.0...app-kit-v1.3.0) (2026-12-31)
 
 

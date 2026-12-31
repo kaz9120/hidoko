@@ -1,5 +1,14 @@
 # hidoko-id
 
+## [0.20.1](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.20.0...hidoko-id-v0.20.1) (2026-12-31)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * app-kit bumped to 1.3.1
+
 ## [0.20.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.19.0...hidoko-id-v0.20.0) (2026-12-31)
 
 
