@@ -7,6 +7,7 @@ import {
 	TrophyIcon,
 } from "lucide-react";
 import type { Highlight } from "~/lib/highlights";
+import { useCopy } from "~/lib/locale";
 import { Sparks } from "./sparks";
 
 const ICONS: Record<Highlight["kind"], LucideIcon> = {
@@ -19,9 +20,10 @@ const ICONS: Record<Highlight["kind"], LucideIcon> = {
 
 /** 解き終えたときに、続けた成果を知らせる。節目だけ、一度光って火の粉が散る */
 export function HighlightList({ items }: { items: Highlight[] }) {
+	const { highlights } = useCopy();
 	if (items.length === 0) return null;
 	return (
-		<ul aria-label="今回の成果" className="flex flex-col gap-2.5">
+		<ul aria-label={highlights.label} className="flex flex-col gap-2.5">
 			{items.map((item) => {
 				const Icon = ICONS[item.kind];
 				return (

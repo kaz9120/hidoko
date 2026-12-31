@@ -7,7 +7,8 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import sharp from "sharp";
 import { CHALLENGE_SIZE } from "../app/lib/challenge";
-import { TYPES } from "../app/lib/report";
+import { TYPE_IDS } from "../app/lib/report";
+import { ogImage } from "../app/lib/site";
 
 const OUT = join(import.meta.dir, "../public/og");
 const FONTS =
@@ -24,10 +25,10 @@ const names = [
 	"site",
 	"challenge",
 	...Array.from({ length: CHALLENGE_SIZE + 1 }, (_, i) => `challenge-${i}`),
-	...Object.keys(TYPES).map((type) => `report-${type}`),
+	...TYPE_IDS.map((type) => `report-${type}`),
 ];
 
-await mkdir(OUT, { recursive: true });
+await mkdir(join(OUT, "en"), { recursive: true });
 const browser = await chromium.launch({
 	executablePath: process.env.CHROMIUM_PATH,
 });
@@ -36,17 +37,21 @@ await page.setContent(`<link rel="stylesheet" href="${FONTS}">`, {
 	waitUntil: "networkidle",
 });
 await page.addScriptTag({ content: script });
-for (const name of names) {
-	const data = await page.evaluate(
-		(n) =>
-			(
-				globalThis as unknown as { drawOg(name: string): Promise<string> }
-			).drawOg(n),
-		name,
-	);
-	await sharp(Buffer.from(data, "base64"))
-		.jpeg({ quality: 88, mozjpeg: true })
-		.toFile(join(OUT, `${name}.jpg`));
+for (const locale of ["ja", "en"] as const) {
+	for (const name of names) {
+		const data = await page.evaluate(
+			([locale, name]) =>
+				(
+					globalThis as unknown as {
+						drawOg(locale: string, name: string): Promise<string>;
+					}
+				).drawOg(locale, name),
+			[locale, name],
+		);
+		await sharp(Buffer.from(data, "base64"))
+			.jpeg({ quality: 88, mozjpeg: true })
+			.toFile(join(import.meta.dir, "../public", ogImage(locale, name)));
+	}
 }
 await browser.close();
-console.log(`${names.length}枚を ${OUT} に書き出しました`);
+console.log(`${names.length * 2}枚を ${OUT} に書き出しました`);

@@ -1,22 +1,21 @@
 import type { ReactNode } from "react";
 import { Link } from "takibi-design-system";
 import { QUESTION_INDEX } from "~/lib/question-index";
-import { pageMeta, SITE_NAME } from "~/lib/site";
+import { pageMeta } from "~/lib/site";
 
-export const meta = () =>
-	pageMeta("このアプリについて", "問題の作り方、出典、保存する情報について。");
+export const meta = pageMeta((copy) => ({ page: copy.shell.about }));
 
+/** 保存する情報の説明を含むので、文章は人が決めた日本語だけを出す */
 export default function About() {
 	return (
-		<div className="flex max-w-prose flex-col gap-8">
+		<div lang="ja" className="flex max-w-prose flex-col gap-8">
 			<h1 className="font-semibold text-2xl text-fg-strong">
 				このアプリについて
 			</h1>
 
 			<Section title="知識検定との関係">
 				<p>
-					{SITE_NAME}
-					は、知識検定の対策用に個人が作った非公式の問題集です。検定の主催者とは関係ありません。過去の設問や画像は載せていません。
+					教養クイズは、知識検定の対策用に個人が作った非公式の問題集です。検定の主催者とは関係ありません。過去の設問や画像は載せていません。
 				</p>
 			</Section>
 

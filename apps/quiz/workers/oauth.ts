@@ -1,6 +1,7 @@
 // アカウントのサイト（id.y-kaz.com）に対する、OAuth クライアントとしての処理。
 // トークンはこの Worker の中だけで扱い、ブラウザには渡さない。
 
+import { getCopy } from "../app/copy";
 import type { Env } from "./types";
 
 const CLIENT_PATH = "/oauth/client.json";
@@ -26,7 +27,7 @@ export const mcpResourceOf = (env: Env) => `${env.PUBLIC_ORIGIN}/mcp`;
 export const clientDocument = (env: Env) =>
 	Response.json({
 		client_id: env.PUBLIC_ORIGIN + CLIENT_PATH,
-		client_name: "教養クイズ",
+		client_name: getCopy("ja").site.name,
 		client_uri: `${env.PUBLIC_ORIGIN}/`,
 		redirect_uris: [redirectUri(env)],
 		grant_types: ["authorization_code", "refresh_token"],

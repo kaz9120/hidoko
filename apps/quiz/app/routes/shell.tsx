@@ -1,33 +1,41 @@
+import { basePath, localePath } from "app-kit/locale";
 import {
 	ChartColumnIcon,
 	DumbbellIcon,
 	HouseIcon,
+	LanguagesIcon,
 	RotateCcwIcon,
 	TargetIcon,
 } from "lucide-react";
-import { Link, NavLink, Outlet } from "react-router";
+import { Link, Outlet, useLocation } from "react-router";
+import { buttonVariants } from "takibi-design-system";
 import { AccountLink } from "~/components/account-link";
 import { ThemeToggle } from "~/components/theme-toggle";
-import { SITE_NAME } from "~/lib/site";
+import { useCopy, useLocale, useLocalePath } from "~/lib/locale";
 import packageJson from "../../package.json";
 
 const TABS = [
-	{ to: "/", label: "ホーム", icon: HouseIcon },
-	{ to: "/goal", label: "目標", icon: TargetIcon },
-	{ to: "/train", label: "練習", icon: DumbbellIcon },
-	{ to: "/review", label: "復習", icon: RotateCcwIcon },
-	{ to: "/stats", label: "分析", icon: ChartColumnIcon },
-];
+	{ to: "/", label: "home", icon: HouseIcon },
+	{ to: "/goal", label: "goal", icon: TargetIcon },
+	{ to: "/train", label: "practice", icon: DumbbellIcon },
+	{ to: "/review", label: "review", icon: RotateCcwIcon },
+	{ to: "/stats", label: "stats", icon: ChartColumnIcon },
+] as const;
 
 /** 画面下のタブと、上の見出しを持つ共通の枠。出題中の画面では使わない */
 export default function Shell() {
+	const copy = useCopy();
+	const path = useLocalePath();
+	// 静的な HTML で開くと末尾に / が付き、アプリの中で移ると付かない
+	const current = basePath(useLocation().pathname).replace(/(.)\/$/, "$1");
 	return (
 		<div className="flex min-h-dvh flex-col bg-surface text-fg">
 			<header className="mx-auto flex h-14 w-full max-w-narrow items-center px-4">
-				<Link className="font-semibold text-base text-fg-strong" to="/">
-					{SITE_NAME}
+				<Link className="font-semibold text-base text-fg-strong" to={path("/")}>
+					{copy.site.name}
 				</Link>
 				<div className="ml-auto flex items-center gap-1">
+					<LanguageLink />
 					<AccountLink />
 					<ThemeToggle />
 				</div>
@@ -36,8 +44,8 @@ export default function Shell() {
 				<Outlet />
 			</main>
 			<footer className="mx-auto flex w-full max-w-narrow flex-wrap gap-x-4 gap-y-1 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-fg-muted text-xs">
-				<Link className="underline underline-offset-4" to="/about">
-					このアプリについて
+				<Link className="underline underline-offset-4" to={path("/about")}>
+					{copy.shell.about}
 				</Link>
 				<a
 					className="underline underline-offset-4"
@@ -50,24 +58,42 @@ export default function Shell() {
 				<span>v{packageJson.version}</span>
 			</footer>
 			<nav
-				aria-label="メイン"
+				aria-label={copy.shell.nav}
 				className="fixed inset-x-0 bottom-0 z-10 border-line-subtle border-t bg-surface-raised pb-[env(safe-area-inset-bottom)]"
 			>
 				<ul className="mx-auto flex max-w-narrow">
 					{TABS.map(({ to, label, icon: Icon }) => (
 						<li className="flex-1" key={to}>
-							<NavLink
+							<Link
+								aria-current={to === current ? "page" : undefined}
 								className="flex h-16 flex-col items-center justify-center gap-1 text-fg-muted text-xs focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:font-semibold aria-[current=page]:text-brand"
-								end
-								to={to}
+								to={path(to)}
 							>
 								<Icon aria-hidden="true" className="size-5" />
-								{label}
-							</NavLink>
+								{copy.shell[label]}
+							</Link>
 						</li>
 					))}
 				</ul>
 			</nav>
 		</div>
+	);
+}
+
+/** 同じページを、もう一方の言語で開く */
+function LanguageLink() {
+	const { pathname, search, hash } = useLocation();
+	const copy = useCopy();
+	const other = useLocale() === "ja" ? "en" : "ja";
+	return (
+		<Link
+			className={buttonVariants({ variant: "ghost", size: "sm" })}
+			hrefLang={other}
+			lang={other}
+			to={{ pathname: localePath(other, basePath(pathname)), search, hash }}
+		>
+			<LanguagesIcon />
+			{copy.shell.otherLanguage}
+		</Link>
 	);
 }

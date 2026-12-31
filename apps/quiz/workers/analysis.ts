@@ -1,12 +1,12 @@
 // 成績を、AI アシスタントが学習の相談に使える形にまとめる。計算は画面と同じ関数を使い、数字を食い違わせない。
 
+import { getCopy } from "../app/copy";
 import type { StudyState } from "../app/lib/changes";
 import { DEFAULT_GOAL, forecast } from "../app/lib/coach";
 import { EXAM } from "../app/lib/exam";
 import {
-	GENRES,
+	GENRE_IDS,
 	type GenreId,
-	genreById,
 	type TopicId,
 	topicIdsOf,
 } from "../app/lib/genres";
@@ -15,7 +15,6 @@ import {
 	accuracy,
 	dueAt,
 	firstTryCorrect,
-	MODE_LABELS,
 	smoothedAccuracy,
 	tally,
 } from "../app/lib/progress";
@@ -23,6 +22,9 @@ import { metaById, QUESTION_INDEX } from "../app/lib/question-index";
 import { loadQuestions } from "../app/lib/questions";
 import { addDays, currentStreak } from "../app/lib/streak";
 import { examShare } from "../app/lib/trends";
+
+/** 問題が日本語なので、ジャンルと分野の名前も日本語で渡す */
+const { genres: NAMES, modes: MODES } = getCopy("ja");
 
 const DAY = 24 * 60 * 60 * 1000;
 const JST_OFFSET = 9 * 60 * 60 * 1000;
@@ -108,7 +110,7 @@ export function overview(state: StudyState, now: number) {
 			pointsToGoal: Math.max(0, Math.round(goal.target - total)),
 			usesPreviousExam: goal.baseline !== undefined,
 			genres: genres.map((g) => ({
-				genre: genreById(g.genre).name,
+				genre: NAMES[g.genre].name,
 				score: round1(g.score),
 				goal: round1(g.target),
 				pointsToGoal: round1(Math.max(0, g.target - g.score)),
@@ -142,16 +144,16 @@ export function topics(
 	{ genre, limit }: { genre?: GenreId; limit: number },
 ) {
 	const records = recordsOf(state);
-	const rows = GENRES.filter((g) => !genre || g.id === genre).flatMap((g) =>
-		topicIdsOf(g.id).map((topic) => {
-			const scope = inScope({ genre: g.id, topic });
+	const rows = GENRE_IDS.filter((id) => !genre || id === genre).flatMap((id) =>
+		topicIdsOf(id).map((topic) => {
+			const scope = inScope({ genre: id, topic });
 			const t = tally(QUESTION_INDEX.filter(scope), state.progress);
 			const mine = records.filter(scope).map(({ record }) => record);
-			const share = examShare(g.id, topic);
+			const share = examShare(id, topic);
 			return {
-				genre: g.name,
-				genreId: g.id,
-				topic: g.topics[topic],
+				genre: NAMES[id].name,
+				genreId: id,
+				topic: NAMES[id][topic],
 				topicId: topic,
 				// 時事は本番の領域に散って出るので、出題の割合を持たない
 				examSharePercent: share > 0 ? percent(share) : null,
@@ -168,7 +170,7 @@ export function topics(
 				expectedPointsLost: round1(
 					share * (1 - smoothedAccuracy(t)) * EXAM.questions,
 				),
-				practiceUrl: `${origin}/train?genre=${g.id}&topic=${topic}`,
+				practiceUrl: `${origin}/train?genre=${id}&topic=${topic}`,
 			};
 		}),
 	);
@@ -209,7 +211,7 @@ export function trend(
 		points,
 		recentSessions: state.progress.sessions.slice(0, 20).map((s) => ({
 			on: jstDay(s.at),
-			mode: MODE_LABELS[s.mode],
+			mode: MODES[s.mode],
 			total: s.total,
 			correct: s.correct,
 			accuracyPercent: percentOf({ seen: s.total, correct: s.correct }),
@@ -229,10 +231,10 @@ export function reviews(state: StudyState, now: number, origin: string) {
 		dueNow: dueNow.length,
 		overdue7DaysOrMore: overdueDays.filter((d) => d >= 7).length,
 		oldestOverdueDays: Math.max(0, ...overdueDays),
-		dueByGenre: GENRES.map((g) => ({
-			genre: g.name,
-			genreId: g.id,
-			due: dueNow.filter((r) => r.genre === g.id).length,
+		dueByGenre: GENRE_IDS.map((id) => ({
+			genre: NAMES[id].name,
+			genreId: id,
+			due: dueNow.filter((r) => r.genre === id).length,
 		}))
 			.filter((g) => g.due > 0)
 			.sort((a, b) => b.due - a.due),
@@ -276,10 +278,10 @@ export async function missedQuestions(
 		questions: questions.flatMap((q) => {
 			const record = shown.get(q.id);
 			if (!record) return [];
-			const genre = genreById(q.genre);
+			const genre = NAMES[q.genre];
 			return {
 				genre: genre.name,
-				topic: genre.topics[q.topic],
+				topic: genre[q.topic],
 				question: q.question,
 				...(q.image
 					? {

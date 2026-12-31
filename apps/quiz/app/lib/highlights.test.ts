@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { fill } from "app-kit/copy";
+import { getCopy } from "~/copy";
 import { DEFAULT_GOAL } from "./coach";
 import {
 	correctRun,
@@ -8,6 +10,8 @@ import {
 } from "./highlights";
 import { applyAnswer, EMPTY_PROGRESS, type Progress } from "./progress";
 
+const copy = getCopy("ja");
+const text = copy.highlights;
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date(2027, 0, 5, 12).getTime();
 const goal = { ...DEFAULT_GOAL, daily: 10 };
@@ -25,11 +29,11 @@ describe("解き終えたときの知らせ", () => {
 		let p = answer(EMPTY_PROGRESS, "a-001", true, 2);
 		p = answer(p, "a-002", true, 1);
 		p = answer(p, "a-003", true);
-		const args = { finishedAt: NOW, results: [], progress: p, goal };
+		const args = { copy, finishedAt: NOW, results: [], progress: p, goal };
 		const [first] = highlightsOf({ ...args, before });
 		expect(first).toMatchObject({
 			kind: "streak",
-			title: "3日連続です",
+			title: fill(text.streak, { days: 3 }),
 			special: true,
 		});
 		expect(highlightsOf({ ...args, before: { ...before, seen: 1 } })).toEqual(
@@ -41,19 +45,23 @@ describe("解き終えたときの知らせ", () => {
 		let p = answer(EMPTY_PROGRESS, "a-001", true, 1);
 		p = answer(p, "a-002", true);
 		const list = highlightsOf({
+			copy,
 			before: { day: "2027-01-04", seen: 9, covered: 0 },
 			finishedAt: NOW,
 			results: [],
 			progress: p,
 			goal,
 		});
-		expect(list[0]).toMatchObject({ title: "2日連続です", special: false });
+		expect(list[0]).toMatchObject({
+			title: fill(text.streak, { days: 2 }),
+			special: false,
+		});
 	});
 
 	test("目標と学習した数の節目は、越えた回だけ知らせる", () => {
 		let p = EMPTY_PROGRESS;
 		for (let i = 0; i < 50; i++) p = answer(p, `a-${i}`, true);
-		const args = { finishedAt: NOW, results: [], progress: p, goal };
+		const args = { copy, finishedAt: NOW, results: [], progress: p, goal };
 		expect(
 			kinds(
 				highlightsOf({ ...args, before: { ...before, seen: 5, covered: 45 } }),
@@ -69,6 +77,7 @@ describe("解き終えたときの知らせ", () => {
 		p = answer(p, "a-001", true);
 		p = answer(p, "a-002", true);
 		const list = highlightsOf({
+			copy,
 			before: undefined,
 			finishedAt: NOW,
 			results: [
@@ -78,13 +87,16 @@ describe("解き終えたときの知らせ", () => {
 			progress: p,
 			goal,
 		});
-		expect(list.map((h) => h.title)).toEqual(["前に間違えた1問に正解しました"]);
+		expect(list.map((h) => h.title)).toEqual([
+			fill(text.recovered, { count: 1 }),
+		]);
 	});
 
 	test("全問正解は 5 問から", () => {
 		const run = (n: number) =>
 			kinds(
 				highlightsOf({
+					copy,
 					before: undefined,
 					finishedAt: NOW,
 					results: Array.from({ length: n }, (_, i) => ({

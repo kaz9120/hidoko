@@ -52,6 +52,12 @@ describe("ログイン", () => {
 		expect(await me()).toEqual({ id: `id-of-${A}`, email: A });
 	});
 
+	test("英語の画面から始めたら、英語の画面に戻る", async () => {
+		expect(await device.login(A, {}, "/auth/login?lang=en")).toBe(
+			`${ORIGIN}/en/account#logged-in`,
+		);
+	});
+
 	test("公開している文書の戻り先は、送り出すときの戻り先と同じ", async () => {
 		const res = await device.request("/oauth/client.json");
 		expect(res.headers.get("cache-control")).toBe("public, max-age=3600");

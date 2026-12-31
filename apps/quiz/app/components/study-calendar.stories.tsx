@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { addDays } from "~/lib/streak";
+import { withPage } from "./story-page";
 import { StudyCalendar } from "./study-calendar";
 
 const TODAY = "2026-12-30";
@@ -22,13 +23,8 @@ const meta = {
 	title: "quiz/StudyCalendar",
 	component: StudyCalendar,
 	args: { today: TODAY, daily: 60, days },
-	decorators: [
-		(Story) => (
-			<div className="w-80">
-				<Story />
-			</div>
-		),
-	],
+	decorators: [withPage],
+	parameters: { frame: "w-80" },
 } satisfies Meta<typeof StudyCalendar>;
 
 export default meta;

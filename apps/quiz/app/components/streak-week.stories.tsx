@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { addDays } from "~/lib/streak";
+import { withPage } from "./story-page";
 import { StreakWeek } from "./streak-week";
 
 const TODAY = "2026-12-30";
@@ -17,13 +18,8 @@ const meta = {
 	title: "quiz/StreakWeek",
 	component: StreakWeek,
 	args: { today: TODAY, days: undefined },
-	decorators: [
-		(Story) => (
-			<div className="w-80">
-				<Story />
-			</div>
-		),
-	],
+	decorators: [withPage],
+	parameters: { frame: "w-80" },
 } satisfies Meta<typeof StreakWeek>;
 
 export default meta;
@@ -41,3 +37,9 @@ export const DoneToday: Story = { args: { days: daysAgo(0, 1, 2, 3, 4) } };
 
 /** @summary 途切れたあと */
 export const Broken: Story = { args: { days: daysAgo(2, 3, 5, 8) } };
+
+/** @summary 英語の画面 */
+export const English: Story = {
+	args: { days: daysAgo(1, 2, 3, 4) },
+	parameters: { path: "/en/" },
+};

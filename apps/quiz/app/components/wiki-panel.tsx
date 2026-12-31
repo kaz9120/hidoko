@@ -1,5 +1,7 @@
+import { Fill } from "app-kit/copy";
 import { useState } from "react";
 import { Button, Link, Skeleton } from "takibi-design-system";
+import { useCopy, useLocale } from "~/lib/locale";
 import { useWikiSummary, wikiUrl } from "~/lib/wikipedia";
 
 /** 記事名から「 (曖昧さ回避の補足)」を外す。外すと同じ名前が並ぶときは、そのまま出す */
@@ -18,17 +20,18 @@ export function WikiPanel({
 	article: string;
 	related: string[];
 }) {
+	const { wiki } = useCopy();
 	const [current, setCurrent] = useState(article);
 	const titles = [article, ...related.filter((t) => t !== article)];
 	const labels = shortTitles(titles);
 
 	return (
 		<section
-			aria-label="周辺知識"
+			aria-label={wiki.title}
 			className="flex flex-col gap-3 rounded-lg border border-line-subtle bg-surface-sunken p-4"
 		>
-			<h3 className="font-semibold text-fg-strong text-sm">周辺知識を読む</h3>
-			<div className="flex flex-wrap gap-2">
+			<h3 className="font-semibold text-fg-strong text-sm">{wiki.title}</h3>
+			<div className="flex flex-wrap gap-2" lang="ja">
 				{titles.map((title, i) => (
 					<button
 						aria-pressed={title === current}
@@ -47,15 +50,13 @@ export function WikiPanel({
 }
 
 function WikiArticle({ title }: { title: string }) {
+	const { wiki } = useCopy();
+	const locale = useLocale();
 	const { state, retry } = useWikiSummary(title);
 
 	if (state.status === "loading") {
 		return (
-			<div
-				aria-label="記事を読み込んでいます"
-				className="space-y-2"
-				role="status"
-			>
+			<div aria-label={wiki.loading} className="space-y-2" role="status">
 				<Skeleton className="h-4 w-full" />
 				<Skeleton className="h-4 w-full" />
 				<Skeleton className="h-4 w-2/3" />
@@ -66,12 +67,12 @@ function WikiArticle({ title }: { title: string }) {
 	if (state.status === "error") {
 		return (
 			<div className="flex flex-wrap items-center gap-3 text-fg-muted text-sm">
-				<span>記事を読み込めませんでした。</span>
+				<span>{wiki.failed}</span>
 				<Button onClick={retry} size="sm" variant="secondary">
-					読み直す
+					{wiki.retry}
 				</Button>
 				<Link external href={wikiUrl(title)}>
-					Wikipediaで開く
+					{wiki.open}
 				</Link>
 			</div>
 		);
@@ -80,7 +81,7 @@ function WikiArticle({ title }: { title: string }) {
 	const { summary } = state;
 	return (
 		<article className="flex flex-col gap-3">
-			<div className="flow-root">
+			<div className="flow-root" lang="ja">
 				{summary.thumbnail && (
 					<img
 						alt=""
@@ -96,18 +97,24 @@ function WikiArticle({ title }: { title: string }) {
 			</div>
 			<p className="text-fg-muted text-xs">
 				<Link external href={summary.url}>
-					Wikipediaで続きを読む
+					{wiki.more}
 				</Link>
 				<span className="ml-2">
-					文章は「{summary.title}」より（
-					<Link
-						external
-						href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja"
-						variant="muted"
-					>
-						CC BY-SA 4.0
-					</Link>
-					）
+					<Fill
+						text={wiki.credit}
+						values={{
+							title: <span lang="ja">{summary.title}</span>,
+							license: (
+								<Link
+									external
+									href={`https://creativecommons.org/licenses/by-sa/4.0/deed.${locale}`}
+									variant="muted"
+								>
+									CC BY-SA 4.0
+								</Link>
+							),
+						}}
+					/>
 				</span>
 			</p>
 		</article>

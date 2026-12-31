@@ -114,7 +114,7 @@ describe("接続", () => {
 				"get_topic_performance",
 			]);
 			expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
-			expect(client.getInstructions()).toContain("知識検定");
+			expect(client.getInstructions()).toContain("Chishiki Kentei");
 			expect(await call("get_overview")).toHaveProperty("forecast.score");
 		},
 	);

@@ -1,21 +1,34 @@
 import {
 	index,
 	layout,
+	prefix,
 	type RouteConfig,
 	route,
 } from "@react-router/dev/routes";
 
-export default [
-	layout("routes/shell.tsx", [
-		index("routes/home.tsx"),
-		route("goal", "routes/goal.tsx"),
-		route("train", "routes/train.tsx"),
-		route("review", "routes/review.tsx"),
-		route("stats", "routes/stats.tsx"),
-		route("report", "routes/report.tsx"),
-		route("challenge", "routes/challenge.tsx"),
-		route("about", "routes/about.tsx"),
-		route("account", "routes/account.tsx"),
+const PAGES = [
+	"goal",
+	"train",
+	"review",
+	"stats",
+	"report",
+	"challenge",
+	"about",
+	"account",
+];
+
+/** 同じ画面を言語ごとの URL に置く。id は言語ごとに分けないと重なる */
+const pages = (locale: "ja" | "en") => [
+	layout("routes/shell.tsx", { id: `${locale}/shell` }, [
+		index("routes/home.tsx", { id: `${locale}/home` }),
+		...PAGES.map((name) =>
+			route(name, `routes/${name}.tsx`, { id: `${locale}/${name}` }),
+		),
 	]),
-	route("quiz", "routes/quiz.tsx"),
+	route("quiz", "routes/quiz.tsx", { id: `${locale}/quiz` }),
+];
+
+export default [
+	...pages("ja"),
+	...prefix("en", pages("en")),
 ] satisfies RouteConfig;

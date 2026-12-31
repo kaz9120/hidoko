@@ -4,6 +4,8 @@
 
 ログインしなくてもすべて使え、成績は localStorage に保存する。ログインすると、成績をアカウントにも保存し、端末の間で同期する。
 
+画面は英語と日本語に対応し、日本語はもとの URL、英語は `/en` の下に置く。文言は [app/copy](app/copy) にある。問題と解説、「このアプリについて」の文章は日本語だけにする。
+
 ## ログインと同期
 
 画面は静的な HTML のままで、`/api/*`、`/auth/*`、`/oauth/*` と、次に書く MCP だけを Worker（[workers/app.ts](workers/app.ts)）が受ける。
@@ -66,7 +68,7 @@ bun --filter quiz deploy             # Cloudflare Workers にデプロイ
 | 項目 | 内容 |
 |---|---|
 | `id` | ジャンルごとの連番。成績の保存に使うので、公開後は変えず、途中を抜かない |
-| `topic` | 分野（`a`〜`f`）。名前は [app/lib/genres.ts](app/lib/genres.ts) にある |
+| `topic` | 分野（`a`〜`f`）。名前は [app/copy](app/copy) の `genres` にある |
 | `level` | 難しさ（1〜3）。今は出題に使っていない |
 | `answer` / `distractors` | 正解と、誤答 3 つ。並び順は出題のたびに変わる |
 | `article` | 出典にする Wikipedia 日本語版の記事名 |

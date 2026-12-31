@@ -1,8 +1,8 @@
+import { fill } from "app-kit/copy";
 import { CheckIcon, FlameIcon } from "lucide-react";
+import { useCopy, useLocale } from "~/lib/locale";
 import type { Progress } from "~/lib/progress";
 import { activeDays, addDays, currentStreak } from "~/lib/streak";
-
-const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
 /** 続けて解いた日数と、今日までの 7 日間に解いた日。1 問でも解けば、その日は続いたことになる */
 export function StreakWeek({
@@ -13,6 +13,11 @@ export function StreakWeek({
 	/** 画面の準備ができるまでは undefined */
 	today: string | undefined;
 }) {
+	const { streak: text } = useCopy();
+	const weekday = new Intl.DateTimeFormat(useLocale(), {
+		weekday: "short",
+		timeZone: "UTC",
+	});
 	const streak = today ? currentStreak(days, today) : 0;
 	const isDone = (day: string) => (days?.[day]?.seen ?? 0) > 0;
 	const doneToday = today !== undefined && isDone(today);
@@ -29,27 +34,26 @@ export function StreakWeek({
 						{!today
 							? "—"
 							: streak > 0
-								? `${streak}日連続`
+								? fill(text.days, { days: streak })
 								: total > 0
-									? `合計${total}日`
-									: "今日が1日目"}
+									? fill(text.total, { days: total })
+									: text.first}
 					</p>
-					<p className="text-fg-muted text-sm">
-						{!today
-							? "—"
-							: doneToday
-								? "今日の分は解きました"
-								: streak > 0
-									? `今日1問でも解くと${streak + 1}日連続です`
-									: "1問でも解くと、連続日数を数え始めます"}
-					</p>
+					{doneToday ? (
+						<p className="text-fg-muted text-sm">{text.doneToday}</p>
+					) : (
+						streak > 0 && (
+							<p className="text-fg-muted text-sm">
+								{fill(text.keepGoing, { days: streak + 1 })}
+							</p>
+						)
+					)}
 				</div>
 			</div>
-			<ol aria-label="この7日間" className="grid grid-cols-7 gap-1">
+			<ol aria-label={text.week} className="grid grid-cols-7 gap-1">
 				{Array.from({ length: 7 }, (_, i) => {
 					const day = today && addDays(today, i - 6);
 					const done = day !== undefined && isDone(day);
-					const weekday = day && WEEKDAYS[new Date(day).getUTCDay()];
 					return (
 						<li
 							className="flex flex-col items-center gap-1.5 text-xs"
@@ -61,7 +65,11 @@ export function StreakWeek({
 									i === 6 ? "font-semibold text-fg-strong" : "text-fg-muted"
 								}
 							>
-								{i === 6 ? "今日" : (weekday ?? "—")}
+								{i === 6
+									? text.today
+									: day
+										? weekday.format(new Date(day))
+										: "—"}
 							</span>
 							<span
 								className={`flex size-7 items-center justify-center rounded-full ${
@@ -74,7 +82,7 @@ export function StreakWeek({
 							>
 								{done && <CheckIcon aria-hidden="true" className="size-4" />}
 								<span className="sr-only">
-									{done ? "解いた" : "解いていない"}
+									{done ? text.done : text.notDone}
 								</span>
 							</span>
 						</li>

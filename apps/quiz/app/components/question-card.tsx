@@ -1,6 +1,6 @@
 import { BookmarkIcon, CheckIcon, XIcon } from "lucide-react";
 import { Badge, Button } from "takibi-design-system";
-import { genreById } from "~/lib/genres";
+import { useCopy } from "~/lib/locale";
 import type { Question } from "~/lib/questions";
 import { QuestionFigure } from "./question-figure";
 
@@ -25,16 +25,17 @@ export function QuestionCard({
 	bookmarked: boolean;
 	onToggleBookmark: () => void;
 }) {
-	const genre = genreById(question.genre);
+	const { genres, quiz } = useCopy();
+	const genre = genres[question.genre];
 	return (
 		<div className="flex flex-col gap-5">
 			<div className="flex items-start gap-2">
 				<div className="flex min-h-9 flex-1 flex-wrap items-center gap-2 text-fg-muted text-sm">
 					<Badge>{genre.name}</Badge>
-					<span>{genre.topics[question.topic]}</span>
+					<span>{genre[question.topic]}</span>
 				</div>
 				<Button
-					aria-label="あとで見る"
+					aria-label={quiz.save}
 					aria-pressed={bookmarked}
 					onClick={onToggleBookmark}
 					size="icon"
@@ -45,7 +46,10 @@ export function QuestionCard({
 					/>
 				</Button>
 			</div>
-			<h2 className="text-balance font-semibold text-fg-strong text-lg">
+			<h2
+				className="text-balance font-semibold text-fg-strong text-lg"
+				lang="ja"
+			>
 				{question.question}
 			</h2>
 			{question.image && (
@@ -81,17 +85,19 @@ export function QuestionCard({
 								<span aria-hidden="true" className="shrink-0 text-fg-muted">
 									{NUMERALS[i]}
 								</span>
-								<span className="min-w-0 flex-1">{option}</span>
+								<span className="min-w-0 flex-1" lang="ja">
+									{option}
+								</span>
 								{state === "correct" && (
 									<span className="flex shrink-0 items-center gap-1 text-sm text-success">
 										<CheckIcon aria-hidden="true" className="size-4" />
-										正解
+										{quiz.correctOption}
 									</span>
 								)}
 								{state === "wrong" && (
 									<span className="flex shrink-0 items-center gap-1 text-danger text-sm">
 										<XIcon aria-hidden="true" className="size-4" />
-										選んだ答え
+										{quiz.yourAnswer}
 									</span>
 								)}
 							</button>

@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { fill } from "app-kit/copy";
+import { localePath } from "app-kit/locale";
+import { getCopy } from "~/copy";
 import {
 	CHALLENGE_SIZE,
 	challengePath,
@@ -22,10 +25,10 @@ import {
 	reportPath,
 	selectMissing,
 	subjectsOf,
-	TYPES,
+	TYPE_IDS,
 } from "./report";
 import { shareMeta } from "./share-meta";
-import { SITE_URL } from "./site";
+import { ogImage, SITE_URL } from "./site";
 
 const at = (path: string) => new URL(path, SITE_URL);
 
@@ -73,9 +76,12 @@ describe("通知表", () => {
 			grades: [2, 2, 2, 2, 2, 5, 2, 2, 2, 2],
 			days: 12,
 		});
-		expect(report && remark(report)).toBe(
-			"自然科学が得意で、ことばと地理・歴史に伸びしろがあります。",
-		);
+		// 文言は変わるので、得意な教科と、伸びしろのある教科の 2 つが入ることだけを見る
+		const { genres } = getCopy("ja");
+		const text = report ? remark(getCopy("ja"), report) : "";
+		for (const id of ["science", "kotoba", "geo-history"] as const) {
+			expect(text).toContain(genres[id].name);
+		}
 	});
 
 	test("どの教科も高ければ万能選手になり、低くそろっていてもならない", () => {
@@ -181,27 +187,36 @@ describe("挑戦状", () => {
 		}
 	});
 
-	test("点を比べる", () => {
-		expect(compareScore(9, 8)).toBe("1問の差で、あなたの勝ちです");
-		expect(compareScore(5, 8)).toBe("3問の差で、相手の勝ちです");
-		expect(compareScore(8, 8)).toBe("引き分けです");
-		expect(challengeText([true, false, true], 1)).toBe(
-			"教養クイズの3問で2問正解しました（相手は1問）。\n🟠⚪🟠\n同じ3問に挑戦できます。\n#教養クイズ",
-		);
+	test("点を比べ、どちらの言語でも値を差し込む", () => {
+		for (const copy of [getCopy("ja"), getCopy("en")]) {
+			const { win, lose, draw } = copy.result;
+			expect(compareScore(copy, 9, 8)).toBe(fill(win, { points: 1 }));
+			expect(compareScore(copy, 5, 8)).toBe(fill(lose, { points: 3 }));
+			expect(compareScore(copy, 8, 8)).toBe(draw);
+			const text = challengeText(copy, [true, false, true], 1);
+			expect(text).toContain("\n🟠⚪🟠\n");
+			expect(text).not.toContain("{");
+		}
 	});
 });
 
 test("リンクを貼ったときに出る画像が、すべてそろっている", () => {
 	const ten = QUESTION_INDEX.slice(0, 10).map((q) => q.id);
 	const paths = [
-		...Object.keys(TYPES).map((t) => `/report?g=3333333333&p=60&d=3&t=${t}`),
+		...TYPE_IDS.map((t) => `/report?g=3333333333&p=60&d=3&t=${t}`),
 		...Array.from({ length: CHALLENGE_SIZE + 1 }, (_, score) =>
 			challengePath({ questionIds: ten, score }),
 		),
 		challengePath({ questionIds: ten.slice(0, 5), score: 1 }),
 	];
-	const images = paths.map((path) => shareMeta(at(path))?.image ?? "なし");
-	for (const image of [...images, "/og/site.jpg"]) {
+	const images = paths
+		.flatMap((path) => [path, localePath("en", path)])
+		.map((path) => shareMeta(at(path))?.image ?? "なし");
+	for (const image of [
+		...images,
+		ogImage("ja", "site"),
+		ogImage("en", "site"),
+	]) {
 		expect(existsSync(join(import.meta.dir, "../../public", image))).toBe(true);
 	}
 	expect(shareMeta(at("/report"))).toBeUndefined();

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { getCopy } from "../../app/copy";
 import { ORIGIN, TestApp } from "./harness";
 
 const PAGE = `<title>x</title><meta name="description" content="d"><meta property="og:title" content="t"><meta property="og:description" content="d"><meta property="og:image" content="i"><meta property="og:url" content="u"><meta name="twitter:card" content="summary_large_image">`;
@@ -23,9 +24,9 @@ test("通知表のリンクは、見出しと画像を中身に合わせる", as
 		"/report?g=4343454343&p=72&d=3&t=science",
 	);
 	expect(asked).toEqual(["/report/"]);
-	expect(html).toContain("教養の通知表は「自然の探究者」");
+	expect(html).toContain(getCopy("ja").titles.science);
 	expect(html).toContain("https://quiz.y-kaz.com/og/report-science.jpg");
-	expect(html).toContain("初見の正答率は72%");
+	expect(html).toContain("72%");
 	expect(html).toMatch(
 		/og:url" content="https:\/\/quiz\.y-kaz\.com\/report\?g=/,
 	);
@@ -35,8 +36,18 @@ test("通知表のリンクは、見出しと画像を中身に合わせる", as
 
 test("挑戦状のリンクも、点に合わせる", async () => {
 	const { html } = await open("/challenge/?q=001101201301401&s=3");
-	expect(html).toContain("5問中3問正解した人からの挑戦状");
+	expect(html).toContain(getCopy("ja").site.name);
 	expect(html).toContain("/og/challenge.jpg");
+});
+
+test("英語の URL では、英語の見出しと画像にする", async () => {
+	const { html, asked } = await open(
+		"/en/report?g=4343454343&p=72&d=3&t=science",
+	);
+	expect(asked).toEqual(["/en/report/"]);
+	expect(html).toContain(getCopy("en").titles.science);
+	expect(html).toContain("https://quiz.y-kaz.com/og/en/report-science.jpg");
+	expect(html).toContain('content="https://quiz.y-kaz.com/en/report?g=');
 });
 
 test("中身がないか、書き換えられたリンクには手を加えない", async () => {

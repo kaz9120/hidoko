@@ -1,0 +1,10 @@
+{
+	"name": "Kyoyo Quiz",
+	"short_name": "Kyoyo Quiz",
+	"start_url": "/en/",
+	"display": "standalone",
+	"background_color": "#13110e",
+	"theme_color": "#13110e",
+	"lang": "en",
+	"icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}

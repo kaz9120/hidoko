@@ -1,3 +1,4 @@
+import { fill } from "app-kit/copy";
 import {
 	ClipboardListIcon,
 	NewspaperIcon,
@@ -18,19 +19,23 @@ import { PlanCard } from "~/components/plan-card";
 import { percent } from "~/components/share-bar";
 import { EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
 import { GENRE_ICONS } from "~/lib/genre-icons";
-import { GENRES } from "~/lib/genres";
-import { accuracy, isDue, MODE_LABELS, tally } from "~/lib/progress";
+import { GENRE_IDS } from "~/lib/genres";
+import { useCopy, useLocalePath } from "~/lib/locale";
+import { accuracy, isDue, tally } from "~/lib/progress";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { useStartQuiz } from "~/lib/quiz-actions";
-import { pageMeta, SITE_NAME } from "~/lib/site";
+import { pageMeta } from "~/lib/site";
 import { progressStore, sessionStore, useNow } from "~/lib/store";
 
-export const meta = () => pageMeta();
+export const meta = pageMeta();
 
 const MOCK_COUNTS = [50, 100, EXAM.questions];
 
 export default function Home() {
+	const copy = useCopy();
+	const { home, modes, common } = copy;
 	const navigate = useNavigate();
+	const path = useLocalePath();
 	const { start, pending } = useStartQuiz();
 	const progress = progressStore.use();
 	const session = sessionStore.use();
@@ -39,64 +44,72 @@ export default function Home() {
 		isDue(progress.records[q.id], now),
 	).length;
 	const total = tally(QUESTION_INDEX, progress);
+	const questions = (count: number) => fill(common.questions, { count });
 	const resumable = session && !session.finishedAt ? session : undefined;
 
 	return (
 		<div className="flex flex-col gap-8">
 			<div className="flex flex-col gap-4">
-				<h1 className="sr-only">{SITE_NAME}</h1>
+				<h1 className="sr-only">{copy.site.name}</h1>
 				{resumable && (
 					<Button
-						onClick={() => navigate("/quiz")}
+						onClick={() => navigate(path("/quiz"))}
 						size="lg"
 						variant="secondary"
 					>
-						{MODE_LABELS[resumable.mode]}の続きを解く（{resumable.index + 1}/
-						{resumable.items.length}）
+						{fill(home.resume, {
+							mode: modes[resumable.mode],
+							done: resumable.index + 1,
+							total: resumable.items.length,
+						})}
 					</Button>
 				)}
 				<PlanCard onStart={start} pending={pending} />
+				{copy.site.questionLanguage && (
+					<p className="text-fg-muted text-sm">{copy.site.questionLanguage}</p>
+				)}
 			</div>
 
-			<section aria-label="ほかの解き方" className="grid gap-3 sm:grid-cols-2">
+			<section aria-label={home.moreWays} className="grid gap-3 sm:grid-cols-2">
 				<ModeCard
-					description="10ジャンルから1問ずつ出します"
+					description={questions(10)}
 					icon={<ShuffleIcon className="size-5" />}
 					onClick={() => start({ mode: "quick", count: 10 })}
-					title="おまかせ 10問"
+					title={modes.quick}
 				/>
 				<ModeCard
-					description="今年の出来事だけを出します"
+					description={questions(10)}
 					icon={<NewspaperIcon className="size-5" />}
 					onClick={() =>
 						start({ mode: "train", genre: "news-2026", count: 10 })
 					}
-					title="時事2026 10問"
+					title={home.news}
 				/>
 				<ModeCard
-					description="正答率の低い分野を多めに出します"
+					description={questions(10)}
 					icon={<TargetIcon className="size-5" />}
 					onClick={() => start({ mode: "weak", count: 10 })}
-					title="苦手克服 10問"
+					title={modes.weak}
 				/>
 				<ModeCard
 					description={
 						dueCount > 0
-							? `${dueCount}問が復習の時期です`
-							: "いま復習する問題はありません"
+							? fill(home.reviewDue, { count: dueCount })
+							: home.reviewNone
 					}
 					icon={<RotateCcwIcon className="size-5" />}
-					onClick={() => navigate("/review")}
-					title="復習"
+					onClick={() => navigate(path("/review"))}
+					title={modes.review}
 				/>
 			</section>
 
 			<section className="flex flex-col gap-3">
 				<div className="space-y-1">
-					<h2 className="font-semibold text-fg-strong text-lg">模試</h2>
+					<h2 className="font-semibold text-fg-strong text-lg">{modes.mock}</h2>
 					<p className="text-fg-muted text-sm">
-						本番と同じ1問{Math.round(SECONDS_PER_QUESTION)}
-						秒の速さで時間を計り、最後に採点します。
+						{fill(home.mockLead, {
+							seconds: Math.round(SECONDS_PER_QUESTION),
+						})}
 					</p>
 				</div>
 				<div className="grid grid-cols-3 gap-3">
@@ -110,9 +123,11 @@ export default function Home() {
 								aria-hidden="true"
 								className="size-5 text-fg-muted"
 							/>
-							<InteractiveCardTitle>{count}問</InteractiveCardTitle>
+							<InteractiveCardTitle>{questions(count)}</InteractiveCardTitle>
 							<InteractiveCardDescription>
-								{Math.round((count * SECONDS_PER_QUESTION) / 60)}分
+								{fill(home.minutes, {
+									minutes: Math.round((count * SECONDS_PER_QUESTION) / 60),
+								})}
 							</InteractiveCardDescription>
 						</InteractiveCard>
 					))}
@@ -121,28 +136,37 @@ export default function Home() {
 
 			<section className="flex flex-col gap-3">
 				<div className="flex items-baseline justify-between gap-3">
-					<h2 className="font-semibold text-fg-strong text-lg">ジャンル</h2>
+					<h2 className="font-semibold text-fg-strong text-lg">
+						{home.subjects}
+					</h2>
 					<p className="text-fg-muted text-sm tabular-nums">
-						{total.covered}/{total.total}問を学習
+						{fill(home.studied, {
+							done: total.covered,
+							total: total.total,
+						})}
 					</p>
 				</div>
 				<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-					{GENRES.map((genre) => {
+					{GENRE_IDS.map((genre) => {
 						const t = tally(
-							QUESTION_INDEX.filter((q) => q.genre === genre.id),
+							QUESTION_INDEX.filter((q) => q.genre === genre),
 							progress,
 						);
-						const Icon = GENRE_ICONS[genre.id];
+						const Icon = GENRE_ICONS[genre];
 						return (
 							<InteractiveCard
 								className="p-4"
-								key={genre.id}
-								onClick={() => navigate(`/train?genre=${genre.id}`)}
+								key={genre}
+								onClick={() => navigate(path(`/train?genre=${genre}`))}
 							>
 								<Icon aria-hidden="true" className="size-5 text-fg-muted" />
-								<InteractiveCardTitle>{genre.name}</InteractiveCardTitle>
+								<InteractiveCardTitle>
+									{copy.genres[genre].name}
+								</InteractiveCardTitle>
 								<InteractiveCardDescription>
-									{t.seen === 0 ? "未学習" : `正答率 ${percent(accuracy(t))}`}
+									{t.seen === 0
+										? common.notStarted
+										: fill(home.accuracy, { rate: percent(accuracy(t)) })}
 								</InteractiveCardDescription>
 							</InteractiveCard>
 						);
