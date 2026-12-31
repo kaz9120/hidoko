@@ -43,7 +43,7 @@ Hidoko で開発するときのルール。コードや設定を読めば分か�
 
 | 用途 | ツール |
 |---|---|
-| パッケージマネージャ / ランタイム | [Bun](https://bun.sh) (`>=1.3.9`) |
+| パッケージマネージャ / ランタイム | [Bun](https://bun.sh) (`>=1.4.4`) |
 | 言語 | TypeScript |
 | Lint / Format | [Biome](https://biomejs.dev) |
 | CI / 自動マージ | GitHub Actions（[ci.yml](.github/workflows/ci.yml)） |
