@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.26.0...quiz-v1.27.0) (2027-01-01)
+
+
+### Features
+
+* **quiz:** スポーツの基礎問題を 69 問追加 ([#491](https://github.com/kaz9120/hidoko/issues/491)) ([1d28259](https://github.com/kaz9120/hidoko/commit/1d282591c04d362ee4bfa825f7e8224dbd5c05fd))
+
 ## [1.26.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.25.0...quiz-v1.26.0) (2027-01-01)
 
 
