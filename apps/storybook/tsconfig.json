@@ -3,6 +3,7 @@
 	"include": [
 		".storybook/**/*.ts",
 		".storybook/**/*.tsx",
+		"scripts/**/*.ts",
 		"app/**/*.ts",
 		"app/**/*.tsx",
 		"stories/**/*.ts",
@@ -12,7 +13,7 @@
 	"compilerOptions": {
 		"lib": ["DOM", "DOM.Iterable", "ESNext"],
 		"jsx": "react-jsx",
-		"types": ["vite/client"],
+		"types": ["vite/client", "bun"],
 		"baseUrl": ".",
 		"ignoreDeprecations": "6.0",
 		"paths": {
