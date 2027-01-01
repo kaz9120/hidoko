@@ -140,17 +140,14 @@ function renderAnnotatedCroppedCanvas(
 
 	// mosaic 用に「annotation を 1 つも乗せていない cropped 画像のピクセル」を
 	// 1 度だけ取る。zIndex 順に上書きされていく途中の状態をサンプルしない。
+	// 読めなかったときは例外のまま書き出しを止める。モザイクのない画像を渡すと、
+	// 隠したつもりのものが見えたまま人に届く。
 	const needsMosaic = annotations.some(
 		(a) => a.style === "mosaic" && intersectsCrop(a, cropRect),
 	);
-	let pixels: ImageData | null = null;
-	if (needsMosaic) {
-		try {
-			pixels = outCtx.getImageData(0, 0, out.width, out.height);
-		} catch {
-			pixels = null;
-		}
-	}
+	const pixels = needsMosaic
+		? outCtx.getImageData(0, 0, out.width, out.height)
+		: null;
 
 	for (const run of runs) {
 		switch (run.kind) {
