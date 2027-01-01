@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.20.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.19.0...quiz-v1.20.0) (2027-01-01)
+
+
+### Features
+
+* **quiz:** 世界観を控えめにし、正解をひと目で分かるようにする ([#477](https://github.com/kaz9120/hidoko/issues/477)) ([04792f8](https://github.com/kaz9120/hidoko/commit/04792f86a946b8dc41156ab57da3c534a8244caa))
+
 ## [1.19.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.18.0...quiz-v1.19.0) (2026-12-31)
 
 
