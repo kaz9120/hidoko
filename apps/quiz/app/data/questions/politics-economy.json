@@ -26,7 +26,7 @@
 	{
 		"id": "politics-economy-003",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "衆議院の優越が認められていないのはどれか。",
 		"answer": "憲法改正の発議",
 		"distractors": ["予算の議決", "条約の承認", "内閣総理大臣の指名"],
@@ -38,7 +38,7 @@
 	{
 		"id": "politics-economy-004",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "日本の比例代表選挙で議席配分に使われる計算方法は何か。",
 		"answer": "ドント式",
 		"distractors": ["サン＝ラグ式", "ヘア式", "ボルダ式"],
@@ -50,7 +50,7 @@
 	{
 		"id": "politics-economy-005",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "国政選挙の「一票の格差」をめぐる裁判で、主に争われる憲法の原則は何か。",
 		"answer": "法の下の平等",
 		"distractors": ["信教の自由", "財産権の保障", "表現の自由"],
@@ -62,7 +62,7 @@
 	{
 		"id": "politics-economy-006",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "参議院が否決した法律案を衆議院が再可決して成立させるのに必要な賛成は、出席議員のどれだけか。",
 		"answer": "3分の2以上",
 		"distractors": ["過半数", "4分の3以上", "5分の4以上"],
@@ -74,7 +74,7 @@
 	{
 		"id": "politics-economy-007",
 		"topic": "a",
-		"level": 3,
+		"level": 1,
 		"question": "明治時代に板垣退助を党首（総理）として結成された政党はどれか。",
 		"answer": "自由党",
 		"distractors": ["立憲改進党", "立憲政友会", "憲政会"],
@@ -138,7 +138,7 @@
 	{
 		"id": "politics-economy-012",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "地方公共団体の条例の制定や改廃を住民が請求するのに必要な署名は、有権者のどれだけか。",
 		"answer": "50分の1以上",
 		"distractors": ["3分の1以上", "10分の1以上", "100分の1以上"],
@@ -150,7 +150,7 @@
 	{
 		"id": "politics-economy-013",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "都道府県知事の任期は何年か。",
 		"answer": "4年",
 		"distractors": ["3年", "5年", "6年"],
@@ -162,7 +162,7 @@
 	{
 		"id": "politics-economy-014",
 		"topic": "b",
-		"level": 3,
+		"level": 1,
 		"question": "政令指定都市になるための、地方自治法が定める人口の要件は何万人以上か。",
 		"answer": "50万人",
 		"distractors": ["20万人", "70万人", "100万人"],
@@ -246,7 +246,7 @@
 	{
 		"id": "politics-economy-021",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "日本国憲法が定める国民の三大義務は、勤労、納税とどれか。",
 		"answer": "保護する子女に普通教育を受けさせること",
 		"distractors": [
@@ -262,7 +262,7 @@
 	{
 		"id": "politics-economy-022",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "日本国憲法25条が保障する「健康で文化的な最低限度の生活を営む権利」を何というか。",
 		"answer": "生存権",
 		"distractors": ["自由権", "参政権", "請求権"],
@@ -314,7 +314,7 @@
 	{
 		"id": "politics-economy-026",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "物価が下がり続ける状態を何というか。",
 		"answer": "デフレーション",
 		"distractors": ["インフレーション", "スタグフレーション", "リフレーション"],
@@ -342,7 +342,7 @@
 	{
 		"id": "politics-economy-028",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "需要と供給の法則で、価格が上がると一般に需要量はどうなるか。",
 		"answer": "減る",
 		"distractors": ["増える", "変わらない", "ゼロになる"],
@@ -382,7 +382,7 @@
 	{
 		"id": "politics-economy-031",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "一定期間に国内で新しく生み出された、付加価値の合計を表す指標は何か。",
 		"answer": "GDP",
 		"distractors": ["GNI", "CPI", "PER"],
@@ -446,7 +446,7 @@
 	{
 		"id": "politics-economy-036",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "日本の消費税が初めて導入された1989年の税率は何％か。",
 		"answer": "3％",
 		"distractors": ["5％", "8％", "10％"],
@@ -458,7 +458,7 @@
 	{
 		"id": "politics-economy-037",
 		"topic": "e",
-		"level": 2,
+		"level": 1,
 		"question": "税を納める人と、実際に負担する人が異なる税を何というか。",
 		"answer": "間接税",
 		"distractors": ["直接税", "目的税", "累進税"],
@@ -470,7 +470,7 @@
 	{
 		"id": "politics-economy-038",
 		"topic": "e",
-		"level": 2,
+		"level": 1,
 		"question": "国税にあたるのはどれか。",
 		"answer": "相続税",
 		"distractors": ["固定資産税", "自動車税", "住民税"],
@@ -498,7 +498,7 @@
 	{
 		"id": "politics-economy-040",
 		"topic": "e",
-		"level": 2,
+		"level": 1,
 		"question": "国が税収の一部を、財源の少ない地方公共団体に使い道を限らず配分するものは何か。",
 		"answer": "地方交付税",
 		"distractors": ["国庫支出金", "地方債", "地方譲与税"],
@@ -534,7 +534,7 @@
 	{
 		"id": "politics-economy-043",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "国会議員が、国会の会期中は原則として逮捕されない権利を何というか。",
 		"answer": "不逮捕特権",
 		"distractors": ["免責特権", "国政調査権", "請願権"],
@@ -558,7 +558,7 @@
 	{
 		"id": "politics-economy-045",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "国会の証人喚問の根拠となっている、憲法62条が衆参両院に認めた権限は何か。",
 		"answer": "国政調査権",
 		"distractors": ["違憲審査権", "予算先議権", "自律権"],
@@ -582,7 +582,7 @@
 	{
 		"id": "politics-economy-047",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "衆議院と参議院の議決が異なったとき、意見を調整するために開かれるものは何か。",
 		"answer": "両院協議会",
 		"distractors": ["公聴会", "閣僚懇談会", "議院運営委員会"],
@@ -606,7 +606,7 @@
 	{
 		"id": "politics-economy-049",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "国会の投票で、議員がわざとゆっくり歩いて採決を遅らせる戦術を何というか。",
 		"answer": "牛歩戦術",
 		"distractors": ["審議拒否", "フィリバスター", "強行採決"],
@@ -618,7 +618,7 @@
 	{
 		"id": "politics-economy-050",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "自由民主党が政権を担い、日本社会党が野党第一党であり続けた政治の体制を何というか。",
 		"answer": "55年体制",
 		"distractors": ["翼賛体制", "桂園体制", "45年体制"],
@@ -666,7 +666,7 @@
 	{
 		"id": "politics-economy-054",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1925年に、満25歳以上の男性に選挙権を認める普通選挙法を成立させた内閣はどれか。",
 		"answer": "加藤高明内閣",
 		"distractors": ["原敬内閣", "寺内正毅内閣", "浜口雄幸内閣"],
@@ -690,7 +690,7 @@
 	{
 		"id": "politics-economy-056",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "明治時代に大隈重信を党首として、1882年に結成された政党はどれか。",
 		"answer": "立憲改進党",
 		"distractors": ["立憲政友会", "立憲帝政党", "立憲同志会"],
@@ -754,7 +754,7 @@
 	{
 		"id": "politics-economy-061",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "イギリス議会の上院にあたり、選挙によらない議員で構成される議院は何か。",
 		"answer": "貴族院",
 		"distractors": ["庶民院", "元老院", "枢密院"],
@@ -802,7 +802,7 @@
 	{
 		"id": "politics-economy-065",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "衆議院で多数を占める与党が、参議院では過半数の議席を持たない国会の状態を何というか。",
 		"answer": "ねじれ国会",
 		"distractors": ["ハング・パーラメント", "大連立", "オール与党"],
@@ -890,7 +890,7 @@
 	{
 		"id": "politics-economy-072",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "選挙のとき、政党が政策の数値目標や期限、財源などを具体的に示した公約集を何というか。",
 		"answer": "マニフェスト",
 		"distractors": ["アジェンダ", "コミュニケ", "テーゼ"],
@@ -966,7 +966,7 @@
 	{
 		"id": "politics-economy-078",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "1898年に発足した、日本で初めての政党内閣の首相は誰か。",
 		"answer": "大隈重信",
 		"distractors": ["原敬", "板垣退助", "山県有朋"],
@@ -1014,7 +1014,7 @@
 	{
 		"id": "politics-economy-082",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "非核三原則を表明し、のちにノーベル平和賞を受賞した首相は誰か。",
 		"answer": "佐藤栄作",
 		"distractors": ["吉田茂", "池田勇人", "中曽根康弘"],
@@ -1026,7 +1026,7 @@
 	{
 		"id": "politics-economy-083",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "1980年代に国鉄、電電公社、専売公社の民営化を進めた首相は誰か。",
 		"answer": "中曽根康弘",
 		"distractors": ["鈴木善幸", "竹下登", "宇野宗佑"],
@@ -1038,7 +1038,7 @@
 	{
 		"id": "politics-economy-084",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "1956年に日ソ共同宣言に調印し、ソ連との国交を回復した首相は誰か。",
 		"answer": "鳩山一郎",
 		"distractors": ["石橋湛山", "吉田茂", "片山哲"],
@@ -1062,7 +1062,7 @@
 	{
 		"id": "politics-economy-086",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "1960年に日米安全保障条約の改定を実現した後、混乱の責任をとって退陣した首相は誰か。",
 		"answer": "岸信介",
 		"distractors": ["鳩山一郎", "石橋湛山", "三木武夫"],
@@ -1122,7 +1122,7 @@
 	{
 		"id": "politics-economy-091",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "2005年に「郵政民営化」の是非を争点に衆議院を解散した首相は誰か。",
 		"answer": "小泉純一郎",
 		"distractors": ["橋本龍太郎", "小渕恵三", "森喜朗"],
@@ -1146,7 +1146,7 @@
 	{
 		"id": "politics-economy-093",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "独占禁止法を運用し、「市場の番人」と呼ばれる行政機関はどこか。",
 		"answer": "公正取引委員会",
 		"distractors": ["消費者庁", "証券取引等監視委員会", "公害等調整委員会"],
@@ -1194,7 +1194,7 @@
 	{
 		"id": "politics-economy-097",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "東日本大震災からの復興を進めるため、2012年に設置された行政機関は何か。",
 		"answer": "復興庁",
 		"distractors": ["防災庁", "国土庁", "経済安定本部"],
@@ -1206,7 +1206,7 @@
 	{
 		"id": "politics-economy-098",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "公害対策のために1971年に設けられ、2001年に省へ昇格した行政機関は何か。",
 		"answer": "環境庁",
 		"distractors": ["国土庁", "科学技術庁", "防衛庁"],
@@ -1278,7 +1278,7 @@
 	{
 		"id": "politics-economy-104",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "憲法や法律の規定を実施するために、内閣が制定する命令を何というか。",
 		"answer": "政令",
 		"distractors": ["省令", "条例", "規則"],
@@ -1350,7 +1350,7 @@
 	{
 		"id": "politics-economy-110",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "1999年から2010年にかけて全国で進み、市町村の数を約3200から約1700に減らした動きは何か。",
 		"answer": "平成の大合併",
 		"distractors": ["昭和の大合併", "明治の大合併", "廃藩置県"],
@@ -1374,7 +1374,7 @@
 	{
 		"id": "politics-economy-112",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "自衛隊の最高の指揮監督権を持つのは誰か。",
 		"answer": "内閣総理大臣",
 		"distractors": ["防衛大臣", "統合幕僚長", "天皇"],
@@ -1454,7 +1454,7 @@
 	{
 		"id": "politics-economy-118",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "都道府県の教育や学校に関する事務を担い、教育長と委員で構成される機関は何か。",
 		"answer": "教育委員会",
 		"distractors": ["人事委員会", "監査委員会", "中央教育審議会"],
@@ -1466,7 +1466,7 @@
 	{
 		"id": "politics-economy-119",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "有権者の請求で行われる住民投票で、過半数が賛成すれば知事や市町村長は失職する。この解職請求を何というか。",
 		"answer": "リコール",
 		"distractors": ["レファレンダム", "イニシアティブ", "ロビイング"],
@@ -1502,7 +1502,7 @@
 	{
 		"id": "politics-economy-122",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "大日本帝国憲法の草案づくりで、主に手本とされたのはどの国の憲法か。",
 		"answer": "プロイセン",
 		"distractors": ["イギリス", "フランス", "アメリカ"],
@@ -1574,7 +1574,7 @@
 	{
 		"id": "politics-economy-128",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "『法の精神』を著し、立法・行政・司法の三権分立を説いたフランスの思想家は誰か。",
 		"answer": "モンテスキュー",
 		"distractors": ["ルソー", "ボルテール", "ディドロ"],
@@ -1586,7 +1586,7 @@
 	{
 		"id": "politics-economy-129",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "1919年に制定され、社会権を世界に先駆けて保障したドイツの憲法は何か。",
 		"answer": "ワイマール憲法",
 		"distractors": ["ビスマルク憲法", "ボン基本法", "フランクフルト憲法"],
@@ -1598,7 +1598,7 @@
 	{
 		"id": "politics-economy-130",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "結核で療養中の患者が、生活保護の基準は憲法25条に反すると1957年に国を訴えた裁判を何というか。",
 		"answer": "朝日訴訟",
 		"distractors": ["堀木訴訟", "家永教科書裁判", "三菱樹脂事件"],
@@ -1634,7 +1634,7 @@
 	{
 		"id": "politics-economy-133",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "最高裁判所の裁判官がふさわしいかどうかを、国民が審査するのはどの選挙と同時に行われるか。",
 		"answer": "衆議院議員総選挙",
 		"distractors": ["参議院議員通常選挙", "統一地方選挙", "都道府県知事選挙"],
@@ -1670,7 +1670,7 @@
 	{
 		"id": "politics-economy-136",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "第一審の判決に不服があるとき、第二審の裁判所に審理を求める手続きを何というか。",
 		"answer": "控訴",
 		"distractors": ["上告", "抗告", "再審"],
@@ -1754,7 +1754,7 @@
 	{
 		"id": "politics-economy-143",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "日本の国の会計年度は、何月何日に始まるか。",
 		"answer": "4月1日",
 		"distractors": ["1月1日", "7月1日", "10月1日"],
@@ -1794,7 +1794,7 @@
 	{
 		"id": "politics-economy-146",
 		"topic": "e",
-		"level": 2,
+		"level": 1,
 		"question": "国が使い道を特定して、地方公共団体に交付する補助金などをまとめて何というか。",
 		"answer": "国庫支出金",
 		"distractors": ["地方交付税", "地方譲与税", "地方債"],
@@ -1818,7 +1818,7 @@
 	{
 		"id": "politics-economy-148",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "会社が給与を支払うときに、所得税をあらかじめ差し引いて国に納める制度を何というか。",
 		"answer": "源泉徴収",
 		"distractors": ["特別徴収", "確定申告", "予定納税"],
@@ -1854,7 +1854,7 @@
 	{
 		"id": "politics-economy-151",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "景気が後退しているのに、物価の上昇が続く状態を何というか。",
 		"answer": "スタグフレーション",
 		"distractors": [
@@ -1897,7 +1897,7 @@
 	{
 		"id": "politics-economy-154",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "19世紀に『資本論』を著し、資本主義の仕組みを批判的に分析した思想家は誰か。",
 		"answer": "マルクス",
 		"distractors": ["エンゲルス", "レーニン", "ウェーバー"],
@@ -2021,7 +2021,7 @@
 	{
 		"id": "politics-economy-164",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "世の中に出回る資金を増やすために、日本銀行が国債などを使って行う金融調節を何というか。",
 		"answer": "買いオペレーション",
 		"distractors": ["売りオペレーション", "為替介入", "預金準備率の引き上げ"],
@@ -2045,7 +2045,7 @@
 	{
 		"id": "politics-economy-166",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "アメリカの中央銀行制度の中心となる、連邦準備制度理事会の略称は何か。",
 		"answer": "FRB",
 		"distractors": ["ECB", "IMF", "SEC"],
@@ -2081,7 +2081,7 @@
 	{
 		"id": "politics-economy-169",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "17世紀のオランダで投機の対象となって価格が急騰し、1637年に暴落した植物は何か。",
 		"answer": "チューリップ",
 		"distractors": ["ヒヤシンス", "バラ", "スイセン"],
@@ -2105,7 +2105,7 @@
 	{
 		"id": "politics-economy-171",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "フランクリン・ルーズベルト大統領が、世界恐慌を克服するために行った政策を何というか。",
 		"answer": "ニューディール政策",
 		"distractors": [
@@ -2145,7 +2145,7 @@
 	{
 		"id": "politics-economy-174",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "1973年の第1次石油危機のきっかけとなった戦争は何か。",
 		"answer": "第四次中東戦争",
 		"distractors": ["イラン・イラク戦争", "湾岸戦争", "第三次中東戦争"],
@@ -2205,7 +2205,7 @@
 	{
 		"id": "politics-economy-179",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "会社の関係者などが、公表前の重要な情報を利用して株を売買する不正な行為を何というか。",
 		"answer": "インサイダー取引",
 		"distractors": ["オプション取引", "デイトレード", "信用取引"],
@@ -2281,7 +2281,7 @@
 	{
 		"id": "politics-economy-185",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "投資の世界で、株価が上昇すると予想する強気の相場を表す動物は何か。",
 		"answer": "雄牛",
 		"distractors": ["熊", "鷹", "狼"],
@@ -2329,7 +2329,7 @@
 	{
 		"id": "politics-economy-189",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "求職者1人に対して何件の求人があるかを示す、雇用の指標は何か。",
 		"answer": "有効求人倍率",
 		"distractors": ["完全失業率", "労働力率", "労働分配率"],
@@ -2341,7 +2341,7 @@
 	{
 		"id": "politics-economy-190",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "新しく株式を証券取引所に上場し、一般の投資家が売買できるようにすることを何というか。",
 		"answer": "IPO",
 		"distractors": ["TOB", "M&A", "NPO"],
@@ -2353,7 +2353,7 @@
 	{
 		"id": "politics-economy-191",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "衆議院の総選挙に対して、3年ごとに行われる参議院議員の選挙を何というか。",
 		"answer": "通常選挙",
 		"distractors": ["補欠選挙", "統一地方選挙", "再選挙"],
@@ -2405,7 +2405,7 @@
 	{
 		"id": "politics-economy-195",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "国会の記名投票で、賛成の議員が投じる木札の色は何か。",
 		"answer": "白",
 		"distractors": ["青", "赤", "黄"],
@@ -2573,7 +2573,7 @@
 	{
 		"id": "politics-economy-209",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "国会の委員会が、重要な議案について学識経験者や利害関係者から意見を聴くために開く会を何というか。",
 		"answer": "公聴会",
 		"distractors": ["両院協議会", "党首討論", "懇談会"],
@@ -2609,7 +2609,7 @@
 	{
 		"id": "politics-economy-212",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "国会議員に対する懲罰のうち、議員の身分を失わせる最も重いものは何か。",
 		"answer": "除名",
 		"distractors": ["登院停止", "戒告", "陳謝"],
@@ -2657,7 +2657,7 @@
 	{
 		"id": "politics-economy-216",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1900年に結成された立憲政友会の、初代総裁は誰か。",
 		"answer": "伊藤博文",
 		"distractors": ["大隈重信", "板垣退助", "西園寺公望"],
@@ -2669,7 +2669,7 @@
 	{
 		"id": "politics-economy-217",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1874年に板垣退助らが政府に提出し、自由民権運動のきっかけとなった、国会の開設を求める文書は何か。",
 		"answer": "民撰議院設立建白書",
 		"distractors": ["国会開設の勅諭", "五箇条の御誓文", "漸次立憲政体樹立の詔"],
@@ -2693,7 +2693,7 @@
 	{
 		"id": "politics-economy-219",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "日本社会党が、1996年に改称した政党名は何か。",
 		"answer": "社会民主党",
 		"distractors": ["民主社会党", "新社会党", "社会革新党"],
@@ -2789,7 +2789,7 @@
 	{
 		"id": "politics-economy-227",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "投票を終えた有権者に、投票所の前で誰に投票したかを尋ねる報道機関の調査を何というか。",
 		"answer": "出口調査",
 		"distractors": ["世論調査", "情勢調査", "国勢調査"],
@@ -2813,7 +2813,7 @@
 	{
 		"id": "politics-economy-229",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "「大衆迎合主義」とも訳される、大衆の不満や願望をあおって支持を集める政治の姿勢を何というか。",
 		"answer": "ポピュリズム",
 		"distractors": ["リベラリズム", "ナショナリズム", "エリート主義"],
@@ -2849,7 +2849,7 @@
 	{
 		"id": "politics-economy-232",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "政治団体に収支報告書の提出を義務づけ、寄付の制限などを定めた、1948年制定の法律は何か。",
 		"answer": "政治資金規正法",
 		"distractors": ["公職選挙法", "政党助成法", "破壊活動防止法"],
@@ -2945,7 +2945,7 @@
 	{
 		"id": "politics-economy-240",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "予算を衆議院が可決してから、参議院が何日以内に議決しないとき、衆議院の議決が国会の議決となるか。",
 		"answer": "30日",
 		"distractors": ["10日", "60日", "90日"],
@@ -2997,7 +2997,7 @@
 	{
 		"id": "politics-economy-244",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "各府省に置かれ、大臣を助けて事務を監督する、官僚の最高の役職は何か。",
 		"answer": "事務次官",
 		"distractors": ["副大臣", "大臣政務官", "政策統括官"],
@@ -3021,7 +3021,7 @@
 	{
 		"id": "politics-economy-246",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "衆議院で内閣不信任決議が可決されたとき、内閣は何日以内に衆議院が解散されなければ総辞職するか。",
 		"answer": "10日",
 		"distractors": ["7日", "30日", "40日"],
@@ -3057,7 +3057,7 @@
 	{
 		"id": "politics-economy-249",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "所得税や消費税などを扱う国税庁は、どの省の外局か。",
 		"answer": "財務省",
 		"distractors": ["総務省", "経済産業省", "法務省"],
@@ -3081,7 +3081,7 @@
 	{
 		"id": "politics-economy-251",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "文化庁が2023年に本庁を移した都市はどこか。",
 		"answer": "京都市",
 		"distractors": ["奈良市", "大阪市", "金沢市"],
@@ -3093,7 +3093,7 @@
 	{
 		"id": "politics-economy-252",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "スポーツ庁と文化庁を外局とする省はどこか。",
 		"answer": "文部科学省",
 		"distractors": ["厚生労働省", "総務省", "経済産業省"],
@@ -3105,7 +3105,7 @@
 	{
 		"id": "politics-economy-253",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "2023年4月に発足し、保育や児童虐待の防止、少子化対策などを担う行政機関は何か。",
 		"answer": "こども家庭庁",
 		"distractors": ["消費者庁", "文化庁", "スポーツ庁"],
@@ -3225,7 +3225,7 @@
 	{
 		"id": "politics-economy-263",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "国連平和維持活動（PKO）協力法に基づき、自衛隊の部隊が1992年に初めて派遣された国はどこか。",
 		"answer": "カンボジア",
 		"distractors": ["モザンビーク", "東ティモール", "ハイチ"],
@@ -3249,7 +3249,7 @@
 	{
 		"id": "politics-economy-265",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "日本に住むすべての人と世帯を対象に、5年ごとに国が行う統計調査は何か。",
 		"answer": "国勢調査",
 		"distractors": ["家計調査", "労働力調査", "国民生活基礎調査"],
@@ -3261,7 +3261,7 @@
 	{
 		"id": "politics-economy-266",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "1945年8月、ポツダム宣言を受諾して終戦を迎えたときの首相は誰か。",
 		"answer": "鈴木貫太郎",
 		"distractors": ["東條英機", "近衛文麿", "幣原喜重郎"],
@@ -3321,7 +3321,7 @@
 	{
 		"id": "politics-economy-271",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "1995年、戦後50年にあたって、植民地支配と侵略への反省とおわびを述べる談話を発表した首相は誰か。",
 		"answer": "村山富市",
 		"distractors": ["橋本龍太郎", "細川護熙", "小渕恵三"],
@@ -3345,7 +3345,7 @@
 	{
 		"id": "politics-economy-273",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "1989年1月に、内閣官房長官として新元号「平成」の額を掲げて発表したのは誰か。",
 		"answer": "小渕恵三",
 		"distractors": ["菅義偉", "竹下登", "橋本龍太郎"],
@@ -3357,7 +3357,7 @@
 	{
 		"id": "politics-economy-274",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "2009年の総選挙で民主党が大勝し、政権交代によって首相に就任したのは誰か。",
 		"answer": "鳩山由紀夫",
 		"distractors": ["菅直人", "野田佳彦", "小沢一郎"],
@@ -3453,7 +3453,7 @@
 	{
 		"id": "politics-economy-282",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "2007年に財政再建団体となり、「財政破綻」した自治体として知られる北海道の市はどこか。",
 		"answer": "夕張市",
 		"distractors": ["赤平市", "歌志内市", "三笠市"],
@@ -3477,7 +3477,7 @@
 	{
 		"id": "politics-economy-284",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "マイナンバー（個人番号）は何桁の数字か。",
 		"answer": "12桁",
 		"distractors": ["8桁", "10桁", "16桁"],
@@ -3513,7 +3513,7 @@
 	{
 		"id": "politics-economy-287",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "官僚が退職後に、在職中の仕事と関わりの深い企業や団体に再就職することを何というか。",
 		"answer": "天下り",
 		"distractors": ["渡り鳥", "出向", "根回し"],
@@ -3525,7 +3525,7 @@
 	{
 		"id": "politics-economy-288",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "各省庁が自分の権限や利益にこだわり、互いに連携しない弊害を表す言葉は何か。",
 		"answer": "縦割り行政",
 		"distractors": ["二重行政", "護送船団行政", "箱物行政"],
@@ -3537,7 +3537,7 @@
 	{
 		"id": "politics-economy-289",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "国の機関が持つ行政文書の開示を誰でも請求できると定め、2001年に施行された法律の通称は何か。",
 		"answer": "情報公開法",
 		"distractors": ["個人情報保護法", "公文書管理法", "特定秘密保護法"],
@@ -3561,7 +3561,7 @@
 	{
 		"id": "politics-economy-291",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "国や自治体と民間企業が共同で出資して設立する事業体を何というか。",
 		"answer": "第三セクター",
 		"distractors": ["第三者委員会", "公益財団法人", "独立行政法人"],
@@ -3633,7 +3633,7 @@
 	{
 		"id": "politics-economy-297",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "多くの中央省庁の庁舎が集まり、官僚や官界の代名詞ともなっている、東京都千代田区の地名は何か。",
 		"answer": "霞が関",
 		"distractors": ["永田町", "丸の内", "九段下"],
@@ -3693,7 +3693,7 @@
 	{
 		"id": "politics-economy-302",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "東京都を管轄する警視庁の、トップの役職名は何か。",
 		"answer": "警視総監",
 		"distractors": ["警察庁長官", "警視監", "警察本部長"],
@@ -3741,7 +3741,7 @@
 	{
 		"id": "politics-economy-306",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "知事や市町村長と、地方議会の議員を、住民がそれぞれ直接選挙で選ぶ仕組みを何というか。",
 		"answer": "二元代表制",
 		"distractors": ["議院内閣制", "両院制", "間接民主制"],
@@ -3837,7 +3837,7 @@
 	{
 		"id": "politics-economy-314",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "日本国憲法の第9条だけで構成されている、第2章の章題は何か。",
 		"answer": "戦争の放棄",
 		"distractors": ["天皇", "国民の権利及び義務", "最高法規"],
@@ -3937,7 +3937,7 @@
 	{
 		"id": "politics-economy-322",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "「憲法」という名の一つにまとまった法典を持たず、法律や慣習などが憲法の役割を果たしている国はどこか。",
 		"answer": "イギリス",
 		"distractors": ["フランス", "ドイツ", "アメリカ"],
@@ -3985,7 +3985,7 @@
 	{
 		"id": "politics-economy-326",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "憲法に明記されていないが、社会の変化とともに主張されてきた「新しい人権」に含まれないものはどれか。",
 		"answer": "財産権",
 		"distractors": ["プライバシー権", "環境権", "知る権利"],
@@ -4052,7 +4052,7 @@
 	{
 		"id": "politics-economy-331",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "2022年4月の民法改正の施行により、女性が結婚できる年齢は何歳以上になったか。",
 		"answer": "18歳",
 		"distractors": ["16歳", "17歳", "20歳"],
@@ -4064,7 +4064,7 @@
 	{
 		"id": "politics-economy-332",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "『統治二論』を著し、政府が人々の権利を侵したときには抵抗する権利があると説いた、イギリスの思想家は誰か。",
 		"answer": "ロック",
 		"distractors": ["ホッブズ", "ルソー", "ヒューム"],
@@ -4100,7 +4100,7 @@
 	{
 		"id": "politics-economy-335",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "株式や土地などを、買った時より高く売って得られる利益を何というか。",
 		"answer": "キャピタルゲイン",
 		"distractors": ["インカムゲイン", "キャピタルロス", "ロイヤルティー"],
@@ -4148,7 +4148,7 @@
 	{
 		"id": "politics-economy-339",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "東京証券取引所に上場する幅広い銘柄の時価総額をもとに算出される、「東証株価指数」の略称は何か。",
 		"answer": "TOPIX",
 		"distractors": ["JPX", "REIT", "S&P500"],
@@ -4160,7 +4160,7 @@
 	{
 		"id": "politics-economy-340",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "2022年4月に再編された東京証券取引所の3つの市場は、プライム、スタンダードと何か。",
 		"answer": "グロース",
 		"distractors": ["マザーズ", "ジャスダック", "セントレックス"],
@@ -4216,7 +4216,7 @@
 	{
 		"id": "politics-economy-344",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "イングランド銀行などが集まる、ロンドンの金融街の通称は何か。",
 		"answer": "シティ",
 		"distractors": ["ウォール街", "ソーホー", "ウエストエンド"],
@@ -4292,7 +4292,7 @@
 	{
 		"id": "politics-economy-350",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "株価の1日の値動きは上下の幅が制限されている。その上限まで値上がりすることを何というか。",
 		"answer": "ストップ高",
 		"distractors": ["天井", "青天井", "高止まり"],
@@ -4340,7 +4340,7 @@
 	{
 		"id": "politics-economy-354",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "証拠金を預けて、ドルや円などの外国の通貨を売買する「外国為替証拠金取引」の略称は何か。",
 		"answer": "FX",
 		"distractors": ["ETF", "TOB", "CFD"],
@@ -4412,7 +4412,7 @@
 	{
 		"id": "politics-economy-360",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "2013年に日本銀行の総裁に就任し、「異次元の金融緩和」を進めたのは誰か。",
 		"answer": "黒田東彦",
 		"distractors": ["白川方明", "植田和男", "福井俊彦"],
@@ -4484,7 +4484,7 @@
 	{
 		"id": "politics-economy-366",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "1950年代前半に、アメリカ軍が日本で大量の物資やサービスを調達し、復興のきっかけとなった好景気を何というか。",
 		"answer": "特需景気",
 		"distractors": ["いざなぎ景気", "岩戸景気", "大戦景気"],
@@ -4508,7 +4508,7 @@
 	{
 		"id": "politics-economy-368",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "高度経済成長期に「新・三種の神器（3C）」と呼ばれた耐久消費財は、自動車、クーラーと何か。",
 		"answer": "カラーテレビ",
 		"distractors": ["電気冷蔵庫", "電気洗濯機", "電子計算機"],
@@ -4700,7 +4700,7 @@
 	{
 		"id": "politics-economy-383",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "家計の消費支出に占める食費の割合を示す数値を何というか。",
 		"answer": "エンゲル係数",
 		"distractors": ["ジニ係数", "ローレンツ曲線", "不快指数"],
@@ -4832,7 +4832,7 @@
 	{
 		"id": "politics-economy-394",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "2014年に始まり、2024年に制度が拡充された、少額の投資で得た利益に税がかからない制度の愛称は何か。",
 		"answer": "NISA",
 		"distractors": ["iDeCo", "J-REIT", "MMF"],
@@ -4844,7 +4844,7 @@
 	{
 		"id": "politics-economy-395",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "イギリスの雑誌『エコノミスト』が、各国の通貨の購買力を比べるために発表している、ハンバーガーの価格を使った指数は何か。",
 		"answer": "ビッグマック指数",
 		"distractors": ["ワッパー指数", "トールラテ指数", "コーラ指数"],
@@ -4868,7 +4868,7 @@
 	{
 		"id": "politics-economy-397",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "「銀行の三大業務」とは、預金、貸出（融資）ともう一つは何か。",
 		"answer": "為替",
 		"distractors": ["信託", "保険", "証券"],
@@ -4880,7 +4880,7 @@
 	{
 		"id": "politics-economy-398",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "領収書や契約書に収入印紙を貼って納める税は何か。",
 		"answer": "印紙税",
 		"distractors": ["登録免許税", "消費税", "不動産取得税"],
@@ -4940,7 +4940,7 @@
 	{
 		"id": "politics-economy-403",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "所得や利益にかかる税がゼロか極端に低い国や地域を指す「タックスヘイブン」の、日本語訳は何か。",
 		"answer": "租税回避地",
 		"distractors": ["免税店街", "自由貿易港", "経済特区"],
@@ -5024,7 +5024,7 @@
 	{
 		"id": "politics-economy-410",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "年度の途中で、災害や景気対策などのために、当初の予算を変更して組む予算を何というか。",
 		"answer": "補正予算",
 		"distractors": ["暫定予算", "概算要求", "特別会計"],
@@ -5060,7 +5060,7 @@
 	{
 		"id": "politics-economy-413",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "1月1日から12月31日までの所得税を計算して申告する「確定申告」の期限は、原則として翌年の何月何日か。",
 		"answer": "3月15日",
 		"distractors": ["1月31日", "3月31日", "4月30日"],
@@ -5096,7 +5096,7 @@
 	{
 		"id": "politics-economy-416",
 		"topic": "e",
-		"level": 2,
+		"level": 1,
 		"question": "明治政府が1873年から行い、地価の3％を土地の所有者に現金で納めさせた税制の改革を何というか。",
 		"answer": "地租改正",
 		"distractors": ["太閤検地", "秩禄処分", "農地改革"],
@@ -5108,7 +5108,7 @@
 	{
 		"id": "politics-economy-417",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "アメリカ独立前の13植民地の人々が、イギリス本国の印紙法などに反対して掲げたスローガンは何か。",
 		"answer": "代表なくして課税なし",
 		"distractors": [
@@ -5168,7 +5168,7 @@
 	{
 		"id": "politics-economy-421",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "爵位を持たなかったことから付いた、この首相の異名は何か。",
 		"answer": "平民宰相",
 		"distractors": ["ライオン宰相", "憲政の神様", "今太閤"],
@@ -5188,7 +5188,7 @@
 	{
 		"id": "politics-economy-422",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "この建物があり、国の政治を指す言葉としても使われる地名は何か。",
 		"answer": "永田町",
 		"distractors": ["霞が関", "大手町", "桜田門"],
@@ -5209,7 +5209,7 @@
 	{
 		"id": "politics-economy-423",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "この首相が、首席全権として調印した条約は何か。",
 		"answer": "サンフランシスコ平和条約",
 		"distractors": ["ポーツマス条約", "日中平和友好条約", "日韓基本条約"],
@@ -5229,7 +5229,7 @@
 	{
 		"id": "politics-economy-424",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "1885年に内閣制度ができたとき、この人物が就いた役職は何か。",
 		"answer": "内閣総理大臣",
 		"distractors": ["外務大臣", "大蔵大臣", "陸軍大臣"],
@@ -5269,7 +5269,7 @@
 	{
 		"id": "politics-economy-426",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "この建物に本店を置く機関が発行しているものは何か。",
 		"answer": "紙幣",
 		"distractors": ["硬貨", "国債", "収入印紙"],
@@ -5335,7 +5335,7 @@
 	{
 		"id": "politics-economy-429",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "日本のこの硬貨に描かれている花は何か。",
 		"answer": "菊",
 		"distractors": ["桜", "桐", "梅"],
@@ -5375,7 +5375,7 @@
 	{
 		"id": "politics-economy-431",
 		"topic": "e",
-		"level": 2,
+		"level": 1,
 		"question": "所得が高い人ほど高い税率をかける累進課税は、主に何をねらった仕組みか。",
 		"answer": "所得の格差を縮める",
 		"distractors": [
@@ -5391,7 +5391,7 @@
 	{
 		"id": "politics-economy-432",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "ある人の表現の自由と、別の人のプライバシーの権利がぶつかるとき、調整の根拠となる日本国憲法の言葉は何か。",
 		"answer": "公共の福祉",
 		"distractors": ["法の下の平等", "国民主権", "最高法規"],
@@ -5403,7 +5403,7 @@
 	{
 		"id": "politics-economy-433",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "国の権力を、国会、内閣、裁判所の3つに分ける主な目的は何か。",
 		"answer": "権力の集中を防ぐ",
 		"distractors": [
@@ -5419,7 +5419,7 @@
 	{
 		"id": "politics-economy-434",
 		"topic": "c",
-		"level": 3,
+		"level": 1,
 		"question": "「人の支配」に対する「法の支配」とは、どのような考え方か。",
 		"answer": "権力者も法に従わなければならない",
 		"distractors": [
@@ -5447,7 +5447,7 @@
 	{
 		"id": "politics-economy-436",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "景気が過熱して物価が上がりすぎるとき、日本銀行は一般に金利をどうするか。",
 		"answer": "上げてお金を借りにくくする",
 		"distractors": [
@@ -5463,7 +5463,7 @@
 	{
 		"id": "politics-economy-437",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "道路や消防のような公共のサービスを、主に国や自治体が提供するのはなぜか。",
 		"answer": "民間だけでは十分に供給されにくい",
 		"distractors": [
@@ -5479,7 +5479,7 @@
 	{
 		"id": "politics-economy-438",
 		"topic": "e",
-		"level": 3,
+		"level": 1,
 		"question": "消費税に「逆進性がある」といわれるのは、どのようなことを指すか。",
 		"answer": "所得が低い人ほど負担の割合が重い",
 		"distractors": [
@@ -5495,7 +5495,7 @@
 	{
 		"id": "politics-economy-439",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "日本の国会が、衆議院と参議院の二院制をとる主な利点は何か。",
 		"answer": "慎重に審議できる",
 		"distractors": [

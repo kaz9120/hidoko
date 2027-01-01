@@ -46,7 +46,7 @@
 	{
 		"id": "kotoba-004",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "「漁夫の利」の故事で、争っている間に漁師に捕らえられたのはシギと何か。",
 		"answer": "ハマグリ",
 		"distractors": ["カニ", "カメ", "ウナギ"],
@@ -70,7 +70,7 @@
 	{
 		"id": "kotoba-006",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "「四面楚歌」の故事で、敵に囲まれて楚の歌を聞いた武将は誰か。",
 		"answer": "項羽",
 		"distractors": ["劉邦", "韓信", "張良"],
@@ -106,7 +106,7 @@
 	{
 		"id": "kotoba-009",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "「呉越同舟」の意味は何か。",
 		"answer": "仲の悪い者同士が同じ場所に居合わせること",
 		"distractors": [
@@ -122,7 +122,7 @@
 	{
 		"id": "kotoba-010",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "「朝三暮四」の故事に登場する動物は何か。",
 		"answer": "サル",
 		"distractors": ["イヌ", "ウマ", "ヒツジ"],
@@ -134,7 +134,7 @@
 	{
 		"id": "kotoba-011",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "「忖度」の意味は何か。",
 		"answer": "他人の気持ちを推し量ること",
 		"distractors": [
@@ -194,7 +194,7 @@
 	{
 		"id": "kotoba-015",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "「閏年」の「閏」の読み方は何か。",
 		"answer": "うるう",
 		"distractors": ["おぼろ", "つごもり", "さきがけ"],
@@ -242,7 +242,7 @@
 	{
 		"id": "kotoba-019",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "「アジェンダ」の意味は何か。",
 		"answer": "議題や行動計画",
 		"distractors": ["契約書", "参加者の名簿", "成果への報酬"],
@@ -254,7 +254,7 @@
 	{
 		"id": "kotoba-020",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "「師走」は旧暦の何月の異称か。",
 		"answer": "12月",
 		"distractors": ["11月", "10月", "1月"],
@@ -338,7 +338,7 @@
 	{
 		"id": "kotoba-027",
 		"topic": "c",
-		"level": 3,
+		"level": 1,
 		"question": "日本で作られた漢字「国字」はどれか。",
 		"answer": "峠",
 		"distractors": ["岸", "谷", "岩"],
@@ -362,7 +362,7 @@
 	{
 		"id": "kotoba-029",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "ひらがなの「あ」のもとになった漢字はどれか。",
 		"answer": "安",
 		"distractors": ["阿", "亜", "愛"],
@@ -374,7 +374,7 @@
 	{
 		"id": "kotoba-030",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "俳句で「小春日和」はいつの季語か。",
 		"answer": "冬",
 		"distractors": ["春", "夏", "秋"],
@@ -386,7 +386,7 @@
 	{
 		"id": "kotoba-031",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "「あしひきの」が枕詞としてかかる言葉は何か。",
 		"answer": "山",
 		"distractors": ["川", "空", "海"],
@@ -398,7 +398,7 @@
 	{
 		"id": "kotoba-032",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "「言う」の尊敬語はどれか。",
 		"answer": "おっしゃる",
 		"distractors": ["申す", "申し上げる", "うかがう"],
@@ -450,7 +450,7 @@
 	{
 		"id": "kotoba-036",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "「エスプレッソ」「オペラ」「フォルテ」は何語に由来するか。",
 		"answer": "イタリア語",
 		"distractors": ["フランス語", "スペイン語", "ドイツ語"],
@@ -558,7 +558,7 @@
 	{
 		"id": "kotoba-045",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "「株を守る」の故事で、農夫が木の切り株の番をして待ち続けた動物は何か。",
 		"answer": "ウサギ",
 		"distractors": ["キツネ", "シカ", "イノシシ"],
@@ -658,7 +658,7 @@
 	{
 		"id": "kotoba-053",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "「杞憂」の故事で、杞の国の人が心配したことは何か。",
 		"answer": "天が崩れ落ちること",
 		"distractors": [
@@ -806,7 +806,7 @@
 	{
 		"id": "kotoba-064",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "「賽は投げられた」と言ってルビコン川を渡ったとされる人物は誰か。",
 		"answer": "カエサル",
 		"distractors": ["アレクサンドロス大王", "ハンニバル", "アウグストゥス"],
@@ -858,7 +858,7 @@
 	{
 		"id": "kotoba-068",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "「彼を知り己を知れば百戦殆うからず」という言葉がある、中国の兵法書は何か。",
 		"answer": "孫子",
 		"distractors": ["韓非子", "孟子", "荀子"],
@@ -974,7 +974,7 @@
 	{
 		"id": "kotoba-077",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "イソップ寓話の「すっぱい葡萄」で、手が届かないブドウを負け惜しみでけなした動物は何か。",
 		"answer": "キツネ",
 		"distractors": ["オオカミ", "サル", "カラス"],
@@ -998,7 +998,7 @@
 	{
 		"id": "kotoba-079",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "思いがけない縁で良い方へ導かれるたとえで、「牛に引かれて」に続く寺参りはどこか。",
 		"answer": "善光寺",
 		"distractors": ["浅草寺", "清水寺", "東大寺"],
@@ -1010,7 +1010,7 @@
 	{
 		"id": "kotoba-080",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "長寿の祝いの「古希」は、数え年で何歳を祝うものか。",
 		"answer": "70歳",
 		"distractors": ["60歳", "80歳", "88歳"],
@@ -1058,7 +1058,7 @@
 	{
 		"id": "kotoba-084",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "日が照っているのに雨が降る天気を、動物の名を使って何というか。",
 		"answer": "狐の嫁入り",
 		"distractors": ["狸の腹鼓", "猫の目", "馬の背"],
@@ -1106,7 +1106,7 @@
 	{
 		"id": "kotoba-088",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "勝敗の分かれ目を「天王山」というのは、天王山のふもとで行われた何という戦いによるか。",
 		"answer": "山崎の戦い",
 		"distractors": ["関ヶ原の戦い", "長篠の戦い", "桶狭間の戦い"],
@@ -1162,7 +1162,7 @@
 	{
 		"id": "kotoba-092",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "「一所懸命」という言葉で、中世の武士が命をかけて守ったものは何か。",
 		"answer": "領地",
 		"distractors": ["主君", "家名", "城の旗"],
@@ -1174,7 +1174,7 @@
 	{
 		"id": "kotoba-093",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "急に金持ちになった人をいう「成金」は、何の用語に由来するか。",
 		"answer": "将棋",
 		"distractors": ["相撲", "花札", "すごろく"],
@@ -1198,7 +1198,7 @@
 	{
 		"id": "kotoba-095",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "「サバを読む」の意味は何か。",
 		"answer": "数をごまかす",
 		"distractors": [
@@ -1310,7 +1310,7 @@
 	{
 		"id": "kotoba-103",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "企業活動で使われる「コンプライアンス」の意味は何か。",
 		"answer": "法令や社会規範を守ること",
 		"distractors": [
@@ -1330,7 +1330,7 @@
 	{
 		"id": "kotoba-104",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "医療で使われる「インフォームド・コンセント」の意味は何か。",
 		"answer": "十分な説明を受けたうえでの同意",
 		"distractors": [
@@ -1378,7 +1378,7 @@
 	{
 		"id": "kotoba-107",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "「パラドックス」を日本語に訳した言葉はどれか。",
 		"answer": "逆説",
 		"distractors": ["仮説", "定説", "異説"],
@@ -1402,7 +1402,7 @@
 	{
 		"id": "kotoba-109",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "「ワーケーション」は、「ワーク」と何を組み合わせた言葉か。",
 		"answer": "バケーション",
 		"distractors": ["コミュニケーション", "イノベーション", "ロケーション"],
@@ -1426,7 +1426,7 @@
 	{
 		"id": "kotoba-111",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "「ペシミスト」の意味は何か。",
 		"answer": "悲観主義者",
 		"distractors": ["楽観主義者", "理想主義者", "現実主義者"],
@@ -1558,7 +1558,7 @@
 	{
 		"id": "kotoba-120",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "仏教から出た言葉「刹那」の意味は何か。",
 		"answer": "きわめて短い時間",
 		"distractors": ["永遠に続く時間", "過ぎ去った昔", "一日の始まり"],
@@ -1654,7 +1654,7 @@
 	{
 		"id": "kotoba-127",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "「弁慶の泣き所」とは、体のどの部分のことか。",
 		"answer": "向こうずね",
 		"distractors": ["ひじの内側", "みぞおち", "足の裏"],
@@ -1702,7 +1702,7 @@
 	{
 		"id": "kotoba-131",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "間食をいう「おやつ」は、昔の時刻の何という呼び名に由来するか。",
 		"answer": "八つ",
 		"distractors": ["六つ", "七つ", "九つ"],
@@ -1738,7 +1738,7 @@
 	{
 		"id": "kotoba-134",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "「向日葵」と書く植物は何か。",
 		"answer": "ヒマワリ",
 		"distractors": ["アサガオ", "コスモス", "ホウセンカ"],
@@ -1846,7 +1846,7 @@
 	{
 		"id": "kotoba-143",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "「土竜」と書く動物は何か。",
 		"answer": "モグラ",
 		"distractors": ["ミミズ", "トカゲ", "ヤモリ"],
@@ -1870,7 +1870,7 @@
 	{
 		"id": "kotoba-145",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "「五月雨」と書く、梅雨のころの長雨を指す言葉の読み方は何か。",
 		"answer": "さみだれ",
 		"distractors": ["しぐれ", "ゆうだち", "むらさめ"],
@@ -1906,7 +1906,7 @@
 	{
 		"id": "kotoba-148",
 		"topic": "c",
-		"level": 3,
+		"level": 1,
 		"question": "「頭」「顔」「額」などに共通する部首「頁」の名前は何か。",
 		"answer": "おおがい",
 		"distractors": ["こがい", "ふるとり", "おおざと"],
@@ -1918,7 +1918,7 @@
 	{
 		"id": "kotoba-149",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "「休」「林」のように、意味をもつ字を組み合わせて新しい意味を表した漢字を何というか。",
 		"answer": "会意文字",
 		"distractors": ["形声文字", "指事文字", "仮借文字"],
@@ -1930,7 +1930,7 @@
 	{
 		"id": "kotoba-150",
 		"topic": "c",
-		"level": 3,
+		"level": 1,
 		"question": "上の字を訓、下の字を音で読む「湯桶読み」の言葉はどれか。",
 		"answer": "手本",
 		"distractors": ["台所", "番組", "重箱"],
@@ -1942,7 +1942,7 @@
 	{
 		"id": "kotoba-151",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "「明日(あす)」「大人(おとな)」のように、熟語全体に一つの訓をあてた読みを何というか。",
 		"answer": "熟字訓",
 		"distractors": ["重箱読み", "慣用読み", "万葉仮名"],
@@ -1954,7 +1954,7 @@
 	{
 		"id": "kotoba-152",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "仮名が生まれる前に、漢字の音や訓を借りて日本語を書き表した文字を何というか。",
 		"answer": "万葉仮名",
 		"distractors": ["変体仮名", "神代文字", "甲骨文字"],
@@ -1966,7 +1966,7 @@
 	{
 		"id": "kotoba-153",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "カタカナの「イ」は、どの漢字の一部から生まれたか。",
 		"answer": "伊",
 		"distractors": ["以", "位", "意"],
@@ -2038,7 +2038,7 @@
 	{
 		"id": "kotoba-159",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "「お茶」「お料理」のように、物事を上品に言い表す敬語を何というか。",
 		"answer": "美化語",
 		"distractors": ["尊敬語", "謙譲語", "丁重語"],
@@ -2050,7 +2050,7 @@
 	{
 		"id": "kotoba-160",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "「書きて」が「書いて」に変わるような音の変化を何というか。",
 		"answer": "イ音便",
 		"distractors": ["ウ音便", "促音便", "撥音便"],
@@ -2074,7 +2074,7 @@
 	{
 		"id": "kotoba-162",
 		"topic": "d",
-		"level": 3,
+		"level": 1,
 		"question": "古文の係り結びで、係助詞「こそ」を受ける文末は何形になるか。",
 		"answer": "已然形",
 		"distractors": ["連体形", "終止形", "命令形"],
@@ -2086,7 +2086,7 @@
 	{
 		"id": "kotoba-163",
 		"topic": "d",
-		"level": 3,
+		"level": 1,
 		"question": "俳句で、「朝顔」はいつの季語か。",
 		"answer": "秋",
 		"distractors": ["夏", "春", "冬"],
@@ -2098,7 +2098,7 @@
 	{
 		"id": "kotoba-164",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "俳句で、句の切れ目や余韻を作る「や」「かな」「けり」などを何というか。",
 		"answer": "切れ字",
 		"distractors": ["枕詞", "掛詞", "序詞"],
@@ -2110,7 +2110,7 @@
 	{
 		"id": "kotoba-165",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "和歌で「まつ」に「松」と「待つ」の意味をもたせるような技法を何というか。",
 		"answer": "掛詞",
 		"distractors": ["縁語", "本歌取り", "体言止め"],
@@ -2158,7 +2158,7 @@
 	{
 		"id": "kotoba-169",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "カ行変格活用をする動詞はどれか。",
 		"answer": "来る",
 		"distractors": ["書く", "着る", "蹴る"],
@@ -2182,7 +2182,7 @@
 	{
 		"id": "kotoba-171",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "『枕草子』の「冬はつとめて」の「つとめて」の意味は何か。",
 		"answer": "早朝",
 		"distractors": ["昼間", "夕方", "真夜中"],
@@ -2194,7 +2194,7 @@
 	{
 		"id": "kotoba-172",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "手紙を「前略」で始めたとき、結びに使う言葉はどれか。",
 		"answer": "草々",
 		"distractors": ["敬具", "謹言", "敬白"],
@@ -2242,7 +2242,7 @@
 	{
 		"id": "kotoba-176",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "「きらきら」「にこにこ」のように、音のしない様子を表す言葉を何というか。",
 		"answer": "擬態語",
 		"distractors": ["擬音語", "畳語", "略語"],
@@ -2278,7 +2278,7 @@
 	{
 		"id": "kotoba-179",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "「カステラ」「タバコ」「ボタン」は、何語から日本語に入った言葉とされるか。",
 		"answer": "ポルトガル語",
 		"distractors": ["オランダ語", "フランス語", "ロシア語"],
@@ -2338,7 +2338,7 @@
 	{
 		"id": "kotoba-184",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "「サウナ」は、何語の言葉か。",
 		"answer": "フィンランド語",
 		"distractors": ["スウェーデン語", "トルコ語", "ドイツ語"],
@@ -2350,7 +2350,7 @@
 	{
 		"id": "kotoba-185",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "和製英語の「ガソリンスタンド」を、アメリカ英語で何というか。",
 		"answer": "ガスステーション",
 		"distractors": ["オイルショップ", "カースタンド", "パワープラント"],
@@ -2410,7 +2410,7 @@
 	{
 		"id": "kotoba-190",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "日本語から英語に入り、国際的に使われるようになった語はどれか。",
 		"answer": "tsunami",
 		"distractors": ["hurricane", "tornado", "avalanche"],
@@ -2566,7 +2566,7 @@
 	{
 		"id": "kotoba-202",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "「人を呪わば穴二つ」の「穴」とは何のことか。",
 		"answer": "墓穴",
 		"distractors": ["落とし穴", "井戸", "抜け穴"],
@@ -2634,7 +2634,7 @@
 	{
 		"id": "kotoba-207",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "見かけと中身が違うことをいう「羊頭狗肉」の「狗」とは、何の動物か。",
 		"answer": "犬",
 		"distractors": ["豚", "猿", "馬"],
@@ -2662,7 +2662,7 @@
 	{
 		"id": "kotoba-209",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "「ローマは一日にして成らず」の意味は何か。",
 		"answer": "大きな事業は長い努力なしには完成しない",
 		"distractors": [
@@ -2818,7 +2818,7 @@
 	{
 		"id": "kotoba-220",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "仕事の流れなどでいう「ボトルネック」の意味は何か。",
 		"answer": "全体の進みを妨げている部分",
 		"distractors": [
@@ -2890,7 +2890,7 @@
 	{
 		"id": "kotoba-225",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "意気込みをそらされる意味の「肩透かしを食う」は、何の技に由来するか。",
 		"answer": "相撲",
 		"distractors": ["柔道", "剣道", "弓術"],
@@ -2914,7 +2914,7 @@
 	{
 		"id": "kotoba-227",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "「晦日」とは、もともと月のうちのどの日のことか。",
 		"answer": "最後の日",
 		"distractors": ["最初の日", "満月の日", "八日目"],
@@ -2998,7 +2998,7 @@
 	{
 		"id": "kotoba-233",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "「四苦八苦」の「四苦」とは、生・老・死と何か。",
 		"answer": "病",
 		"distractors": ["貧", "争", "飢"],
@@ -3074,7 +3074,7 @@
 	{
 		"id": "kotoba-239",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "「スルメ」を「アタリメ」と言い換えるのは、「する」のどのような意味を避けたためか。",
 		"answer": "お金を失う",
 		"distractors": ["人に頼む", "物をこわす", "道に迷う"],
@@ -3086,7 +3086,7 @@
 	{
 		"id": "kotoba-240",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "「銅」「清」のように、意味を表す部分と音を表す部分を組み合わせた漢字を何というか。",
 		"answer": "形声文字",
 		"distractors": ["象形文字", "指事文字", "会意文字"],
@@ -3098,7 +3098,7 @@
 	{
 		"id": "kotoba-241",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "漢字の成り立ちで、指事文字にあたるのはどれか。",
 		"answer": "上",
 		"distractors": ["鳥", "森", "晴"],
@@ -3110,7 +3110,7 @@
 	{
 		"id": "kotoba-242",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "上の字を音、下の字を訓で読む「重箱読み」の言葉はどれか。",
 		"answer": "台所",
 		"distractors": ["夕飯", "山道", "学校"],
@@ -3122,7 +3122,7 @@
 	{
 		"id": "kotoba-243",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "「独」「猫」「狩」などの左側にある部首「けものへん」は、どの漢字が変形したものか。",
 		"answer": "犬",
 		"distractors": ["牛", "虎", "豚"],
@@ -3134,7 +3134,7 @@
 	{
 		"id": "kotoba-244",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "「熱」「照」「煮」などの下にある4つの点は、どの漢字が変形したものか。",
 		"answer": "火",
 		"distractors": ["水", "心", "足"],
@@ -3146,7 +3146,7 @@
 	{
 		"id": "kotoba-245",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "「秋刀魚」と書く魚は何か。",
 		"answer": "サンマ",
 		"distractors": ["サバ", "カツオ", "サケ"],
@@ -3278,7 +3278,7 @@
 	{
 		"id": "kotoba-256",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "次の動詞のうち、サ行変格活用のものはどれか。",
 		"answer": "勉強する",
 		"distractors": ["話す", "見せる", "探す"],
@@ -3354,7 +3354,7 @@
 	{
 		"id": "kotoba-262",
 		"topic": "d",
-		"level": 3,
+		"level": 1,
 		"question": "古文の係り結びで、係助詞「ぞ」「なむ」を受ける文末は何形になるか。",
 		"answer": "連体形",
 		"distractors": ["終止形", "已然形", "連用形"],
@@ -3402,7 +3402,7 @@
 	{
 		"id": "kotoba-266",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "「ノートパソコン」は、英語では一般に何というか。",
 		"answer": "laptop computer",
 		"distractors": [
@@ -3446,7 +3446,7 @@
 	{
 		"id": "kotoba-269",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "北海道の方言で「しばれる」の意味は何か。",
 		"answer": "ひどく冷え込む",
 		"distractors": ["疲れて動けない", "たくさん食べる", "道に迷う"],
@@ -3677,7 +3677,7 @@
 	{
 		"id": "kotoba-281",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "「抽象」の対義語はどれか。",
 		"answer": "具体",
 		"distractors": ["現実", "単純", "客観"],
@@ -3689,7 +3689,7 @@
 	{
 		"id": "kotoba-282",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "日本語の語彙を和語、漢語、外来語に分けるとき、漢語にあたるものはどれか。",
 		"answer": "旅館",
 		"distractors": ["宿屋", "ホテル", "山小屋"],
@@ -3701,7 +3701,7 @@
 	{
 		"id": "kotoba-283",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "「ゆっくり歩く」の「ゆっくり」のように、活用せず、主に用言を修飾する言葉の品詞は何か。",
 		"answer": "副詞",
 		"distractors": ["形容詞", "連体詞", "接続詞"],
@@ -3713,7 +3713,7 @@
 	{
 		"id": "kotoba-284",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "漢文の「読レ書」のように、2つの字の間に「レ」の記号があるとき、上の字はどのように読むか。",
 		"answer": "下の1字を読んでから読む",
 		"distractors": [
@@ -3729,7 +3729,7 @@
 	{
 		"id": "kotoba-285",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "「春眠暁を覚えず」で始まる漢詩『春暁』の、この句の意味はどれか。",
 		"answer": "春は夜明けに気づかず眠り続ける",
 		"distractors": [

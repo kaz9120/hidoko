@@ -78,15 +78,15 @@ test("初めての正誤がない古い記録も、次に間違えたことで�
 });
 
 for (const genre of GENRE_IDS) {
-	test(`索引が、${genre} の問題データの順番と分野に合っている`, () => {
+	test(`索引が、${genre} の問題データの順番、分野、難しさに合っている`, () => {
 		const path = join(import.meta.dir, `../data/questions/${genre}.json`);
-		const stored: { id: string; topic: string }[] = JSON.parse(
+		const stored: { id: string; topic: string; level: number }[] = JSON.parse(
 			readFileSync(path, "utf8"),
 		);
 		expect(
 			QUESTION_INDEX.filter((q) => q.genre === genre).map(
-				(q) => `${q.id}/${q.topic}`,
+				(q) => `${q.id}/${q.topic}/${q.level}`,
 			),
-		).toEqual(stored.map((q) => `${q.id}/${q.topic}`));
+		).toEqual(stored.map((q) => `${q.id}/${q.topic}/${q.level}`));
 	});
 }
