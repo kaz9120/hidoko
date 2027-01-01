@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.23.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.22.0...quiz-v1.23.0) (2027-01-01)
+
+
+### Features
+
+* **quiz:** 昼の画面では、星空の代わりに木立を描く ([#483](https://github.com/kaz9120/hidoko/issues/483)) ([e451ac7](https://github.com/kaz9120/hidoko/commit/e451ac710a8caed84800629d5b78855461fa0ea6))
+
 ## [1.22.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.21.0...quiz-v1.22.0) (2027-01-01)
 
 
