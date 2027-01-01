@@ -11,6 +11,7 @@
 		"deploy": "bun run build && wrangler deploy",
 		"deploy:dry": "bun run build && wrangler deploy --dry-run",
 		"draw:og": "bun scripts/draw-og.ts",
+		"test": "bun test",
 		"typegen": "react-router typegen",
 		"typecheck": "bun run typegen && tsc -b"
 	},
