@@ -67,6 +67,7 @@ export const en = {
 		all: "All",
 		count: "Questions",
 		countOption: "{count}",
+		start: "Start",
 	},
 
 	review: {
@@ -121,9 +122,9 @@ export const en = {
 		number: "{mode}, question {number}",
 		save: "Save for later",
 		correct: "Correct",
+		wrong: "Incorrect",
 		answer: "The answer is “{answer}”",
 		run: "{count} in a row",
-		yourAnswer: "Your answer",
 		dontKnow: "I don’t know",
 		skip: "Skip",
 		previous: "Previous question",

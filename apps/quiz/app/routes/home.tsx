@@ -52,10 +52,10 @@ export default function Home() {
 	const resumable = session && !session.finishedAt ? session : undefined;
 
 	return (
-		<div className="flex min-h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] flex-col">
+		<div className="flex flex-1 flex-col">
 			<h1 className="sr-only">{copy.site.name}</h1>
-			{/* 空は、上の見出しの後ろと、画面の左右の端まで広げる */}
-			<div className="relative min-h-64 flex-1">
+			{/* 空は、上の見出しの後ろと、画面の左右の端まで広げる。低い画面では、空を縮めて 1 画面に収める */}
+			<div className="relative min-h-24 flex-1">
 				<div className="absolute -top-16 bottom-0 left-1/2 -z-10 w-screen -translate-x-1/2">
 					<KnowledgeSky
 						className="inset-0 size-full"
@@ -65,7 +65,6 @@ export default function Home() {
 				{today && (
 					<Campfire
 						className="-inset-x-4 -top-16 -z-10 h-[calc(100%+4rem)] w-[calc(100%+2rem)]"
-						grounded
 						level={campfireLevel(progress.days, today)}
 					/>
 				)}

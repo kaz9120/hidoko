@@ -90,6 +90,8 @@ export const ja: Translation<typeof en> = {
 		all: "すべて",
 		count: "問題数",
 		countOption: "{count}問",
+		// 問題数の右に置く、始めるボタン
+		start: "解く",
 	},
 
 	review: {
@@ -153,13 +155,12 @@ export const ja: Translation<typeof en> = {
 		number: "{mode} {number}問目",
 		// 右上のしおり（読み上げ用）
 		save: "あとで見る",
-		// 答えの上に付く印の言葉
+		// 答えの上に、大きな丸の印と並ぶ言葉
 		correct: "正解",
+		wrong: "不正解",
 		// 読み上げ用
 		answer: "正解は「{answer}」です",
 		run: "{count}問続けて正解",
-		// 間違えたときに、選んだ答えの前に付く × （読み上げ用）
-		yourAnswer: "選んだ答え",
 		dontKnow: "わからない",
 		// 模試で、答えずに進むボタン
 		skip: "わからないので次へ",

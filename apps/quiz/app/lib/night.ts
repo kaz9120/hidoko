@@ -237,7 +237,7 @@ export function drawGround(
 	c.fillRect(0, y + 60, width, Math.max(0, height - y - 60));
 }
 
-/** 光る星。にじむ光と芯を重ねる */
+/** 光る星。芯のまわりに、うすくにじむ光を重ねる */
 export function drawStar(
 	c: CanvasRenderingContext2D,
 	palette: Palette,
@@ -245,11 +245,11 @@ export function drawStar(
 	y: number,
 	r: number,
 ) {
-	const g = c.createRadialGradient(x, y, 0, x, y, r * 5);
-	g.addColorStop(0, rgba(palette.star, 0.55));
+	const g = c.createRadialGradient(x, y, 0, x, y, r * 4);
+	g.addColorStop(0, rgba(palette.star, 0.32));
 	g.addColorStop(1, rgba(palette.star, 0));
 	c.fillStyle = g;
-	c.fillRect(x - r * 5, y - r * 5, r * 10, r * 10);
+	c.fillRect(x - r * 4, y - r * 4, r * 8, r * 8);
 	c.fillStyle = rgba(palette.starCore, 1);
 	dot(c, x, y, r);
 }
@@ -280,7 +280,7 @@ export function drawDust(
 	c.fillStyle = palette.dim;
 	const count = Math.min(700, Math.round((width * height) / 1500));
 	for (let i = 0; i < count; i++) {
-		c.globalAlpha = 0.25 + 0.4 * seeded(i * 3);
+		c.globalAlpha = 0.15 + 0.3 * seeded(i * 3);
 		dot(
 			c,
 			seeded(i + 0.5) * width,
@@ -336,7 +336,7 @@ export function drawConstellations(
 			const r = seeded(g * 97 + i * 3) ** 0.75 * 70;
 			const y = y0 + Math.sin(angle) * r * 0.78 * spreadY;
 			c.globalAlpha =
-				(0.3 + 0.55 * seeded(i * 2.1 + g)) * (y < HEADER ? 0.35 : 1);
+				(0.15 + 0.35 * seeded(i * 2.1 + g)) * (y < HEADER ? 0.35 : 1);
 			c.fillStyle =
 				seeded(i + g * 9) < 0.3 ? rgba(palette.star, 1) : palette.dust;
 			dot(
@@ -362,13 +362,15 @@ export function drawConstellations(
 			];
 		});
 		if (lit < points.length) {
-			drawLine(c, palette, points, 0.1);
+			drawLine(c, palette, points, 0.07);
 			c.fillStyle = palette.dim;
 			for (const [x, y] of points.slice(lit)) dot(c, x, y, 1.1);
 		}
-		if (lit > 0) drawLine(c, palette, points.slice(0, lit), 0.4);
+		if (lit > 0) drawLine(c, palette, points.slice(0, lit), 0.16);
 		for (const [i, [x, y]] of points.slice(0, lit).entries()) {
-			drawStar(c, palette, x, y, 1.4 + seeded(g + i * 3));
+			// 空は背景なので、にじむ光は付けずに芯だけを置く
+			c.fillStyle = rgba(palette.star, 0.8);
+			dot(c, x, y, 1.2 + 0.7 * seeded(g + i * 3));
 		}
 	}
 }

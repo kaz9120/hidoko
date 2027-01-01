@@ -4,7 +4,6 @@ import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "takibi-design-system";
 import { AnswerConstellation } from "~/components/answer-constellation";
-import { Campfire, OVER_FIRE } from "~/components/campfire";
 import { GenreBreakdown } from "~/components/genre-breakdown";
 import { HighlightList } from "~/components/highlight-list";
 import { QuestionList } from "~/components/question-list";
@@ -143,11 +142,7 @@ export function QuizResult({ session }: { session: QuizSession }) {
 						)}
 						<HighlightList items={highlights} />
 					</div>
-					<div className="relative flex flex-1 flex-col justify-end gap-2.5 pt-16">
-						<Campfire
-							className="-inset-x-5 -bottom-6 -z-10 h-[calc(100%+2rem)] w-[calc(100%+2.5rem)]"
-							level={0.4 + 0.6 * (correct / Math.max(1, results.length))}
-						/>
+					<div className="flex flex-1 flex-col justify-end gap-2.5 pt-10">
 						{missed.length > 0 && (
 							<Button
 								className="h-15 rounded-lg font-semibold text-lg"
@@ -165,7 +160,7 @@ export function QuizResult({ session }: { session: QuizSession }) {
 						)}
 						<div className="flex items-center gap-2.5">
 							<Button
-								className={`h-13 flex-1 rounded-lg font-semibold ${missed.length > 0 ? OVER_FIRE : ""}`}
+								className="h-13 flex-1 rounded-lg font-semibold"
 								disabled={pending}
 								onClick={() => start(next)}
 								size="lg"
