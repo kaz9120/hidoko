@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.20.0...quiz-v1.21.0) (2027-01-01)
+
+
+### Features
+
+* **quiz:** 難易度を選んで練習できるようにする ([#479](https://github.com/kaz9120/hidoko/issues/479)) ([1095f48](https://github.com/kaz9120/hidoko/commit/1095f48b035f41edff43706f83832b03e1717668))
+
 ## [1.20.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.19.0...quiz-v1.20.0) (2027-01-01)
 
 
