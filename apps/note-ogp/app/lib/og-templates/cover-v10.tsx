@@ -76,6 +76,8 @@ function inkPlan(mean: number, forceScrim: boolean): InkPlan {
 // ─────────────────────────────────────────────────────────
 // 背景：写真 + フィルムグレイン + 全面ビネット + 指向性スクリム
 // ─────────────────────────────────────────────────────────
+// 中の url(#n) をそのまま残すと、PNG に書き出すときに html-to-image が外のファイルと
+// 取り違えて消し、粒子の代わりに黒い幕がかかる。括弧も符号化して見えなくする。
 const GRAIN_DATA_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
 	`<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'>
   <filter id='n'>
@@ -84,7 +86,9 @@ const GRAIN_DATA_URL = `data:image/svg+xml;utf8,${encodeURIComponent(
   </filter>
   <rect width='100%' height='100%' filter='url(#n)'/>
 </svg>`,
-)}`;
+)
+	.replaceAll("(", "%28")
+	.replaceAll(")", "%29")}`;
 
 const FALLBACK_GRADIENT =
 	"radial-gradient(ellipse 55% 45% at 32% 58%, #f47d3a 0%, #c64414 12%, #6b220c 28%, #2a0e04 55%, #0a0907 90%), linear-gradient(135deg, #1a0e08 0%, #050402 100%)";
