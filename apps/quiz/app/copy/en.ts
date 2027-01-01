@@ -94,7 +94,7 @@ export const en = {
 		page: "Stats",
 		description:
 			"See your report card, streak, and accuracy by difficulty and subject.",
-		forecast: "Estimated score",
+		forecast: "Estimated exam score",
 		trend: "Accuracy over time",
 		trendWeek: "Week of {date}: {rate}",
 		missed: "Missed questions",
@@ -113,7 +113,7 @@ export const en = {
 	},
 
 	calendar: {
-		total: "Days studied",
+		total: "Total days studied",
 		unit: "",
 		summary: "Last {weeks} weeks, days studied: {days}",
 	},

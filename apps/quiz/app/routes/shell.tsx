@@ -1,27 +1,13 @@
-import { useInstantPress } from "app-kit";
 import { basePath, localePath } from "app-kit/locale";
-import {
-	ChartColumnIcon,
-	DumbbellIcon,
-	HouseIcon,
-	LanguagesIcon,
-	RotateCcwIcon,
-} from "lucide-react";
-import type { ComponentProps } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import { LanguagesIcon } from "lucide-react";
+import { Link, Outlet, useLocation } from "react-router";
 import { buttonVariants } from "takibi-design-system";
 import { AccountLink } from "~/components/account-link";
 import { NamedIcon } from "~/components/named-icon";
+import { TabBar } from "~/components/tab-bar";
 import { ThemeToggle } from "~/components/theme-toggle";
 import { useCopy, useLocale, useLocalePath } from "~/lib/locale";
 import packageJson from "../../package.json";
-
-const TABS = [
-	{ to: "/", label: "home", icon: HouseIcon },
-	{ to: "/train", label: "practice", icon: DumbbellIcon },
-	{ to: "/review", label: "review", icon: RotateCcwIcon },
-	{ to: "/stats", label: "stats", icon: ChartColumnIcon },
-] as const;
 
 /** スクロールせずに 1 画面に収める画面。下のリンク集を出さず、高さをすべて中身に使う */
 const ONE_SCREEN = ["/", "/train"];
@@ -72,33 +58,9 @@ export default function Shell() {
 					<span>v{packageJson.version}</span>
 				</footer>
 			)}
-			<nav
-				aria-label={copy.shell.nav}
-				className="fixed inset-x-0 bottom-0 z-10 bg-surface pb-[env(safe-area-inset-bottom)]"
-			>
-				<ul className="mx-auto flex max-w-narrow">
-					{TABS.map(({ to, label, icon: Icon }) => (
-						<li className="flex-1" key={to}>
-							<TabLink
-								aria-current={to === current ? "page" : undefined}
-								className="flex h-16 flex-col items-center justify-center gap-1 text-fg-muted text-xs focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:font-semibold aria-[current=page]:text-brand"
-								to={path(to)}
-							>
-								<Icon aria-hidden="true" className="size-5" />
-								{copy.shell[label]}
-							</TabLink>
-						</li>
-					))}
-				</ul>
-			</nav>
+			<TabBar current={current} />
 		</div>
 	);
-}
-
-function TabLink(props: ComponentProps<typeof Link>) {
-	const navigate = useNavigate();
-	const press = useInstantPress(() => navigate(props.to));
-	return <Link {...props} {...press} draggable={false} prefetch="viewport" />;
 }
 
 /** 同じページを、もう一方の言語で開く */

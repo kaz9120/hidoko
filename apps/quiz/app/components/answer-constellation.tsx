@@ -72,7 +72,7 @@ export function AnswerConstellation({ stars }: { stars: AnswerStar[] }) {
 		[stars, isNamed],
 	);
 	return (
-		<div className="relative min-h-60 flex-2">
+		<div className="relative min-h-56 flex-2">
 			<NightCanvas
 				className="inset-y-0 left-1/2 h-full w-screen -translate-x-1/2"
 				draw={draw}
