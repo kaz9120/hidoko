@@ -11,7 +11,7 @@ bun --filter snapcrop deploy            # Cloudflare Workers にデプロイ
 bun --filter snapcrop draw:og           # リンクを貼ったときの画像 (public/og) を作り直す
 ```
 
-ストーリーと VRT は [apps/storybook](../storybook) に集約している。
+ストーリーは [apps/storybook](../storybook) に集約している。
 
 ## 構成
 

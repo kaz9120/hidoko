@@ -17,16 +17,12 @@
 		"copy:check": "bun scripts/check-copy.ts",
 		"takibi:check": "bun scripts/check-takibi-classes.ts",
 		"preflight": "bun run check && bun run typecheck && bun run takibi:check && bun run copy:check && bun run test",
-		"vrt:run": "reg-suit run"
+		"vrt": "bun apps/storybook/scripts/vrt.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.4.16",
 		"@playwright/test": "~1.59.1",
 		"@types/bun": "^1.4.4",
-		"reg-keygen-git-hash-plugin": "^0.14.5",
-		"reg-notify-github-plugin": "^0.14.5",
-		"reg-publish-s3-plugin": "^0.14.4",
-		"reg-suit": "^0.14.5",
 		"typescript": "^6.0.3"
 	},
 	"packageManager": "bun@1.4.4",

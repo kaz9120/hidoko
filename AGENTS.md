@@ -46,12 +46,12 @@ Hidoko で開発するときのルール。コードや設定を読めば分か�
 | パッケージマネージャ / ランタイム | [Bun](https://bun.sh) (`>=1.4.4`) |
 | 言語 | TypeScript |
 | Lint / Format | [Biome](https://biomejs.dev) |
-| CI / 自動マージ | GitHub Actions（[ci.yml](.github/workflows/ci.yml)） |
+| CI / 自動マージ | GitHub Actions（[ci.yml](.github/workflows/ci.yml)、[merge.yml](.github/workflows/merge.yml)） |
 | コードレビュー | CodeRabbit（設定は [.coderabbit.yaml](.coderabbit.yaml)） |
 | デプロイ | Cloudflare Workers Builds（PR ごとにプレビューの URL を自動コメント。本番の binding は引き継がない。hidoko-id は安全のため URL を出さない） |
 | デザインシステム | [Takibi Design System](https://design-system.y-kaz.com)（npm の `takibi-design-system`） |
 | コンポーネントカタログ | [Storybook](https://storybook.js.org) v10 (`apps/storybook` に集約) |
-| VRT | [reg-suit](https://github.com/reg-viz/reg-suit) + `@storybook/test-runner` （PR コメントで差分通知） |
+| VRT | `bun run vrt`（手元で main と比べる。CI では動かさない） |
 
 `npm` / `yarn` / `pnpm` は使わない。すべて `bun` 経由。
 
@@ -67,6 +67,7 @@ bun run takibi:check     # Takibi に定義のないクラスや CSS 変数が�
 bun run copy:check       # 文言が app/copy/ の外に書かれていないかを調べる
 bun run test             # テストのある workspace で bun test
 bun run preflight        # push 前の一括チェック（check から test までの 5 つ）
+bun run vrt              # main との見た目の差を、全 story で比べる
 ```
 
 特定の workspace に絞るとき:
@@ -83,11 +84,11 @@ bun --filter snapcrop build    # apps/snapcrop のビルド
 依頼を受けたら、マージと本番の確認まで自分で進める。途中で承認を待たない。
 
 1. `main` からブランチを切って実装し、`bun run preflight` を通す。
-2. **Draft** で PR を出す。Draft のうちに CI（lint / typecheck / test / build / VRT）と CodeRabbit のレビューが走る。
-3. 差分を自分でも見直す。CodeRabbit の指摘は妥当なものだけ直し、直さないものは理由を返信する。上限などでレビューが付かないときは待たず、自分の見直しで代える。
-4. 変えた画面は実際に動かして目で確かめる。VRT の差分はジョブを落とさないので、PR コメントを見て、意図した差分だけであることを確かめる。
-5. Draft を外す。これが「マージしてよい」の合図になり、CI がもう一度通ると squash でマージされる。
-6. マージすると Cloudflare Workers Builds が本番に出す。`main` の CI とデプロイの結果、変えた画面の本番を確かめる。壊れていたら、まず revert の PR で戻してから直す。
+2. **Draft** で PR を出す。Draft のうちに CI（lint / typecheck / test / build）が走る。
+3. 差分を自分で見直す。ログイン、利用者のデータ、クイズの事実のように、間違えると困る変更は、作った経緯を知らない別の目（サブエージェントなど）でも見直す。CodeRabbit は無料枠の上限でレビューが付かないことが多いので、待たない。指摘が付いていたら、妥当なものだけ直し、直さないものは理由を返信する。
+4. 変えた画面は、スマートフォンとパソコンの幅で実際に動かし、目で確かめる。依存や Takibi の更新、共通部品の変更のように、変えていない画面まで動きうるときは、`bun run vrt` で意図した差分だけであることを確かめる。
+5. Draft を外す。これが「マージしてよい」の合図になり、最後のコミットの CI が通っていれば、すぐに squash でマージされる。まだ動いていれば、通ったときにマージされる。
+6. マージすると Cloudflare Workers Builds が本番に出す。`main` の CI とデプロイの結果、変えた画面の本番を確かめる。別々に検査を通った PR が組み合わさって壊れるのは、この `main` の CI で初めて見つかる。壊れていたら、まず revert の PR で戻してから直す。
 
 作業中に見つけた範囲外の問題は、Issue にする（[テンプレート](.github/ISSUE_TEMPLATE/)）。
 

@@ -37,7 +37,7 @@ hidoko/
 ```
 
 - [apps/homepage](apps/homepage) — React Router 7 (SPA, prerender) + Cloudflare Workers。
-- [apps/snapcrop](apps/snapcrop) — React Router 7 + Cloudflare Workers。Storybook + reg-suit で VRT。
+- [apps/snapcrop](apps/snapcrop) — React Router 7 + Cloudflare Workers。
 - [apps/note-ogp](apps/note-ogp) — React Router 7 (SPA) + Cloudflare Workers (Static Assets)。html-to-image で OGP 画像を書き出す。
 - [apps/quiz](apps/quiz) — React Router 7 (SPA, prerender) + Cloudflare Workers (Static Assets)。解説の画面で Wikipedia の記事を読み込む。
 - [apps/studio](apps/studio) — React Router 7 (SPA) + Cloudflare Workers (D1 / R2 / Browser Run)。書くのは MCP でつないだ AI。

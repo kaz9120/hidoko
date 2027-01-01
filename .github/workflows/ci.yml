@@ -1,10 +1,10 @@
 name: CI
 
 on:
+  # Draft を外したときは回さない。同じコミットの結果を merge.yml が使う。
   pull_request:
-    # Draft を外したときにも回し、最後の merge ジョブまで進める。
-    types: [opened, synchronize, reopened, ready_for_review]
-  # main 更新時にも回し、reg-suit の expected (base 画像) を R2 に確立する。
+    types: [opened, synchronize, reopened]
+  # 別々に検査を通った PR が組み合わさって壊れていないかを、マージのあとに確かめる。
   push:
     branches:
       - main
@@ -12,6 +12,7 @@ on:
 # 各ジョブはふだん 2 分ほどで終わる。止まったまま既定の 6 時間を待たないよう、
 # timeout-minutes で打ち切る。
 permissions:
+  checks: read
   contents: read
   pull-requests: read
 
@@ -24,8 +25,6 @@ jobs:
     name: Lint (Biome)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    outputs:
-      title: ${{ steps.title.outputs.title }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -37,23 +36,6 @@ jobs:
         run: bun run check:ci
       - name: Check classes against Takibi Design System
         run: bun run takibi:check
-      # squash の件名になり、release-please が読むのは PR タイトルなので、
-      # 個々のコミットではなくタイトルを検証する。直したあとは失敗したジョブを
-      # 再実行すればよいように、イベントではなく API から今のタイトルを読む。
-      - name: Validate PR title (Conventional Commits)
-        id: title
-        if: github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          title=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .title)
-          pattern='^(feat|fix|chore|docs|refactor|test|ci|build|perf|style|revert)(\([a-z0-9-]+\))?!?: .+'
-          if [[ ! "$title" =~ $pattern ]]; then
-            echo "::error::PR タイトルを <type>(<scope>): <subject> の形にする: $title"
-            exit 1
-          fi
-          echo "title=$title" >> "$GITHUB_OUTPUT"
 
   typecheck:
     name: Type check
@@ -91,99 +73,10 @@ jobs:
       - name: E2E
         run: bunx playwright test -c e2e
 
-  vrt:
-    name: VRT (reg-suit)
-    # Playwright 1.59 は ubuntu-latest（26.04）に対応していないので、24.04 に固定する
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          # reg-keygen-git-hash-plugin が base コミットを履歴から探すため、
-          # shallow clone では足りない。
-          fetch-depth: 0
-          # actions/checkout のデフォルトは detached HEAD だが、
-          # reg-keygen-git-hash-plugin はブランチ名を必要とする。
-          # PR では head ブランチ、main push ではそのまま main を checkout する。
-          ref: ${{ github.head_ref || github.ref_name }}
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Install Playwright (Chromium)
-        # @storybook/test-runner は内部で playwright を bundle しており、
-        # `bunx playwright` だと registry の最新版を取りに行ってバージョンが
-        # ずれる。apps/storybook の cwd から呼ぶことで lockfile で固定された
-        # 1.59.x を使う。
-        working-directory: apps/storybook
-        run: bun x playwright install --with-deps chromium
-      - name: Build Storybook
-        run: bun --filter hidoko-storybook build
-      - name: Serve Storybook
-        run: |
-          nohup python3 -m http.server 6006 \
-            --directory apps/storybook/storybook-static \
-            > /tmp/storybook-http.log 2>&1 &
-      - name: Wait for Storybook
-        run: bunx wait-on http://localhost:6006 -t 30000
-      - name: Capture screenshots
-        run: bun --filter hidoko-storybook test-storybook
-      - name: Run reg-suit (publish to R2 + post PR comment)
-        # 意図した変更でも差分は出るので、ジョブは失敗させず PR コメントで知らせる。
-        # 差分が意図どおりかは、PR を出した側が Draft を外す前に確かめる。
-        # story が描画できないときは、手前の Capture screenshots が落ちる。
-        continue-on-error: true
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
-          REG_NOTIFY_CLIENT_ID: ${{ secrets.REG_NOTIFY_CLIENT_ID }}
-        run: bun run vrt:run
-      # PR コメントには件数しか出ないので、どの story かをログに残す。
-      # 比較そのものができていないとき（R2 の障害など）は、ここで落とす。
-      - name: List changed stories
-        run: |
-          if [ ! -f .reg/out.json ]; then
-            echo "::error::画像の比較結果がない。手前の reg-suit のログを確かめる"
-            exit 1
-          fi
-          jq -r '(.failedItems[]? | "changed: \(.)"), (.newItems[]? | "new: \(.)"), (.deletedItems[]? | "deleted: \(.)")' .reg/out.json
-
   merge:
-    name: Auto merge
-    # Draft でない PR は、上のジョブがすべて通ったらマージする。リリース PR も同じ。
-    # fork からの PR は対象にしない。
-    needs: [lint, typecheck, build, vrt]
-    if: >-
-      github.event_name == 'pull_request' &&
-      !github.event.pull_request.draft &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      # GITHUB_TOKEN でマージすると main への push で CI と release-please が
-      # 起動しないため、release-please と同じ PAT を使う。
-      - name: Squash merge
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          # 検証を通ったタイトルをそのまま件名にする
-          TITLE: ${{ needs.lint.outputs.title }}
-        run: |
-          # マージの条件そのものを変える PR だけは、人間がマージする。
-          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
-            --jq '.[] | .filename, (.previous_filename // empty)')
-          if grep -q '^\.github/workflows/' <<< "$files"; then
-            echo "::notice::.github/workflows を変える PR なので、自動ではマージしない"
-            exit 0
-          fi
-          # 検査したコミットから進んでいたらマージしない（新しい実行に任せる）
-          # gh pr merge は GraphQL を使い、release-please などと回数制限を分け合う。
-          # 上限に達していてもマージできるように、REST で呼ぶ。
-          gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" \
-            -f merge_method=squash -f sha="$HEAD_SHA" \
-            -f commit_title="$TITLE (#$PR)" --jq .message
+    # どの PR をマージするかは merge.yml が決める。
+    name: Merge
+    needs: [lint, typecheck, build]
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/merge.yml
+    secrets: inherit
