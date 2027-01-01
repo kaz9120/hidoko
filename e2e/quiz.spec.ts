@@ -1,0 +1,115 @@
+// 解いた成績が、端末にもアカウントにも残ること。
+
+import type { Page } from "@playwright/test";
+import { fillSignIn, signUp } from "./account";
+import { expect, ORIGINS, test } from "./fixtures";
+
+const main = (page: Page) => page.getByRole("main");
+const total = (page: Page) =>
+	main(page).getByRole("button", { name: /^すべて/ });
+
+/** おまかせの 10 問を解き、正解した数を返す */
+async function solve(page: Page) {
+	await page.goto(ORIGINS.quiz);
+	await main(page).getByRole("button", { name: "おまかせ10問" }).click();
+	let correct = 0;
+	for (let i = 1; i <= 10; i++) {
+		await expect(
+			main(page).getByRole("heading", { level: 1, name: `${i}問目` }),
+		).toBeAttached();
+		await main(page)
+			.getByRole("listitem")
+			.getByRole("button")
+			.nth(i % 4)
+			.click();
+		const wrong = main(page).getByText("不正解", { exact: true });
+		const next = page.getByRole("button", {
+			name: i < 10 ? "次の問題へ" : "結果を見る",
+		});
+		await expect(next).toBeVisible();
+		if (!(await wrong.isVisible())) correct++;
+		await next.click();
+	}
+	return correct;
+}
+
+const openStats = async (page: Page) => {
+	await page.goto(`${ORIGINS.quiz}/stats`);
+	await expect(main(page)).toContainText("学習日数");
+};
+
+test("10 問解くと結果が出て、開き直しても成績が残る", async ({ page }) => {
+	const correct = await solve(page);
+	await expect(main(page)).toContainText(`${correct}/10問正解`);
+	await page.reload();
+	await expect(main(page)).toContainText(`${correct}/10問正解`);
+
+	await openStats(page);
+	await expect(main(page)).toContainText("これまでの学習日数1日");
+	await expect(total(page)).toContainText(`${correct * 10}%`);
+});
+
+test("途中で閉じても、続きから解ける", async ({ page }) => {
+	await page.goto(ORIGINS.quiz);
+	await main(page).getByRole("button", { name: "おまかせ10問" }).click();
+	await main(page).getByRole("listitem").getByRole("button").first().click();
+	await page.getByRole("button", { name: "次の問題へ" }).click();
+	const question = main(page).getByRole("heading", { level: 2 });
+	const second = await question.textContent();
+	await page.goto(`${ORIGINS.quiz}/quiz`);
+	await expect(question).toHaveText(second ?? "");
+});
+
+test("最初の版が端末に残した成績を、今の画面で開ける", async ({ page }) => {
+	const at = Date.now() - 24 * 60 * 60 * 1000;
+	await page.addInitScript((lastAt) => {
+		const record = { seen: 2, correct: 1, streak: 1, missed: true, lastAt };
+		localStorage.setItem(
+			"hidoko-shinra:progress:v1",
+			JSON.stringify({
+				records: { "art-001": record, "art-002": record },
+				sessions: [{ at: lastAt, mode: "plan", total: 10, correct: 7 }],
+				bookmarks: ["art-001"],
+			}),
+		);
+	}, at);
+	await openStats(page);
+	await expect(total(page)).toContainText("50%");
+	for (const path of ["/", "/review", "/report"]) {
+		await page.goto(ORIGINS.quiz + path);
+		await expect(main(page).getByRole("heading").first()).toBeVisible();
+	}
+});
+
+test("ログインする前に解いた成績が、別の端末にも出る。ログアウトすると端末から消える", async ({
+	page,
+	newDevice,
+}) => {
+	test.slow();
+	const correct = await solve(page);
+	const account = await signUp(page);
+
+	const logIn = async (on: Page) => {
+		await on.goto(`${ORIGINS.quiz}/account`);
+		await on.getByRole("link", { name: "ログインする" }).click();
+		await fillSignIn(on, account);
+		await on.getByRole("button", { name: "許可する" }).click();
+		await on.waitForURL(`${ORIGINS.quiz}/account*`);
+		await expect(main(on)).toContainText(account.email);
+	};
+	await logIn(page);
+
+	const phone = await (await newDevice()).newPage();
+	await logIn(phone);
+	await openStats(phone);
+	await expect(total(phone)).toContainText(`${correct * 10}%`);
+
+	await phone.goto(`${ORIGINS.quiz}/account`);
+	await phone.getByRole("button", { name: "ログアウト" }).click();
+	await expect(phone.getByRole("link", { name: "ログインする" })).toBeVisible();
+	await openStats(phone);
+	await expect(total(phone)).toContainText("—");
+
+	await openStats(page);
+	await expect(total(page)).toContainText(`${correct * 10}%`);
+});
