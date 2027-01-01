@@ -36,7 +36,7 @@ export function AnswerConstellation({ stars }: { stars: AnswerStar[] }) {
 	const isNamed = stars.length <= MAX_NAMED;
 	const draw = useCallback<Draw>(
 		(c, { width, height, palette }) => {
-			drawDust(c, palette, width, height);
+			if (!palette.isDay) drawDust(c, palette, width, height);
 			const span = Math.min(width, 560);
 			const points = stars.map((star, i) => {
 				const [x, y] = isNamed ? placeOf(i, stars.length) : scattered(i);
