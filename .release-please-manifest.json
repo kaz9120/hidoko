@@ -3,7 +3,7 @@
 	"apps/studio": "1.2.0",
 	"apps/homepage": "0.6.4",
 	"apps/note-ogp": "0.23.0",
-	"apps/quiz": "1.24.0",
+	"apps/quiz": "1.25.0",
 	"apps/snapcrop": "0.26.0",
 	"packages/app-kit": "1.4.0",
 	"packages/login": "1.2.0"

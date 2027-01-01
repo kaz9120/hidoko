@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.25.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.24.0...quiz-v1.25.0) (2027-01-01)
+
+
+### Features
+
+* **quiz:** 社会、生活、国際に小中で習う基礎問題を足す ([#487](https://github.com/kaz9120/hidoko/issues/487)) ([e2287b2](https://github.com/kaz9120/hidoko/commit/e2287b2c3d0c4cddcf9ee28f3607ffde7cc65358))
+
 ## [1.24.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.23.0...quiz-v1.24.0) (2027-01-01)
 
 
