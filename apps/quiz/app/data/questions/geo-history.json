@@ -14,7 +14,7 @@
 	{
 		"id": "geo-history-002",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1192年に征夷大将軍に任じられた人物は誰か。",
 		"answer": "源頼朝",
 		"distractors": ["源義経", "平清盛", "北条時政"],
@@ -26,7 +26,7 @@
 	{
 		"id": "geo-history-003",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "鎌倉時代の1232年に、北条泰時が定めた武家の法典は何か。",
 		"answer": "御成敗式目",
 		"distractors": ["武家諸法度", "大宝律令", "公事方御定書"],
@@ -50,7 +50,7 @@
 	{
 		"id": "geo-history-005",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "寛政の改革を行った老中は誰か。",
 		"answer": "松平定信",
 		"distractors": ["水野忠邦", "田沼意次", "井伊直弼"],
@@ -62,7 +62,7 @@
 	{
 		"id": "geo-history-006",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1854年の日米和親条約で開港されたのは箱館とどこか。",
 		"answer": "下田",
 		"distractors": ["横浜", "神戸", "長崎"],
@@ -74,7 +74,7 @@
 	{
 		"id": "geo-history-007",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1871年に、藩を廃止して府と県を置いた改革は何か。",
 		"answer": "廃藩置県",
 		"distractors": ["版籍奉還", "地租改正", "秩禄処分"],
@@ -86,7 +86,7 @@
 	{
 		"id": "geo-history-008",
 		"topic": "a",
-		"level": 3,
+		"level": 1,
 		"question": "室町幕府の8代将軍で、銀閣（慈照寺）を建てた人物は誰か。",
 		"answer": "足利義政",
 		"distractors": ["足利義満", "足利義昭", "足利尊氏"],
@@ -98,7 +98,7 @@
 	{
 		"id": "geo-history-009",
 		"topic": "a",
-		"level": 3,
+		"level": 1,
 		"question": "1905年に日露戦争の講和条約が結ばれた都市があるのはどの国か。",
 		"answer": "アメリカ",
 		"distractors": ["イギリス", "フランス", "ロシア"],
@@ -146,7 +146,7 @@
 	{
 		"id": "geo-history-013",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "13世紀に大都（現在の北京）を都とし、国号を元と定めた皇帝は誰か。",
 		"answer": "クビライ",
 		"distractors": ["チンギス・カン", "オゴデイ", "バトゥ"],
@@ -170,7 +170,7 @@
 	{
 		"id": "geo-history-015",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "1911年に始まった辛亥革命で滅んだ中国の王朝はどれか。",
 		"answer": "清",
 		"distractors": ["明", "宋", "唐"],
@@ -242,7 +242,7 @@
 	{
 		"id": "geo-history-021",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "カルデラと外輪山で知られる阿蘇山がある都道府県はどこか。",
 		"answer": "熊本県",
 		"distractors": ["大分県", "鹿児島県", "宮崎県"],
@@ -254,7 +254,7 @@
 	{
 		"id": "geo-history-022",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "広島県が養殖の生産量で日本一の海産物は何か。",
 		"answer": "カキ",
 		"distractors": ["ホタテ", "ノリ", "タイ"],
@@ -278,7 +278,7 @@
 	{
 		"id": "geo-history-024",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "リアス式海岸として知られ、岩手県などにまたがる海岸はどこか。",
 		"answer": "三陸海岸",
 		"distractors": ["九十九里浜", "鳥取砂丘", "房総半島南岸"],
@@ -302,7 +302,7 @@
 	{
 		"id": "geo-history-026",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "嬬恋村の高原で栽培が盛んな、群馬県が全国有数の生産量を誇る野菜は何か。",
 		"answer": "キャベツ",
 		"distractors": ["レタス", "ハクサイ", "ホウレンソウ"],
@@ -314,7 +314,7 @@
 	{
 		"id": "geo-history-027",
 		"topic": "c",
-		"level": 3,
+		"level": 1,
 		"question": "東経135度線が通り、「子午線のまち」として知られる兵庫県の市はどこか。",
 		"answer": "明石市",
 		"distractors": ["姫路市", "芦屋市", "宝塚市"],
@@ -338,7 +338,7 @@
 	{
 		"id": "geo-history-029",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "アフリカ大陸でもっとも標高が高い山はどれか。",
 		"answer": "キリマンジャロ",
 		"distractors": ["ケニア山", "アトラス山", "ルウェンゾリ山"],
@@ -350,7 +350,7 @@
 	{
 		"id": "geo-history-030",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "ナイル川に次いで長い、世界最大の流域面積をもつ川はどれか。",
 		"answer": "アマゾン川",
 		"distractors": ["ミシシッピ川", "長江", "コンゴ川"],
@@ -362,7 +362,7 @@
 	{
 		"id": "geo-history-031",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "オーストラリアの首都はどこか。",
 		"answer": "キャンベラ",
 		"distractors": ["シドニー", "メルボルン", "ブリスベン"],
@@ -386,7 +386,7 @@
 	{
 		"id": "geo-history-033",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "フィヨルドの説明として正しいのはどれか。",
 		"answer": "氷河が削った谷に海水が入った入り江",
 		"distractors": [
@@ -426,7 +426,7 @@
 	{
 		"id": "geo-history-036",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "サンベルトと呼ばれる工業の発展した地域があるのはどの国か。",
 		"answer": "アメリカ",
 		"distractors": ["メキシコ", "オーストラリア", "インド"],
@@ -450,7 +450,7 @@
 	{
 		"id": "geo-history-038",
 		"topic": "e",
-		"level": 2,
+		"level": 1,
 		"question": "イスラム教の聖典は何か。",
 		"answer": "クルアーン",
 		"distractors": ["タルムード", "ヴェーダ", "アヴェスター"],
@@ -502,7 +502,7 @@
 	{
 		"id": "geo-history-042",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "239年に使者を送った卑弥呼が、中国の魏の皇帝から授けられた称号は何か。",
 		"answer": "親魏倭王",
 		"distractors": ["漢委奴国王", "安東大将軍", "日本国王"],
@@ -514,7 +514,7 @@
 	{
 		"id": "geo-history-043",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1877年に、東京で大森貝塚を発見したアメリカの動物学者は誰か。",
 		"answer": "モース",
 		"distractors": ["ナウマン", "フェノロサ", "クラーク"],
@@ -538,7 +538,7 @@
 	{
 		"id": "geo-history-045",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "663年の白村江の戦いで、日本が復興を助けようとした朝鮮半島の国はどこか。",
 		"answer": "百済",
 		"distractors": ["新羅", "高句麗", "渤海"],
@@ -562,7 +562,7 @@
 	{
 		"id": "geo-history-047",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "743年に出され、新しく開墾した土地を永久に私有することを認めた法令は何か。",
 		"answer": "墾田永年私財法",
 		"distractors": ["三世一身法", "班田収授法", "半済令"],
@@ -574,7 +574,7 @@
 	{
 		"id": "geo-history-048",
 		"topic": "a",
-		"level": 3,
+		"level": 1,
 		"question": "東大寺の大仏の造立に協力し、日本で最初の大僧正に任じられた奈良時代の僧は誰か。",
 		"answer": "行基",
 		"distractors": ["鑑真", "空海", "道鏡"],
@@ -598,7 +598,7 @@
 	{
 		"id": "geo-history-050",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "10世紀に関東で反乱を起こし、みずから「新皇」と名乗った武将は誰か。",
 		"answer": "平将門",
 		"distractors": ["藤原純友", "平忠常", "源義家"],
@@ -622,7 +622,7 @@
 	{
 		"id": "geo-history-052",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "13世紀後半の元寇のときに、鎌倉幕府の執権だった人物は誰か。",
 		"answer": "北条時宗",
 		"distractors": ["北条時政", "北条義時", "北条高時"],
@@ -646,7 +646,7 @@
 	{
 		"id": "geo-history-054",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1467年に始まった応仁の乱で、東軍を率いた武将は誰か。",
 		"answer": "細川勝元",
 		"distractors": ["山名宗全", "畠山義就", "大内政弘"],
@@ -682,7 +682,7 @@
 	{
 		"id": "geo-history-057",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1575年の長篠の戦いで、織田信長と徳川家康の連合軍に敗れた武将は誰か。",
 		"answer": "武田勝頼",
 		"distractors": ["武田信玄", "今川義元", "浅井長政"],
@@ -694,7 +694,7 @@
 	{
 		"id": "geo-history-058",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1588年に豊臣秀吉が、農民から武器を取り上げるために出した法令は何か。",
 		"answer": "刀狩令",
 		"distractors": ["太閤検地", "身分統制令", "楽市令"],
@@ -706,7 +706,7 @@
 	{
 		"id": "geo-history-059",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1637年に始まった島原の乱で、一揆軍の総大将となった少年は誰か。",
 		"answer": "天草四郎",
 		"distractors": ["高山右近", "大友宗麟", "伊東マンショ"],
@@ -742,7 +742,7 @@
 	{
 		"id": "geo-history-062",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "株仲間を積極的に認めるなど、商業を重んじる政策をとった江戸時代の老中は誰か。",
 		"answer": "田沼意次",
 		"distractors": ["新井白石", "柳沢吉保", "阿部正弘"],
@@ -754,7 +754,7 @@
 	{
 		"id": "geo-history-063",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1841年に始まった天保の改革を進めた老中は誰か。",
 		"answer": "水野忠邦",
 		"distractors": ["堀田正睦", "松平信綱", "安藤信正"],
@@ -766,7 +766,7 @@
 	{
 		"id": "geo-history-064",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "天保の飢饉のさなかの1837年に、大坂で兵を挙げた元与力は誰か。",
 		"answer": "大塩平八郎",
 		"distractors": ["由井正雪", "生田万", "佐倉惣五郎"],
@@ -778,7 +778,7 @@
 	{
 		"id": "geo-history-065",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1860年に、江戸城の桜田門外で水戸藩の浪士らに暗殺された大老は誰か。",
 		"answer": "井伊直弼",
 		"distractors": ["酒井忠清", "堀田正俊", "土井利勝"],
@@ -802,7 +802,7 @@
 	{
 		"id": "geo-history-067",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1869年に、戊辰戦争の最後の戦いの舞台となった箱館の城郭はどこか。",
 		"answer": "五稜郭",
 		"distractors": ["松前城", "会津若松城", "江戸城"],
@@ -814,7 +814,7 @@
 	{
 		"id": "geo-history-068",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1871年に岩倉使節団とともに渡米した女子留学生で、後に女子英学塾を開いた人物は誰か。",
 		"answer": "津田梅子",
 		"distractors": ["大山捨松", "下田歌子", "新島八重"],
@@ -826,7 +826,7 @@
 	{
 		"id": "geo-history-069",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1881年に結成された自由党の初代党首となった人物は誰か。",
 		"answer": "板垣退助",
 		"distractors": ["大隈重信", "福地源一郎", "江藤新平"],
@@ -838,7 +838,7 @@
 	{
 		"id": "geo-history-070",
 		"topic": "a",
-		"level": 3,
+		"level": 1,
 		"question": "1894年に、イギリスとの間で領事裁判権の撤廃に成功した外務大臣は誰か。",
 		"answer": "陸奥宗光",
 		"distractors": ["小村寿太郎", "井上馨", "青木周蔵"],
@@ -850,7 +850,7 @@
 	{
 		"id": "geo-history-071",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "足尾銅山の鉱毒問題に取り組み、1901年に明治天皇への直訴を試みた政治家は誰か。",
 		"answer": "田中正造",
 		"distractors": ["幸徳秋水", "片山潜", "中江兆民"],
@@ -862,7 +862,7 @@
 	{
 		"id": "geo-history-072",
 		"topic": "a",
-		"level": 3,
+		"level": 1,
 		"question": "1925年に普通選挙法が成立したときの内閣総理大臣は誰か。",
 		"answer": "加藤高明",
 		"distractors": ["原敬", "高橋是清", "浜口雄幸"],
@@ -874,7 +874,7 @@
 	{
 		"id": "geo-history-073",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1932年の五・一五事件で暗殺された内閣総理大臣は誰か。",
 		"answer": "犬養毅",
 		"distractors": ["岡田啓介", "斎藤実", "若槻礼次郎"],
@@ -886,7 +886,7 @@
 	{
 		"id": "geo-history-074",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1951年のサンフランシスコ平和条約に、日本の首席全権として署名した首相は誰か。",
 		"answer": "吉田茂",
 		"distractors": ["鳩山一郎", "岸信介", "芦田均"],
@@ -898,7 +898,7 @@
 	{
 		"id": "geo-history-075",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "「目には目を、歯には歯を」の復讐法で知られる法典を定めた、古代バビロニアの王は誰か。",
 		"answer": "ハンムラビ",
 		"distractors": ["ネブカドネザル2世", "サルゴン", "ダレイオス1世"],
@@ -1038,7 +1038,7 @@
 	{
 		"id": "geo-history-085",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "14世紀のヨーロッパで大流行し、黒死病とも呼ばれた感染症は何か。",
 		"answer": "ペスト",
 		"distractors": ["コレラ", "天然痘", "結核"],
@@ -1090,7 +1090,7 @@
 	{
 		"id": "geo-history-089",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "名誉革命の後の1689年に、イギリスで議会の権利を定めた文書は何か。",
 		"answer": "権利の章典",
 		"distractors": ["権利の請願", "人権宣言", "航海条例"],
@@ -1118,7 +1118,7 @@
 	{
 		"id": "geo-history-091",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "1867年に、アメリカがロシアから買い取った地域はどこか。",
 		"answer": "アラスカ",
 		"distractors": ["ルイジアナ", "フロリダ", "テキサス"],
@@ -1206,7 +1206,7 @@
 	{
 		"id": "geo-history-098",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "「十四か条の平和原則」を発表し、国際連盟の設立を提唱したアメリカ大統領は誰か。",
 		"answer": "ウィルソン",
 		"distractors": ["フーヴァー", "トルーマン", "セオドア・ルーズベルト"],
@@ -1414,7 +1414,7 @@
 	{
 		"id": "geo-history-115",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "「日本最後の清流」と呼ばれる四万十川の本流が流れる都道府県はどこか。",
 		"answer": "高知県",
 		"distractors": ["徳島県", "愛媛県", "香川県"],
@@ -1438,7 +1438,7 @@
 	{
 		"id": "geo-history-117",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "鹿児島県を中心に広がる、火山の噴出物が積もってできた台地を何というか。",
 		"answer": "シラス台地",
 		"distractors": ["カルスト台地", "海岸段丘", "溶岩台地"],
@@ -1462,7 +1462,7 @@
 	{
 		"id": "geo-history-119",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "盛岡市や奥州市で作られる、鉄瓶などで知られる岩手県の伝統工芸品は何か。",
 		"answer": "南部鉄器",
 		"distractors": ["高岡銅器", "津軽塗", "会津塗"],
@@ -1474,7 +1474,7 @@
 	{
 		"id": "geo-history-120",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "石川県の能登半島で作られる、丈夫さで知られる漆器は何か。",
 		"answer": "輪島塗",
 		"distractors": ["山中漆器", "春慶塗", "香川漆器"],
@@ -1486,7 +1486,7 @@
 	{
 		"id": "geo-history-121",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "眼鏡のフレームの産地として知られる福井県の市はどこか。",
 		"answer": "鯖江市",
 		"distractors": ["敦賀市", "小浜市", "勝山市"],
@@ -1522,7 +1522,7 @@
 	{
 		"id": "geo-history-124",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "降水量が少ないため、満濃池など多くのため池が造られてきた四国の平野はどこか。",
 		"answer": "讃岐平野",
 		"distractors": ["高知平野", "徳島平野", "松山平野"],
@@ -1534,7 +1534,7 @@
 	{
 		"id": "geo-history-125",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "甲府盆地の果樹園に多く見られる、川が山地から平地に出る所に土砂が積もった地形は何か。",
 		"answer": "扇状地",
 		"distractors": ["三角州", "河岸段丘", "自然堤防"],
@@ -1582,7 +1582,7 @@
 	{
 		"id": "geo-history-129",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "2007年に世界文化遺産に登録された石見銀山がある都道府県はどこか。",
 		"answer": "島根県",
 		"distractors": ["鳥取県", "兵庫県", "岡山県"],
@@ -1594,7 +1594,7 @@
 	{
 		"id": "geo-history-130",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "2011年に世界自然遺産に登録された小笠原諸島が属する都道府県はどこか。",
 		"answer": "東京都",
 		"distractors": ["沖縄県", "静岡県", "神奈川県"],
@@ -1606,7 +1606,7 @@
 	{
 		"id": "geo-history-131",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "天気がよい日には台湾が見えることもある、日本最西端の島はどれか。",
 		"answer": "与那国島",
 		"distractors": ["石垣島", "宮古島", "西表島"],
@@ -1654,7 +1654,7 @@
 	{
 		"id": "geo-history-135",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "北方領土のうち、もっとも面積が大きい島はどれか。",
 		"answer": "択捉島",
 		"distractors": ["国後島", "色丹島", "歯舞群島"],
@@ -1690,7 +1690,7 @@
 	{
 		"id": "geo-history-138",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "東北地方の太平洋側に吹き、冷害の原因となる夏の冷たい北東の風は何か。",
 		"answer": "やませ",
 		"distractors": ["からっ風", "六甲おろし", "だし風"],
@@ -1822,7 +1822,7 @@
 	{
 		"id": "geo-history-149",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "トルコの首都はどこか。",
 		"answer": "アンカラ",
 		"distractors": ["イスタンブール", "イズミル", "アンタルヤ"],
@@ -1954,7 +1954,7 @@
 	{
 		"id": "geo-history-160",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "肥沃な草原のパンパが広がり、小麦の栽培や牛の放牧が盛んな国はどこか。",
 		"answer": "アルゼンチン",
 		"distractors": ["ベネズエラ", "コロンビア", "エクアドル"],
@@ -2062,7 +2062,7 @@
 	{
 		"id": "geo-history-169",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "経線と緯線が直角に交わり、航海図に使われてきた地図の図法は何か。",
 		"answer": "メルカトル図法",
 		"distractors": ["正距方位図法", "モルワイデ図法", "サンソン図法"],
@@ -2074,7 +2074,7 @@
 	{
 		"id": "geo-history-170",
 		"topic": "d",
-		"level": 3,
+		"level": 1,
 		"question": "偏西風とともに、高緯度にある西ヨーロッパの冬を温和にしている暖流は何か。",
 		"answer": "北大西洋海流",
 		"distractors": ["カナリア海流", "ラブラドル海流", "ベンゲラ海流"],
@@ -2174,7 +2174,7 @@
 	{
 		"id": "geo-history-178",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "国旗の形が長方形や正方形でなく、三角形を2つ重ねたような形の国はどこか。",
 		"answer": "ネパール",
 		"distractors": ["ブータン", "カタール", "スイス"],
@@ -2234,7 +2234,7 @@
 	{
 		"id": "geo-history-183",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "旧約聖書で、エジプトからイスラエルの民を導き出し、神から十戒を授かった人物は誰か。",
 		"answer": "モーセ",
 		"distractors": ["アブラハム", "ノア", "ダビデ"],
@@ -2282,7 +2282,7 @@
 	{
 		"id": "geo-history-187",
 		"topic": "e",
-		"level": 2,
+		"level": 1,
 		"question": "「悪人正機」の教えで知られる、浄土真宗の開祖は誰か。",
 		"answer": "親鸞",
 		"distractors": ["法然", "一遍", "蓮如"],
@@ -2330,7 +2330,7 @@
 	{
 		"id": "geo-history-191",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1946年に関東ローム層から石器が見つかり、日本に旧石器時代があったことを示した群馬県の遺跡は何か。",
 		"answer": "岩宿遺跡",
 		"distractors": ["登呂遺跡", "加曽利貝塚", "板付遺跡"],
@@ -2342,7 +2342,7 @@
 	{
 		"id": "geo-history-192",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "「漢委奴国王」と刻まれた金印が、江戸時代に発見された場所はどこか。",
 		"answer": "志賀島",
 		"distractors": ["沖ノ島", "壱岐島", "能古島"],
@@ -2366,7 +2366,7 @@
 	{
 		"id": "geo-history-194",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "推古天皇の時代の603年に、家柄ではなく才能や功績で役人を登用するために定められた制度は何か。",
 		"answer": "冠位十二階",
 		"distractors": ["八色の姓", "十七条憲法", "班田収授法"],
@@ -2378,7 +2378,7 @@
 	{
 		"id": "geo-history-195",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "672年の壬申の乱で大友皇子を破り、飛鳥浄御原宮で即位した天皇は誰か。",
 		"answer": "天武天皇",
 		"distractors": ["天智天皇", "持統天皇", "文武天皇"],
@@ -2390,7 +2390,7 @@
 	{
 		"id": "geo-history-196",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "武蔵国から銅が献上されたことを機に、708年に発行された銭貨は何か。",
 		"answer": "和同開珎",
 		"distractors": ["富本銭", "寛永通宝", "永楽通宝"],
@@ -2426,7 +2426,7 @@
 	{
 		"id": "geo-history-199",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "後三年の役の後に平泉を本拠とし、中尊寺を建てた奥州藤原氏の初代は誰か。",
 		"answer": "藤原清衡",
 		"distractors": ["藤原基衡", "藤原秀衡", "藤原純友"],
@@ -2438,7 +2438,7 @@
 	{
 		"id": "geo-history-200",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1297年に鎌倉幕府が出した「永仁の徳政令」で、定められたことはどれか。",
 		"answer": "御家人が手放した土地を取り戻させる",
 		"distractors": [
@@ -2466,7 +2466,7 @@
 	{
 		"id": "geo-history-202",
 		"topic": "a",
-		"level": 3,
+		"level": 1,
 		"question": "1428年の正長の土一揆で、徳政を求めて最初に蜂起したとされる近江坂本などの業者は何か。",
 		"answer": "馬借",
 		"distractors": ["札差", "土倉", "両替商"],
@@ -2526,7 +2526,7 @@
 	{
 		"id": "geo-history-207",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "6代将軍徳川家宣と7代将軍家継に仕え、「正徳の治」と呼ばれる政治を進めた儒学者は誰か。",
 		"answer": "新井白石",
 		"distractors": ["荻生徂徠", "林羅山", "室鳩巣"],
@@ -2562,7 +2562,7 @@
 	{
 		"id": "geo-history-210",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1792年に大黒屋光太夫らを連れて根室に来航し、幕府に通商を求めたロシアの使節は誰か。",
 		"answer": "ラクスマン",
 		"distractors": ["レザノフ", "プチャーチン", "ゴローニン"],
@@ -2574,7 +2574,7 @@
 	{
 		"id": "geo-history-211",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "1864年に京都で尊王攘夷派の志士を襲った池田屋事件で知られる、近藤勇が局長を務めた組織は何か。",
 		"answer": "新選組",
 		"distractors": ["奇兵隊", "海援隊", "彰義隊"],
@@ -2598,7 +2598,7 @@
 	{
 		"id": "geo-history-213",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1872年にフランスの技術を取り入れて操業を始めた、群馬県の官営工場は何か。",
 		"answer": "富岡製糸場",
 		"distractors": ["八幡製鉄所", "大阪紡績会社", "品川硝子製造所"],
@@ -2610,7 +2610,7 @@
 	{
 		"id": "geo-history-214",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1886年に紀伊半島沖でイギリス船が沈み、日本人の乗客が救助されず、条約改正を求める世論が高まった事件は何か。",
 		"answer": "ノルマントン号事件",
 		"distractors": [
@@ -2626,7 +2626,7 @@
 	{
 		"id": "geo-history-215",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "日清戦争の後、ロシア、フランス、ドイツの三国干渉を受けて、日本が清に返還した地域はどこか。",
 		"answer": "遼東半島",
 		"distractors": ["山東半島", "台湾", "澎湖諸島"],
@@ -2638,7 +2638,7 @@
 	{
 		"id": "geo-history-216",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1911年に雑誌『青鞜』を創刊し、「元始、女性は太陽であった」と書いた人物は誰か。",
 		"answer": "平塚らいてう",
 		"distractors": ["市川房枝", "山川菊栄", "伊藤野枝"],
@@ -2710,7 +2710,7 @@
 	{
 		"id": "geo-history-222",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "1974年に中国の西安の郊外で見つかった、秦の始皇帝の陵墓を守るとされる焼き物の像の群れを何というか。",
 		"answer": "兵馬俑",
 		"distractors": ["唐三彩", "甲骨", "埴輪"],
@@ -2818,7 +2818,7 @@
 	{
 		"id": "geo-history-230",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "15世紀半ばに、ドイツのマインツで活版印刷術を実用化し、聖書を印刷した人物は誰か。",
 		"answer": "グーテンベルク",
 		"distractors": ["コペルニクス", "エラスムス", "デューラー"],
@@ -3006,7 +3006,7 @@
 	{
 		"id": "geo-history-244",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "1919年に結ばれた、連合国とドイツとの間の第一次世界大戦の講和条約は何か。",
 		"answer": "ヴェルサイユ条約",
 		"distractors": [
@@ -3034,7 +3034,7 @@
 	{
 		"id": "geo-history-246",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "1945年2月に、アメリカ、イギリス、ソ連の首脳がクリミア半島に集まり、戦後処理を話し合った会談は何か。",
 		"answer": "ヤルタ会談",
 		"distractors": ["カイロ会談", "テヘラン会談", "ポツダム会談"],
@@ -3046,7 +3046,7 @@
 	{
 		"id": "geo-history-247",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "1960年が「アフリカの年」と呼ばれるのはなぜか。",
 		"answer": "多くの国が一斉に独立したから",
 		"distractors": [
@@ -3122,7 +3122,7 @@
 	{
 		"id": "geo-history-253",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "本州の最北端にあたる大間崎がある都道府県はどこか。",
 		"answer": "青森県",
 		"distractors": ["岩手県", "秋田県", "宮城県"],
@@ -3134,7 +3134,7 @@
 	{
 		"id": "geo-history-254",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "北海道東部にあり、1980年に日本で最初のラムサール条約登録湿地となった場所はどこか。",
 		"answer": "釧路湿原",
 		"distractors": ["サロベツ原野", "霧多布湿原", "尾瀬ヶ原"],
@@ -3146,7 +3146,7 @@
 	{
 		"id": "geo-history-255",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "東京都小笠原村に属する、日本の最東端の島はどれか。",
 		"answer": "南鳥島",
 		"distractors": ["沖ノ鳥島", "父島", "硫黄島"],
@@ -3158,7 +3158,7 @@
 	{
 		"id": "geo-history-256",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "大雪山系に源を発し、上川盆地と札幌市の近くを通って日本海に注ぐ川はどれか。",
 		"answer": "石狩川",
 		"distractors": ["天塩川", "十勝川", "釧路川"],
@@ -3170,7 +3170,7 @@
 	{
 		"id": "geo-history-257",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "濃尾平野を流れる「木曽三川」に含まれないのはどれか。",
 		"answer": "天竜川",
 		"distractors": ["揖斐川", "長良川", "木曽川"],
@@ -3194,7 +3194,7 @@
 	{
 		"id": "geo-history-259",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "日本アルプスのうち、「中央アルプス」とも呼ばれる山脈はどれか。",
 		"answer": "木曽山脈",
 		"distractors": ["飛騨山脈", "赤石山脈", "三国山脈"],
@@ -3206,7 +3206,7 @@
 	{
 		"id": "geo-history-260",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "17世紀に日本で初めて焼かれた磁器とされる、佐賀県の焼き物は何か。",
 		"answer": "有田焼",
 		"distractors": ["備前焼", "信楽焼", "萩焼"],
@@ -3254,7 +3254,7 @@
 	{
 		"id": "geo-history-264",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "八ヶ岳のふもとの野辺山高原などで、夏の涼しい気候を生かしたレタスの栽培が盛んな都道府県はどこか。",
 		"answer": "長野県",
 		"distractors": ["静岡県", "福島県", "千葉県"],
@@ -3266,7 +3266,7 @@
 	{
 		"id": "geo-history-265",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "夜に照明を当てて花の咲く時期を遅らせる「電照菊」の栽培で知られる愛知県の半島はどれか。",
 		"answer": "渥美半島",
 		"distractors": ["知多半島", "志摩半島", "伊豆半島"],
@@ -3290,7 +3290,7 @@
 	{
 		"id": "geo-history-267",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "温暖な気候を生かし、ピーマンやきゅうりの促成栽培が盛んな、日向灘に面した平野はどれか。",
 		"answer": "宮崎平野",
 		"distractors": ["筑紫平野", "八代平野", "中津平野"],
@@ -3414,7 +3414,7 @@
 	{
 		"id": "geo-history-277",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "国の特別天然記念物に指定されている、球状になるマリモの生育地として知られる北海道の湖はどれか。",
 		"answer": "阿寒湖",
 		"distractors": ["摩周湖", "支笏湖", "サロマ湖"],
@@ -3450,7 +3450,7 @@
 	{
 		"id": "geo-history-280",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "カナダの首都はどこか。",
 		"answer": "オタワ",
 		"distractors": ["トロント", "モントリオール", "バンクーバー"],
@@ -3474,7 +3474,7 @@
 	{
 		"id": "geo-history-282",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "貝殻や帆を思わせる屋根をもつオペラハウスがある、オーストラリアの都市はどこか。",
 		"answer": "シドニー",
 		"distractors": ["メルボルン", "ブリスベン", "パース"],
@@ -3526,7 +3526,7 @@
 	{
 		"id": "geo-history-286",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "オーストラリアの北東の沿岸に2000キロメートル以上にわたって広がる、世界最大のサンゴ礁を何というか。",
 		"answer": "グレートバリアリーフ",
 		"distractors": [
@@ -3630,7 +3630,7 @@
 	{
 		"id": "geo-history-294",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "国名がフランス語で「象牙の海岸」を意味し、カカオ豆の生産で知られる西アフリカの国はどこか。",
 		"answer": "コートジボワール",
 		"distractors": ["ガーナ", "カメルーン", "セネガル"],
@@ -3666,7 +3666,7 @@
 	{
 		"id": "geo-history-297",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "干ばつや過放牧などによる砂漠化が問題となっている「サヘル」とは、どのような地域か。",
 		"answer": "サハラ砂漠の南の縁に沿う地域",
 		"distractors": [
@@ -3694,7 +3694,7 @@
 	{
 		"id": "geo-history-299",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "ケッペンの気候区分で、熱帯のうち、雨の多い雨季と乾燥した乾季がはっきり分かれる気候はどれか。",
 		"answer": "サバナ気候",
 		"distractors": ["熱帯雨林気候", "ステップ気候", "地中海性気候"],
@@ -3754,7 +3754,7 @@
 	{
 		"id": "geo-history-304",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "石炭の産出とライン川の水運を背景に、重工業が発展したドイツ西部の地域はどこか。",
 		"answer": "ルール地方",
 		"distractors": ["ザクセン地方", "バイエルン地方", "アルザス地方"],
@@ -3790,7 +3790,7 @@
 	{
 		"id": "geo-history-307",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "フィヨルドの奥に位置する、ノルウェーの首都はどこか。",
 		"answer": "オスロ",
 		"distractors": ["ストックホルム", "コペンハーゲン", "ベルゲン"],
@@ -3806,7 +3806,7 @@
 	{
 		"id": "geo-history-308",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "世界でもっとも深い地点とされるチャレンジャー海淵がある海溝はどれか。",
 		"answer": "マリアナ海溝",
 		"distractors": ["日本海溝", "フィリピン海溝", "チリ海溝"],
@@ -3842,7 +3842,7 @@
 	{
 		"id": "geo-history-311",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "ギリシャ神話で、知恵と戦いの女神とされ、パルテノン神殿にまつられたのは誰か。",
 		"answer": "アテナ",
 		"distractors": ["アフロディーテ", "ヘラ", "アルテミス"],
@@ -3942,7 +3942,7 @@
 	{
 		"id": "geo-history-319",
 		"topic": "e",
-		"level": 2,
+		"level": 1,
 		"question": "唐で密教を学び、高野山に金剛峯寺を開いた真言宗の開祖は誰か。",
 		"answer": "空海",
 		"distractors": ["最澄", "円仁", "法然"],
@@ -3987,7 +3987,7 @@
 	{
 		"id": "geo-history-322",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "地図で色の付いた都道府県はどこか。",
 		"answer": "鳥取県",
 		"distractors": ["島根県", "岡山県", "兵庫県"],
@@ -4008,7 +4008,7 @@
 	{
 		"id": "geo-history-323",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "日本三景の一つに数えられる、この景勝地はどこか。",
 		"answer": "天橋立",
 		"distractors": ["松島", "宮島", "三保の松原"],
@@ -4050,7 +4050,7 @@
 	{
 		"id": "geo-history-325",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "池のほとりに立つこの阿弥陀堂を、1053年に建てた人物は誰か。",
 		"answer": "藤原頼通",
 		"distractors": ["藤原道長", "平清盛", "足利義満"],
@@ -4071,7 +4071,7 @@
 	{
 		"id": "geo-history-326",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "墓の上や周りに並べられた、この馬形の焼き物が作られたのは何時代か。",
 		"answer": "古墳時代",
 		"distractors": ["縄文時代", "弥生時代", "平安時代"],
@@ -4091,7 +4091,7 @@
 	{
 		"id": "geo-history-327",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "縄文時代に作られた、大きな目が特徴のこの土製品を何というか。",
 		"answer": "遮光器土偶",
 		"distractors": ["ハート形土偶", "合掌土偶", "縄文のビーナス"],
@@ -4132,7 +4132,7 @@
 	{
 		"id": "geo-history-329",
 		"topic": "a",
-		"level": 3,
+		"level": 1,
 		"question": "黒船の一行が横浜に上陸する様子を描いたこの絵の年に、幕府が結んだ条約は何か。",
 		"answer": "日米和親条約",
 		"distractors": ["日米修好通商条約", "下関条約", "ポーツマス条約"],
@@ -4152,7 +4152,7 @@
 	{
 		"id": "geo-history-330",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "王家の谷の墓で見つかった、この黄金のマスクは誰のものか。",
 		"answer": "ツタンカーメン",
 		"distractors": ["ラムセス2世", "クフ", "クレオパトラ7世"],
@@ -4315,7 +4315,7 @@
 	{
 		"id": "geo-history-338",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "この石像が並ぶ島はどの国の領土か。",
 		"answer": "チリ",
 		"distractors": ["ペルー", "エクアドル", "ニュージーランド"],
@@ -4375,7 +4375,7 @@
 	{
 		"id": "geo-history-341",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "江戸幕府がキリスト教を禁じた後も、オランダとの貿易を続けたのは、その貿易にどのような特徴があったからか。",
 		"answer": "布教を伴わなかった",
 		"distractors": [
@@ -4391,7 +4391,7 @@
 	{
 		"id": "geo-history-342",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1873年の明治六年政変で、西郷隆盛や板垣退助が政府を去ったのは、何をめぐる対立に敗れたためか。",
 		"answer": "朝鮮への使節の派遣",
 		"distractors": ["憲法の制定の時期", "徴兵令の実施", "不平等条約の改正"],
@@ -4415,7 +4415,7 @@
 	{
 		"id": "geo-history-344",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "冬の日本海側に雪が多いのは、大陸からの乾いた季節風が、日本海の上で何を受け取るからか。",
 		"answer": "水蒸気",
 		"distractors": ["火山灰", "塩分", "二酸化炭素"],
@@ -4459,7 +4459,7 @@
 	{
 		"id": "geo-history-347",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "聖徳太子が定めたとされる十七条憲法は、主にどのような人たちの心構えを示したものか。",
 		"answer": "朝廷に仕える役人",
 		"distractors": ["田を耕す農民", "寺で修行する僧", "海外から来た使者"],
@@ -4471,7 +4471,7 @@
 	{
 		"id": "geo-history-348",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "聖武天皇が、国ごとに国分寺を建てるよう命じた主な目的は何か。",
 		"answer": "仏教の力で国を守ること",
 		"distractors": [
@@ -4487,7 +4487,7 @@
 	{
 		"id": "geo-history-349",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "奈良時代に、朝廷が国ごとの産物や地名の由来、伝説などをまとめさせた書物は何か。",
 		"answer": "風土記",
 		"distractors": ["古事記", "日本書紀", "万葉集"],
@@ -4511,7 +4511,7 @@
 	{
 		"id": "geo-history-351",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "平安時代に藤原氏が、摂政や関白として政治の実権を握れたのは、天皇に対して何をしたからか。",
 		"answer": "娘を天皇の后にした",
 		"distractors": [
@@ -4527,7 +4527,7 @@
 	{
 		"id": "geo-history-352",
 		"topic": "a",
-		"level": 3,
+		"level": 1,
 		"question": "承久の乱のあと、鎌倉幕府が京都に六波羅探題を置いた主な目的は何か。",
 		"answer": "朝廷の動きを見張ること",
 		"distractors": [
@@ -4543,7 +4543,7 @@
 	{
 		"id": "geo-history-353",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "足利義満が始めた明との貿易で、勘合という札を使ったのは、正式な貿易船を何と区別するためか。",
 		"answer": "倭寇や密貿易の船",
 		"distractors": ["オランダの商船", "明の軍船", "漁に出る船"],
@@ -4555,7 +4555,7 @@
 	{
 		"id": "geo-history-354",
 		"topic": "a",
-		"level": 3,
+		"level": 1,
 		"question": "織田信長らが行った楽市・楽座で、「楽座」とは何をなくすことか。",
 		"answer": "商工業者の組合の特権",
 		"distractors": ["武士の身分の差", "農民が納める年貢", "寺院が持つ領地"],
@@ -4579,7 +4579,7 @@
 	{
 		"id": "geo-history-356",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "江戸幕府が定めた武家諸法度で、大名が幕府の許可なしに行うことを禁じられたのはどれか。",
 		"answer": "城の修理",
 		"distractors": ["年貢の取り立て", "家臣の任命", "田畑の開墾"],
@@ -4591,7 +4591,7 @@
 	{
 		"id": "geo-history-357",
 		"topic": "a",
-		"level": 3,
+		"level": 1,
 		"question": "江戸時代に、朝鮮との外交や貿易の窓口となり、朝鮮通信使の来日を仲立ちした藩はどこか。",
 		"answer": "対馬藩",
 		"distractors": ["薩摩藩", "松前藩", "長州藩"],
@@ -4615,7 +4615,7 @@
 	{
 		"id": "geo-history-359",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "江戸時代に『古事記伝』を著し、国学を大成した人物は誰か。",
 		"answer": "本居宣長",
 		"distractors": ["新井白石", "杉田玄白", "荻生徂徠"],
@@ -4627,7 +4627,7 @@
 	{
 		"id": "geo-history-360",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1853年にペリーを送ったアメリカが、日本に開国を求めた理由の一つはどれか。",
 		"answer": "捕鯨船に燃料や水を補給する",
 		"distractors": [
@@ -4643,7 +4643,7 @@
 	{
 		"id": "geo-history-361",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1858年の日米修好通商条約が、日本に不利な不平等条約とされるのはなぜか。",
 		"answer": "関税自主権がなかったため",
 		"distractors": [
@@ -4671,7 +4671,7 @@
 	{
 		"id": "geo-history-363",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "明治維新に力を尽くした「維新の三傑」は、西郷隆盛、大久保利通と誰か。",
 		"answer": "木戸孝允",
 		"distractors": ["伊藤博文", "山県有朋", "岩倉具視"],
@@ -4683,7 +4683,7 @@
 	{
 		"id": "geo-history-364",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1872年に明治政府が公布した「学制」は、どのような人に教育を受けさせることをめざしたか。",
 		"answer": "身分や性別を問わず国民すべて",
 		"distractors": [
@@ -4699,7 +4699,7 @@
 	{
 		"id": "geo-history-365",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1873年に徴兵令が出され、士族に限らず国民から兵を集めるようになった。対象となったのはどのような人か。",
 		"answer": "満20歳になった男子",
 		"distractors": ["満15歳になった男女", "税を納める戸主", "志願した士族"],
@@ -4711,7 +4711,7 @@
 	{
 		"id": "geo-history-366",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "福沢諭吉が『学問のすゝめ』で、人の間に貧富や地位の差が生まれる原因として挙げたのは何か。",
 		"answer": "学問をしたかどうか",
 		"distractors": ["生まれた家の身分", "住む土地の気候", "信じる宗教の違い"],
@@ -4735,7 +4735,7 @@
 	{
 		"id": "geo-history-368",
 		"topic": "a",
-		"level": 3,
+		"level": 1,
 		"question": "1911年に、欧米諸国との条約を改正し、関税自主権の回復をなしとげた外務大臣は誰か。",
 		"answer": "小村寿太郎",
 		"distractors": ["陸奥宗光", "井上馨", "幣原喜重郎"],
@@ -4747,7 +4747,7 @@
 	{
 		"id": "geo-history-369",
 		"topic": "a",
-		"level": 3,
+		"level": 1,
 		"question": "大正デモクラシーのころに、吉野作造が唱えた「民本主義」の考え方はどれか。",
 		"answer": "政治は民衆の幸福と意向を重んじる",
 		"distractors": [
@@ -4763,7 +4763,7 @@
 	{
 		"id": "geo-history-370",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "1931年に、関東軍が柳条湖で鉄道を爆破したことをきっかけに始めた軍事行動を何というか。",
 		"answer": "満州事変",
 		"distractors": ["日清戦争", "シベリア出兵", "ノモンハン事件"],
@@ -4775,7 +4775,7 @@
 	{
 		"id": "geo-history-371",
 		"topic": "a",
-		"level": 2,
+		"level": 1,
 		"question": "第二次世界大戦後の農地改革によって、農村で大きく増えたのはどのような農家か。",
 		"answer": "自分の土地を耕す自作農",
 		"distractors": [
@@ -4791,7 +4791,7 @@
 	{
 		"id": "geo-history-372",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "18世紀後半のイギリスで産業革命が進んだとき、工場の機械を動かす新しい動力となったのは何か。",
 		"answer": "蒸気機関",
 		"distractors": ["電動機", "風車", "ガソリンエンジン"],
@@ -4803,7 +4803,7 @@
 	{
 		"id": "geo-history-373",
 		"topic": "b",
-		"level": 2,
+		"level": 1,
 		"question": "1517年にドイツのルターが教会を批判したのは、教会が何を売っていたためか。",
 		"answer": "罪の罰が軽くなるという贖宥状",
 		"distractors": [
@@ -4819,7 +4819,7 @@
 	{
 		"id": "geo-history-374",
 		"topic": "b",
-		"level": 3,
+		"level": 1,
 		"question": "世界恐慌のあと、イギリスやフランスがとった「ブロック経済」とはどのような政策か。",
 		"answer": "植民地などと貿易し他国を締め出す",
 		"distractors": [
@@ -4851,7 +4851,7 @@
 	{
 		"id": "geo-history-376",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "瀬戸内海の沿岸で一年を通じて雨が少ないのは、北と南の何が湿った風をさえぎるためか。",
 		"answer": "山地",
 		"distractors": ["海流", "都市", "平野"],
@@ -4863,7 +4863,7 @@
 	{
 		"id": "geo-history-377",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "関東から九州北部にかけて工業地域が続く「太平洋ベルト」が、海沿いに発達したのはなぜか。",
 		"answer": "原料や製品を船で運びやすいため",
 		"distractors": [
@@ -4903,7 +4903,7 @@
 	{
 		"id": "geo-history-380",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "高原の涼しい気候を生かし、キャベツなどの出荷を遅らせる「抑制栽培」の利点は何か。",
 		"answer": "品薄の時期に高く売れる",
 		"distractors": [
@@ -4935,7 +4935,7 @@
 	{
 		"id": "geo-history-382",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "扇状地の中央部が、水田よりも果樹園に多く使われてきたのはなぜか。",
 		"answer": "水はけがよいため",
 		"distractors": [
@@ -4951,7 +4951,7 @@
 	{
 		"id": "geo-history-383",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "川が海や湖に流れ込む所に、細かい土砂が積もってできる低く平らな地形は何か。",
 		"answer": "三角州",
 		"distractors": ["扇状地", "河岸段丘", "海岸段丘"],
@@ -4963,7 +4963,7 @@
 	{
 		"id": "geo-history-384",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "日本最大の工業出荷額をあげてきた中京工業地帯で、出荷額の中心となっている製品は何か。",
 		"answer": "自動車などの輸送用機械",
 		"distractors": [
@@ -4979,7 +4979,7 @@
 	{
 		"id": "geo-history-385",
 		"topic": "c",
-		"level": 2,
+		"level": 1,
 		"question": "三陸沖がよい漁場となっている主な理由は何か。",
 		"answer": "寒流と暖流が出会うため",
 		"distractors": [
@@ -4995,7 +4995,7 @@
 	{
 		"id": "geo-history-386",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "イタリアなどの地中海沿岸で、オリーブやブドウの栽培が盛んなのは、どのような気候に適しているからか。",
 		"answer": "夏に乾燥し冬に雨が降る",
 		"distractors": [
@@ -5011,7 +5011,7 @@
 	{
 		"id": "geo-history-387",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "焼畑農業で、草や木を燃やす主な目的は何か。",
 		"answer": "灰を肥料にする",
 		"distractors": ["煙で雨を降らせる", "土を固くする", "寒さを防ぐ"],
@@ -5023,7 +5023,7 @@
 	{
 		"id": "geo-history-388",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "赤道のすぐ近くにあるエクアドルの首都キトが、一年を通じて涼しいのはなぜか。",
 		"answer": "標高が高い場所にあるため",
 		"distractors": [
@@ -5039,7 +5039,7 @@
 	{
 		"id": "geo-history-389",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "植民地時代から、熱帯で輸出用の作物を大規模に栽培してきた農園を何というか。",
 		"answer": "プランテーション",
 		"distractors": ["フィードロット", "オアシス農業", "コルホーズ"],
@@ -5063,7 +5063,7 @@
 	{
 		"id": "geo-history-391",
 		"topic": "d",
-		"level": 2,
+		"level": 1,
 		"question": "北極の近くで、夏に太陽が一日中沈まない「白夜」が起こるのは、地球がどうなっているからか。",
 		"answer": "地軸を傾けて公転している",
 		"distractors": [

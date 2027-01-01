@@ -2,7 +2,7 @@
 	{
 		"id": "culture-001",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "映画『ローマの休日』で、アン王女を演じた俳優は誰か。",
 		"answer": "オードリー・ヘプバーン",
 		"distractors": [
@@ -102,7 +102,7 @@
 	{
 		"id": "culture-009",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "『イエスタデイ』『レット・イット・ビー』で知られる、イギリスのリヴァプール出身のバンドは何か。",
 		"answer": "ビートルズ",
 		"distractors": ["ローリング・ストーンズ", "クイーン", "オアシス"],
@@ -170,7 +170,7 @@
 	{
 		"id": "culture-014",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "漫画『鉄腕アトム』『ブラック・ジャック』の作者は誰か。",
 		"answer": "手塚治虫",
 		"distractors": ["石ノ森章太郎", "藤子・F・不二雄", "赤塚不二夫"],
@@ -242,7 +242,7 @@
 	{
 		"id": "culture-020",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "将棋で、将棋盤のマス目は全部でいくつあるか。",
 		"answer": "81",
 		"distractors": ["64", "72", "100"],
@@ -366,7 +366,7 @@
 	{
 		"id": "culture-030",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "ニューヨークの自由の女神像は、どの国から贈られたか。",
 		"answer": "フランス",
 		"distractors": ["イギリス", "イタリア", "スペイン"],
@@ -502,7 +502,7 @@
 	{
 		"id": "culture-041",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "農民に雇われた侍が野武士と戦う姿を描いた、黒澤明監督の1954年の映画は何か。",
 		"answer": "七人の侍",
 		"distractors": ["用心棒", "羅生門", "隠し砦の三悪人"],
@@ -526,7 +526,7 @@
 	{
 		"id": "culture-043",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "映画『タイタニック』『アバター』の監督は誰か。",
 		"answer": "ジェームズ・キャメロン",
 		"distractors": [
@@ -594,7 +594,7 @@
 	{
 		"id": "culture-047",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "映画シリーズの主人公インディ・ジョーンズが専門とする学問は何か。",
 		"answer": "考古学",
 		"distractors": ["天文学", "地質学", "植物学"],
@@ -806,7 +806,7 @@
 	{
 		"id": "culture-063",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "特撮番組の初代『ウルトラマン』が、地球上で活動できる時間はおよそ何分か。",
 		"answer": "3分",
 		"distractors": ["1分", "5分", "10分"],
@@ -914,7 +914,7 @@
 	{
 		"id": "culture-071",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "宝塚歌劇団の5つの組に含まれないのはどれか。",
 		"answer": "風組",
 		"distractors": ["花組", "雪組", "宙組"],
@@ -926,7 +926,7 @@
 	{
 		"id": "culture-072",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "『ダンシング・クイーン』で知られるポップグループ、ABBAはどこの国の出身か。",
 		"answer": "スウェーデン",
 		"distractors": ["ノルウェー", "オランダ", "デンマーク"],
@@ -950,7 +950,7 @@
 	{
 		"id": "culture-074",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "アルバム『スリラー』で知られ、「ムーンウォーク」を広めた歌手は誰か。",
 		"answer": "マイケル・ジャクソン",
 		"distractors": [
@@ -1018,7 +1018,7 @@
 	{
 		"id": "culture-079",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "NHKの番組『プロジェクトX〜挑戦者たち〜』の主題歌となった、中島みゆきの曲は何か。",
 		"answer": "地上の星",
 		"distractors": ["時代", "糸", "空と君のあいだに"],
@@ -1154,7 +1154,7 @@
 	{
 		"id": "culture-090",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "巨大な壁に囲まれた街に暮らす人類の戦いを描いた漫画『進撃の巨人』の作者は誰か。",
 		"answer": "諫山創",
 		"distractors": ["荒川弘", "久保帯人", "岸本斉史"],
@@ -1166,7 +1166,7 @@
 	{
 		"id": "culture-091",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "漫画『ドラえもん』で、ドラえもんが苦手とする動物は何か。",
 		"answer": "ネズミ",
 		"distractors": ["ヘビ", "犬", "カエル"],
@@ -1250,7 +1250,7 @@
 	{
 		"id": "culture-098",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "漫画『ヒカルの碁』で、主人公のヒカルに取りつく平安時代の棋士の霊の名は何か。",
 		"answer": "藤原佐為",
 		"distractors": ["塔矢アキラ", "安倍晴明", "本因坊秀策"],
@@ -1350,7 +1350,7 @@
 	{
 		"id": "culture-106",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "漫画『ちびまる子ちゃん』の舞台となっている、作者さくらももこの出身地は、現在の何県にあるか。",
 		"answer": "静岡県",
 		"distractors": ["神奈川県", "埼玉県", "千葉県"],
@@ -1374,7 +1374,7 @@
 	{
 		"id": "culture-108",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "漫画『こちら葛飾区亀有公園前派出所』の主人公の名は何か。",
 		"answer": "両津勘吉",
 		"distractors": ["中川圭一", "大原大次郎", "本田速人"],
@@ -1386,7 +1386,7 @@
 	{
 		"id": "culture-109",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "漫画『鬼滅の刃』の物語の舞台となっている、日本の時代はいつか。",
 		"answer": "大正時代",
 		"distractors": ["明治時代", "江戸時代", "昭和時代"],
@@ -1446,7 +1446,7 @@
 	{
 		"id": "culture-114",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "将棋で、同じ縦の筋に自分の歩を2枚置いてしまう反則を何というか。",
 		"answer": "二歩",
 		"distractors": ["打ち歩詰め", "千日手", "待った"],
@@ -1470,7 +1470,7 @@
 	{
 		"id": "culture-116",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "囲碁の正式な対局に使われる碁盤には、縦横それぞれ何本の線があるか。",
 		"answer": "19本",
 		"distractors": ["9本", "13本", "15本"],
@@ -1554,7 +1554,7 @@
 	{
 		"id": "culture-123",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "ボウリングで、3回続けてストライクを出すことを何というか。",
 		"answer": "ターキー",
 		"distractors": ["ダブル", "スペア", "スプリット"],
@@ -1590,7 +1590,7 @@
 	{
 		"id": "culture-126",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "釣りで「外道」とは、どのような魚のことか。",
 		"answer": "狙ったものとは違う魚",
 		"distractors": ["毒をもつ魚", "放流された養殖の魚", "規定より小さい魚"],
@@ -1786,7 +1786,7 @@
 	{
 		"id": "culture-142",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "キャンプで、テントやタープを地面に固定するために打ち込む杭を何というか。",
 		"answer": "ペグ",
 		"distractors": ["ポール", "ランタン", "コッヘル"],
@@ -1822,7 +1822,7 @@
 	{
 		"id": "culture-145",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "9×9のマスに、列やブロックで重ならないように1から9の数字を入れるパズルは何か。",
 		"answer": "数独",
 		"distractors": ["魔方陣", "クロスワードパズル", "ノノグラム"],
@@ -1834,7 +1834,7 @@
 	{
 		"id": "culture-146",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "日本三名園のうち、岡山市にある庭園は何か。",
 		"answer": "後楽園",
 		"distractors": ["兼六園", "偕楽園", "栗林公園"],
@@ -1846,7 +1846,7 @@
 	{
 		"id": "culture-147",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "巨大水槽「黒潮の海」で、ジンベエザメやマンタが泳ぐ姿を見られる水族館は何か。",
 		"answer": "沖縄美ら海水族館",
 		"distractors": ["海遊館", "名古屋港水族館", "鴨川シーワールド"],
@@ -2006,7 +2006,7 @@
 	{
 		"id": "culture-160",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "1983年に開園した東京ディズニーランドは、どの都市にあるか。",
 		"answer": "浦安市",
 		"distractors": ["市川市", "船橋市", "木更津市"],
@@ -2054,7 +2054,7 @@
 	{
 		"id": "culture-164",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "上半身がライオンで下半身が魚の像「マーライオン」が象徴となっている国はどこか。",
 		"answer": "シンガポール",
 		"distractors": ["マレーシア", "タイ", "インドネシア"],
@@ -2186,7 +2186,7 @@
 	{
 		"id": "culture-174",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "「ムーミン」シリーズの作者トーベ・ヤンソンは、どこの国の作家か。",
 		"answer": "フィンランド",
 		"distractors": ["ノルウェー", "アイスランド", "デンマーク"],
@@ -2334,7 +2334,7 @@
 	{
 		"id": "culture-185",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "1996年にバンダイが発売して大流行した、卵形の携帯育成ゲームは何か。",
 		"answer": "たまごっち",
 		"distractors": ["デジタルモンスター", "ポケットピカチュウ", "ファービー"],
@@ -2382,7 +2382,7 @@
 	{
 		"id": "culture-189",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "1974年に誕生し、身長がりんご5個分とされるサンリオのキャラクターは何か。",
 		"answer": "ハローキティ",
 		"distractors": ["マイメロディ", "キキ&ララ", "けろけろけろっぴ"],
@@ -2446,7 +2446,7 @@
 	{
 		"id": "culture-194",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "ゾンビ映画の撮影隊を描き、2018年に低予算ながら口コミで大ヒットした上田慎一郎監督の映画は何か。",
 		"answer": "カメラを止めるな!",
 		"distractors": [
@@ -2474,7 +2474,7 @@
 	{
 		"id": "culture-196",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "映画「ハリー・ポッター」シリーズで、主人公のハリーを演じた俳優は誰か。",
 		"answer": "ダニエル・ラドクリフ",
 		"distractors": [
@@ -2490,7 +2490,7 @@
 	{
 		"id": "culture-197",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "映画「パイレーツ・オブ・カリビアン」シリーズで、海賊ジャック・スパロウを演じた俳優は誰か。",
 		"answer": "ジョニー・デップ",
 		"distractors": [
@@ -2550,7 +2550,7 @@
 	{
 		"id": "culture-201",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "2003年にNHKで放送が始まり、日本の「韓流ブーム」のきっかけとなった韓国ドラマは何か。",
 		"answer": "冬のソナタ",
 		"distractors": ["宮廷女官チャングムの誓い", "愛の不時着", "梨泰院クラス"],
@@ -2562,7 +2562,7 @@
 	{
 		"id": "culture-202",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "「倍返しだ!」の台詞が流行した、堺雅人主演のドラマ『半沢直樹』で、主人公の勤め先は何か。",
 		"answer": "銀行",
 		"distractors": ["警察", "病院", "新聞社"],
@@ -2574,7 +2574,7 @@
 	{
 		"id": "culture-203",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "ドラマ『孤独のグルメ』で、各地の店を訪れて食事をする主人公の井之頭五郎を演じる俳優は誰か。",
 		"answer": "松重豊",
 		"distractors": ["佐々木蔵之介", "遠藤憲一", "光石研"],
@@ -2634,7 +2634,7 @@
 	{
 		"id": "culture-208",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "2024年のNHK大河ドラマ『光る君へ』の主人公で、吉高由里子が演じた人物は誰か。",
 		"answer": "紫式部",
 		"distractors": ["清少納言", "小野小町", "和泉式部"],
@@ -2670,7 +2670,7 @@
 	{
 		"id": "culture-211",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "星野源の『恋』に合わせた「恋ダンス」が話題となった、2016年のTBSのドラマは何か。",
 		"answer": "逃げるは恥だが役に立つ",
 		"distractors": [
@@ -2698,7 +2698,7 @@
 	{
 		"id": "culture-213",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "テレビ朝日系の刑事ドラマ『相棒』で、特命係の杉下右京を演じる俳優は誰か。",
 		"answer": "水谷豊",
 		"distractors": ["寺脇康文", "反町隆史", "及川光博"],
@@ -2762,7 +2762,7 @@
 	{
 		"id": "culture-218",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "ディズニー映画『アナと雪の女王』に登場する、夏にあこがれる雪だるまの名は何か。",
 		"answer": "オラフ",
 		"distractors": ["スヴェン", "クリストフ", "ハンス"],
@@ -2882,7 +2882,7 @@
 	{
 		"id": "culture-226",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "『Make you happy』の「縄跳びダンス」で話題となった、日韓合同のオーディションから生まれた9人組のグループは何か。",
 		"answer": "NiziU",
 		"distractors": ["JO1", "IZ*ONE", "Kep1er"],
@@ -2918,7 +2918,7 @@
 	{
 		"id": "culture-229",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "2011年に「AKB48の公式ライバル」として結成されたアイドルグループは何か。",
 		"answer": "乃木坂46",
 		"distractors": ["欅坂46", "SKE48", "ももいろクローバーZ"],
@@ -2970,7 +2970,7 @@
 	{
 		"id": "culture-233",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "「アイドルとメタルの融合」をテーマとし、『ギミチョコ!!』の動画で海外でも人気となったグループは何か。",
 		"answer": "BABYMETAL",
 		"distractors": ["BAND-MAID", "SCANDAL", "でんぱ組.inc"],
@@ -2982,7 +2982,7 @@
 	{
 		"id": "culture-234",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "韓国のグループBTSが、2020年に初めて全米シングルチャートの1位を獲得した英語の曲は何か。",
 		"answer": "Dynamite",
 		"distractors": ["Butter", "Permission to Dance", "FAKE LOVE"],
@@ -3006,7 +3006,7 @@
 	{
 		"id": "culture-236",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "2023年に大ヒットしたYOASOBIの曲『アイドル』は、どのアニメのオープニングテーマか。",
 		"answer": "【推しの子】",
 		"distractors": ["ぼっち・ざ・ろっく!", "BEASTARS", "葬送のフリーレン"],
@@ -3054,7 +3054,7 @@
 	{
 		"id": "culture-240",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "2020年に『うっせぇわ』でメジャーデビューし、素顔を見せずに活動する歌手は誰か。",
 		"answer": "Ado",
 		"distractors": ["Aimer", "ずっと真夜中でいいのに。", "yama"],
@@ -3130,7 +3130,7 @@
 	{
 		"id": "culture-246",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "尾田栄一郎の漫画『ONE PIECE』で、「三刀流」の剣士として麦わらの一味に加わる人物は誰か。",
 		"answer": "ロロノア・ゾロ",
 		"distractors": ["サンジ", "ウソップ", "フランキー"],
@@ -3142,7 +3142,7 @@
 	{
 		"id": "culture-247",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "岸本斉史の漫画『NARUTO -ナルト-』の主人公うずまきナルトが目指す、里の長の地位は何か。",
 		"answer": "火影",
 		"distractors": ["風影", "水影", "雷影"],
@@ -3190,7 +3190,7 @@
 	{
 		"id": "culture-251",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "古舘春一の漫画『ハイキュー!!』が描くスポーツは何か。",
 		"answer": "バレーボール",
 		"distractors": ["卓球", "バドミントン", "ハンドボール"],
@@ -3226,7 +3226,7 @@
 	{
 		"id": "culture-254",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "漫画『葬送のフリーレン』の主人公で、長い寿命をもつフリーレンの種族は何か。",
 		"answer": "エルフ",
 		"distractors": ["ドワーフ", "ホビット", "ドラゴン"],
@@ -3350,7 +3350,7 @@
 	{
 		"id": "culture-264",
 		"topic": "c",
-		"level": 1,
+		"level": 2,
 		"question": "ゲーム「どうぶつの森」シリーズで、家を用意して主人公にローンを負わせるタヌキは誰か。",
 		"answer": "たぬきち",
 		"distractors": ["とたけけ", "しずえ", "つねきち"],
@@ -3554,7 +3554,7 @@
 	{
 		"id": "culture-281",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "古典落語『時そば』で、客の男が勘定をごまかすために途中で屋台の主人に尋ねたことは何か。",
 		"answer": "時刻",
 		"distractors": ["天気", "店の名", "そばの産地"],
@@ -3686,7 +3686,7 @@
 	{
 		"id": "culture-292",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "釣りで、釣った魚を生きたまま水に戻すことを何というか。",
 		"answer": "キャッチ・アンド・リリース",
 		"distractors": ["ストリンガー", "フィッシュグリップ", "コマセ"],
@@ -3722,7 +3722,7 @@
 	{
 		"id": "culture-295",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "豪華な設備や食事とともに自然を楽しむ「グランピング」は、キャンプと何を合わせた言葉か。",
 		"answer": "グラマラス",
 		"distractors": ["グランド", "グリーン", "グラウンド"],
@@ -3758,7 +3758,7 @@
 	{
 		"id": "culture-298",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "組み立て式のブロック玩具「レゴ」を生んだのは、どこの国の会社か。",
 		"answer": "デンマーク",
 		"distractors": ["ドイツ", "スイス", "アメリカ"],
@@ -3810,7 +3810,7 @@
 	{
 		"id": "culture-302",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "ポーカーで、同じマークの10、J、Q、K、Aがそろった役を何というか。",
 		"answer": "ロイヤルフラッシュ",
 		"distractors": ["フルハウス", "フォーカード", "ストレート"],
@@ -3846,7 +3846,7 @@
 	{
 		"id": "culture-305",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "百人一首の絵札を使い、引いた札の人物の姿で手持ちの札が増減する遊びは何か。",
 		"answer": "坊主めくり",
 		"distractors": ["ちらし取り", "源平合戦", "青冠"],
@@ -3954,7 +3954,7 @@
 	{
 		"id": "culture-314",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "アガサ・クリスティの小説で、セント・メアリ・ミード村に暮らす老婦人の探偵は誰か。",
 		"answer": "ミス・マープル",
 		"distractors": ["ミス・レモン", "ハドスン夫人", "アリアドニ・オリヴァ"],
@@ -3978,7 +3978,7 @@
 	{
 		"id": "culture-316",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "コナン・ドイルの小説で、シャーロック・ホームズの相棒となるワトスンの職業は何か。",
 		"answer": "医師",
 		"distractors": ["弁護士", "警察官", "新聞記者"],
@@ -4050,7 +4050,7 @@
 	{
 		"id": "culture-322",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "太古の樹木の樹脂が地中で固まってでき、昆虫が閉じ込められていることもある宝石は何か。",
 		"answer": "琥珀",
 		"distractors": ["珊瑚", "黒曜石", "翡翠"],
@@ -4110,7 +4110,7 @@
 	{
 		"id": "culture-327",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "「雪の妖精」とも呼ばれて人気の、北海道にすむ、白く丸い顔と長い尾をもつ小鳥は何か。",
 		"answer": "シマエナガ",
 		"distractors": ["シジュウカラ", "ヤマガラ", "ゴジュウカラ"],
@@ -4122,7 +4122,7 @@
 	{
 		"id": "culture-328",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "2010年に九州新幹線の全線開業を前に登場した、赤いほっぺの熊本県のキャラクターは何か。",
 		"answer": "くまモン",
 		"distractors": ["ひこにゃん", "せんとくん", "ふなっしー"],
@@ -4198,7 +4198,7 @@
 	{
 		"id": "culture-334",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "2016年にピコ太郎の『PPAP』が世界に広まった。その歌詞で、アップルと合わせるものは何か。",
 		"answer": "ペン",
 		"distractors": ["ピン", "ピザ", "パイ"],
@@ -4250,7 +4250,7 @@
 	{
 		"id": "culture-338",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "アイドルやキャラクターなど、自分が熱心に応援する対象にお金や時間を使う活動を何というか。",
 		"answer": "推し活",
 		"distractors": ["終活", "朝活", "婚活"],
@@ -4286,7 +4286,7 @@
 	{
 		"id": "culture-341",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "再生中の動画の上に、視聴者のコメントが流れて表示されることで知られる日本の動画サービスは何か。",
 		"answer": "ニコニコ動画",
 		"distractors": ["YouTube", "TVer", "ABEMA"],
@@ -4326,7 +4326,7 @@
 	{
 		"id": "culture-344",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "2001年に大阪市に開園した、ハリウッド映画などを題材とするテーマパークの略称は何か。",
 		"answer": "USJ",
 		"distractors": ["TDS", "USF", "TDL"],
@@ -4414,7 +4414,7 @@
 	{
 		"id": "culture-351",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "高さ828mの超高層ビル「ブルジュ・ハリファ」がある都市はどこか。",
 		"answer": "ドバイ",
 		"distractors": ["アブダビ", "ドーハ", "リヤド"],
@@ -4526,7 +4526,7 @@
 	{
 		"id": "culture-360",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "朱色の鳥居が連なる「千本鳥居」で外国人観光客にも人気の、京都市の神社は何か。",
 		"answer": "伏見稲荷大社",
 		"distractors": ["平安神宮", "北野天満宮", "貴船神社"],
@@ -4538,7 +4538,7 @@
 	{
 		"id": "culture-361",
 		"topic": "a",
-		"level": 1,
+		"level": 2,
 		"question": "映画の撮影で使う、この道具は何か。",
 		"answer": "カチンコ",
 		"distractors": ["メガホン", "レフ板", "ガンマイク"],
@@ -4580,7 +4580,7 @@
 	{
 		"id": "culture-363",
 		"topic": "b",
-		"level": 1,
+		"level": 2,
 		"question": "店に置かれ、硬貨を入れて聴きたい曲を選ぶこの機械を何というか。",
 		"answer": "ジュークボックス",
 		"distractors": ["シンセサイザー", "オルゴール", "蓄音機"],
@@ -4813,7 +4813,7 @@
 	{
 		"id": "culture-374",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "短い足と大きな立ち耳を持つ、この犬の種類は何か。",
 		"answer": "ウェルシュ・コーギー",
 		"distractors": ["ビーグル", "柴犬", "ダックスフント"],
@@ -4834,7 +4834,7 @@
 	{
 		"id": "culture-375",
 		"topic": "d",
-		"level": 1,
+		"level": 2,
 		"question": "耳の形に特徴がある、この猫の種類は何か。",
 		"answer": "スコティッシュフォールド",
 		"distractors": ["マンチカン", "ペルシャ", "シャム"],
@@ -4897,7 +4897,7 @@
 	{
 		"id": "culture-378",
 		"topic": "e",
-		"level": 1,
+		"level": 2,
 		"question": "この城がある国はどこか。",
 		"answer": "ドイツ",
 		"distractors": ["フランス", "オーストリア", "イギリス"],

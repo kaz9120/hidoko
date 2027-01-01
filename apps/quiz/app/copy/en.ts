@@ -35,7 +35,7 @@ export const en = {
 	modes: {
 		plan: "Today’s study",
 		quick: "Mixed",
-		train: "By subject",
+		train: "Practice",
 		weak: "Weak spots",
 		review: "Review",
 		mock: "Mock exam",
@@ -59,12 +59,16 @@ export const en = {
 	},
 
 	train: {
-		page: "Practice by subject",
+		page: "Practice",
 		description:
-			"Practice 10 subjects and the news of 2026, one topic at a time. Questions are in Japanese.",
+			"Practice 10 subjects and the news of 2026 by topic and difficulty. Questions are in Japanese.",
 		subject: "Subject",
 		topic: "Topic",
 		all: "All",
+		level: "Difficulty",
+		level1: "Basic",
+		level2: "Standard",
+		level3: "Hard",
 		count: "Questions",
 		countOption: "{count}",
 		start: "Start",
