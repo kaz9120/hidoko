@@ -122,7 +122,7 @@ export const ja: Translation<typeof en> = {
 	stats: {
 		page: "分析",
 		description: "通知表、続けた日数、難易度とジャンルごとの正答率を見ます。",
-		forecast: "予想得点の目安",
+		forecast: "知識検定の予想得点",
 		// 週ごとの折れ線。下は、線に重ねると出る文
 		trend: "正答率の推移",
 		trendWeek: "{date}からの週 {rate}",
@@ -144,9 +144,10 @@ export const ja: Translation<typeof en> = {
 		clearConfirm: "記録を消す",
 	},
 
-	// 分析の「解いた日」
+	// 分析で、予想得点の右に出る日数と、その下の日ごとの表
 	calendar: {
-		total: "解いた日",
+		// 続けた日数ではなく、1 問でも解いた日をすべて数えたもの
+		total: "これまでの学習日数",
 		// 数の後ろに付く
 		unit: "日",
 		// 表の読み上げ用

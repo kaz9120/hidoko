@@ -1,19 +1,17 @@
 import { fill } from "app-kit/copy";
-import { XIcon } from "lucide-react";
 import { useEffect, useMemo } from "react";
-import { useNavigate } from "react-router";
 import { Button } from "takibi-design-system";
 import { AnswerConstellation } from "~/components/answer-constellation";
 import { GenreBreakdown } from "~/components/genre-breakdown";
 import { HighlightList } from "~/components/highlight-list";
 import { QuestionList } from "~/components/question-list";
-import { ReportLink } from "~/components/report-link";
 import { SendChallenge } from "~/components/send-challenge";
+import { TabBar } from "~/components/tab-bar";
 import { compareScore } from "~/lib/challenge";
 import { examVerdict } from "~/lib/coach";
 import { EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
 import { highlightsOf } from "~/lib/highlights";
-import { useCopy, useLocalePath } from "~/lib/locale";
+import { useCopy } from "~/lib/locale";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { loadedQuestion } from "~/lib/questions";
 import { nextRequest, type QuizSession } from "~/lib/quiz";
@@ -23,8 +21,6 @@ import { progressStore } from "~/lib/store";
 export function QuizResult({ session }: { session: QuizSession }) {
 	const copy = useCopy();
 	const text = copy.result;
-	const path = useLocalePath();
-	const navigate = useNavigate();
 	const { start, pending } = useStartQuiz();
 	const results = session.items.flatMap((item) => {
 		const question = loadedQuestion(item.questionId);
@@ -84,21 +80,12 @@ export function QuizResult({ session }: { session: QuizSession }) {
 
 	return (
 		<main className="isolate overflow-x-clip text-fg">
-			<div className="mx-auto flex w-full max-w-narrow flex-col gap-10 px-5 pb-12">
-				<section className="relative flex min-h-dvh flex-col gap-4 pb-6">
+			<div className="mx-auto flex w-full max-w-narrow flex-col gap-10 px-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+				<section className="relative flex min-h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] flex-col gap-4 pb-4">
 					<h1 className="sr-only">
 						{fill(text.title, { mode: copy.modes[session.mode] })}
 					</h1>
-					<Button
-						aria-label={copy.common.backHome}
-						className="absolute top-2 -left-3 z-10 size-11"
-						onClick={() => navigate(path("/"))}
-						size="icon"
-						variant="ghost"
-					>
-						<XIcon className="size-5" />
-					</Button>
-					<div className="flex flex-2 flex-col pt-10">
+					<div className="flex flex-2 flex-col pt-4">
 						<AnswerConstellation stars={stars} />
 					</div>
 					<div className="flex flex-col gap-2 text-center">
@@ -142,7 +129,7 @@ export function QuizResult({ session }: { session: QuizSession }) {
 						)}
 						<HighlightList items={highlights} />
 					</div>
-					<div className="flex flex-1 flex-col justify-end gap-2.5 pt-10">
+					<div className="flex flex-1 flex-col justify-end gap-2.5 pt-6">
 						{missed.length > 0 && (
 							<Button
 								className="h-15 rounded-lg font-semibold text-lg"
@@ -204,9 +191,8 @@ export function QuizResult({ session }: { session: QuizSession }) {
 						/>
 					</section>
 				)}
-
-				<ReportLink />
 			</div>
+			<TabBar />
 		</main>
 	);
 }
