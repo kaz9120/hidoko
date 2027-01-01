@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.23.0...quiz-v1.24.0) (2027-01-01)
+
+
+### Features
+
+* **quiz:** 分析で難易度別の正答率を見られるようにする ([#484](https://github.com/kaz9120/hidoko/issues/484)) ([765e508](https://github.com/kaz9120/hidoko/commit/765e5086c60af210109826305ecc55cc9afd9484))
+
 ## [1.23.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.22.0...quiz-v1.23.0) (2027-01-01)
 
 
