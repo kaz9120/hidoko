@@ -122,7 +122,7 @@ export default function Stats() {
 				</Section>
 			)}
 
-			<Section title={stats.bySubject}>
+			<Section title={stats.accuracy}>
 				<GenreAccuracy progress={progress} />
 			</Section>
 

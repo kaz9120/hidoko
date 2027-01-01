@@ -121,7 +121,7 @@ export const ja: Translation<typeof en> = {
 
 	stats: {
 		page: "分析",
-		description: "通知表、続けた日数、ジャンルごとの正答率を見ます。",
+		description: "通知表、続けた日数、難易度とジャンルごとの正答率を見ます。",
 		forecast: "予想得点の目安",
 		// 週ごとの折れ線。下は、線に重ねると出る文
 		trend: "正答率の推移",
@@ -132,7 +132,8 @@ export const ja: Translation<typeof en> = {
 		almost: "あと少し",
 		notYet: "これから",
 		focus: "先に取り組む分野",
-		bySubject: "ジャンルごとの正答率",
+		// 上に難易度ごと、下にジャンルごとの正答率が並ぶ。難易度を押すと、下がその難易度だけになる
+		accuracy: "正答率",
 		clear: "記録をすべて消す",
 		// 「記録をすべて消す」を押したあとの確認
 		clearTitle: "記録をすべて消しますか",

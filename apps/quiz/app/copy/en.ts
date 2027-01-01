@@ -92,7 +92,8 @@ export const en = {
 
 	stats: {
 		page: "Stats",
-		description: "See your report card, streak, and accuracy by subject.",
+		description:
+			"See your report card, streak, and accuracy by difficulty and subject.",
 		forecast: "Estimated score",
 		trend: "Accuracy over time",
 		trendWeek: "Week of {date}: {rate}",
@@ -101,7 +102,7 @@ export const en = {
 		almost: "Almost there",
 		notYet: "Not yet",
 		focus: "Focus areas",
-		bySubject: "Accuracy by subject",
+		accuracy: "Accuracy",
 		clear: "Clear all data",
 		clearTitle: "Clear all data?",
 		clearLead:

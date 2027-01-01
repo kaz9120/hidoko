@@ -11,9 +11,10 @@ const progress = QUESTION_INDEX.filter((_, i) => i % 9 === 0).reduce(
 );
 
 /**
- * ジャンルごとの正答率。マスの 1 つが 1 分野で、行を開くと名前と数字が出る。
+ * 難易度とジャンルごとの正答率。難易度を押すと、下のジャンルがその難易度だけになる。
+ * マスの 1 つが 1 分野で、行を開くと名前と数字が出る。
  *
- * @summary ジャンルごとの正答率
+ * @summary 難易度とジャンルごとの正答率
  */
 const meta = {
 	title: "quiz/GenreAccuracy",
@@ -30,6 +31,13 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
 	play: async ({ canvasElement }) => {
 		canvasElement.querySelector("details")?.setAttribute("open", "");
+	},
+};
+
+/** @summary 基礎だけに絞ったところ */
+export const Basic: Story = {
+	play: async ({ canvasElement }) => {
+		canvasElement.querySelectorAll("button")[1]?.click();
 	},
 };
 
