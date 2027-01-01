@@ -11,7 +11,7 @@ import {
 	smoothedAccuracy,
 	tally,
 } from "./progress";
-import type { QuestionMeta } from "./question-index";
+import type { Level, QuestionMeta } from "./question-index";
 import type { Question } from "./questions";
 
 export interface QuizItem {
@@ -50,6 +50,7 @@ export interface QuizRequest {
 	count: number;
 	genre?: GenreId;
 	topic?: TopicId;
+	level?: Level;
 	/** 挑戦状を送った人の正解数 */
 	rival?: number;
 }
@@ -137,7 +138,8 @@ export function selectQuestions(
 	const pool = questions.filter(
 		(q) =>
 			(!request.genre || q.genre === request.genre) &&
-			(!request.topic || q.topic === request.topic),
+			(!request.topic || q.topic === request.topic) &&
+			(!request.level || q.level === request.level),
 	);
 	switch (request.mode) {
 		case "review":
@@ -154,7 +156,9 @@ export function selectQuestions(
 				random,
 			);
 		case "train":
-			return leastSeen(pool, progress, random).slice(0, request.count);
+			return request.genre
+				? leastSeen(pool, progress, random).slice(0, request.count)
+				: rotateGenres(pool, request.count, progress, random);
 		// 前の版の「今日の学習」。途中の出題から続けて解くときに残っている
 		case "plan":
 		case "quick":

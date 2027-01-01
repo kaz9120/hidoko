@@ -51,7 +51,7 @@ export const ja: Translation<typeof en> = {
 		// 前の版の記録にだけ残っている
 		plan: "今日の学習",
 		quick: "おまかせ",
-		train: "ジャンル別",
+		train: "練習",
 		weak: "苦手克服",
 		review: "復習",
 		mock: "模試",
@@ -83,11 +83,19 @@ export const ja: Translation<typeof en> = {
 	},
 
 	train: {
-		page: "ジャンル別の練習",
-		description: "知識検定の10ジャンルと2026年の時事を、分野ごとに練習します。",
+		page: "練習",
+		description:
+			"知識検定の10ジャンルと2026年の時事を、分野や難易度を選んで練習します。",
 		subject: "ジャンル",
 		topic: "分野",
+		// ジャンル、分野、難易度の、どれでも最初に置く
 		all: "すべて",
+		// 難易度のボタンの、読み上げ用の名前
+		level: "難易度",
+		// 小中学校で習うことだけの問題。時事では、大きく報道された出来事
+		level1: "基礎",
+		level2: "標準",
+		level3: "難問",
 		count: "問題数",
 		countOption: "{count}問",
 		// 問題数の右に置く、始めるボタン

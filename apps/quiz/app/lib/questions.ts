@@ -1,6 +1,6 @@
 import { GENRE_IDS, type GenreId, type TopicId } from "./genres";
 import { idle, prefersLessData } from "./preload";
-import { metaById, type QuestionMeta } from "./question-index";
+import { type Level, metaById, type QuestionMeta } from "./question-index";
 
 export interface QuestionImage {
 	/** 元のファイルの名前（Wikimedia Commons） */
@@ -32,8 +32,11 @@ interface QuestionData {
 	image?: QuestionImage;
 }
 
-export interface Question extends Omit<QuestionData, "topic">, QuestionMeta {
+export interface Question
+	extends Omit<QuestionData, "topic" | "level">,
+		QuestionMeta {
 	topic: TopicId;
+	level: Level;
 }
 
 type Loader = () => Promise<{ default: QuestionData[] }>;
@@ -66,7 +69,12 @@ export function loadGenre(genre: GenreId) {
 	const promise = LOADERS[genre]()
 		.then(({ default: questions }) => {
 			for (const q of questions)
-				loaded.set(q.id, { ...q, genre, topic: q.topic as TopicId });
+				loaded.set(q.id, {
+					...q,
+					genre,
+					topic: q.topic as TopicId,
+					level: q.level as Level,
+				});
 			done.add(genre);
 		})
 		.catch((error: unknown) => {

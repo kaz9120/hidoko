@@ -52,15 +52,19 @@ export const readGenre = (genre: string): StoredQuestion[] =>
 
 const INDEX_PATH = join(DATA_DIR, "../question-index.json");
 
-/** 画面が本文を読まずに集計できるように、分野の記号だけを並べた索引を作る */
+/** 画面が本文を読まずに集計と出題ができるように、分野と難しさだけを並べた索引を作る */
 export function writeIndex() {
 	const index = Object.fromEntries(
-		storedGenres().map((g) => [
-			g,
-			readGenre(g)
-				.map((q) => q.topic)
-				.join(""),
-		]),
+		storedGenres().map((g) => {
+			const questions = readGenre(g);
+			return [
+				g,
+				{
+					topics: questions.map((q) => q.topic).join(""),
+					levels: questions.map((q) => q.level).join(""),
+				},
+			];
+		}),
 	);
 	writeFileSync(INDEX_PATH, `${JSON.stringify(index, null, "\t")}\n`);
 }

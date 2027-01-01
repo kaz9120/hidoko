@@ -63,7 +63,7 @@ describe("出題", () => {
 		expect(picked.some((q) => q.genre === "news-2026")).toBe(false);
 	});
 
-	test("ジャンル別は、まだ解いていない問題を先に出す", () => {
+	test("ジャンルを選んだ練習は、まだ解いていない問題を先に出す", () => {
 		const pool = QUESTION_INDEX.filter((q) => q.genre === "science");
 		const progress = pool
 			.slice(5)
@@ -80,6 +80,17 @@ describe("出題", () => {
 				.map((q) => q.id)
 				.sort(),
 		);
+	});
+
+	test("難しさだけを選んだ練習は、その難しさの問題を 10 ジャンルから出す", () => {
+		const picked = selectQuestions(
+			{ mode: "train", level: 1, count: 10 },
+			QUESTION_INDEX,
+			EMPTY_PROGRESS,
+			NOW,
+		);
+		expect(picked.map((q) => q.genre)).toEqual([...EXAM_GENRE_IDS]);
+		expect(picked.every((q) => q.level === 1)).toBe(true);
 	});
 
 	test("続けて解く数は、残っている復習の数に合わせ、なければおまかせにする", () => {
