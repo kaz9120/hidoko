@@ -6,6 +6,9 @@
 type Rgb = readonly [number, number, number];
 
 export interface Palette {
+	/** 昼は星を出さず、木立を描く */
+	isDay: boolean;
+	leaf: Rgb;
 	/** 炎の色。0 が縁、最後が芯 */
 	fire: string[];
 	surface: string;
@@ -47,7 +50,7 @@ const mix = (from: Rgb, to: Rgb, k: number): Rgb => [
 	Math.round(from[1] + (to[1] - from[1]) * k),
 	Math.round(from[2] + (to[2] - from[2]) * k),
 ];
-const rgba = ([r, g, b]: Rgb, a: number) => `rgba(${r},${g},${b},${a})`;
+export const rgba = ([r, g, b]: Rgb, a: number) => `rgba(${r},${g},${b},${a})`;
 
 /** 今の夜と昼に合わせて、Takibi の色を読む */
 export function readPalette(): Palette {
@@ -56,6 +59,8 @@ export function readPalette(): Palette {
 	const isLight = document.documentElement.dataset.theme === "light";
 	const stops = (isLight ? LIGHT_FIRE : DARK_FIRE).map((n) => parse(get(n)));
 	return {
+		isDay: isLight,
+		leaf: parse(get("--moss")),
 		fire: Array.from({ length: FIRE_STEPS }, (_, i) => {
 			const at = (i / (FIRE_STEPS - 1)) * (stops.length - 1);
 			return rgba(mix(stops[Math.floor(at)], stops[Math.ceil(at)], at % 1), 1);
@@ -74,7 +79,7 @@ export function readPalette(): Palette {
 }
 
 /** 番号ごとに決まる、0 以上 1 未満の数 */
-const seeded = (n: number) => {
+export const seeded = (n: number) => {
 	const s = Math.sin(n * 127.1) * 43758.5453;
 	return s - Math.floor(s);
 };
@@ -93,7 +98,12 @@ function noise(x: number, y: number) {
 	);
 }
 
-function dot(c: CanvasRenderingContext2D, x: number, y: number, r: number) {
+export function dot(
+	c: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	r: number,
+) {
 	c.beginPath();
 	c.arc(x, y, r, 0, Math.PI * 2);
 	c.fill();
@@ -220,6 +230,9 @@ export function drawLogs(
 	}
 }
 
+/** 地面の丘の、横の半径 */
+export const groundRadius = (width: number) => Math.max(420, width * 0.75);
+
 /** 地面の丘。頂が (x, y) に来る */
 export function drawGround(
 	c: CanvasRenderingContext2D,
@@ -229,7 +242,7 @@ export function drawGround(
 	width: number,
 	height: number,
 ) {
-	const rx = Math.max(420, width * 0.75);
+	const rx = groundRadius(width);
 	c.fillStyle = palette.surface;
 	c.beginPath();
 	c.ellipse(x, y + 60, rx, 60, 0, 0, Math.PI * 2);
@@ -237,7 +250,7 @@ export function drawGround(
 	c.fillRect(0, y + 60, width, Math.max(0, height - y - 60));
 }
 
-/** 光る星。芯のまわりに、うすくにじむ光を重ねる */
+/** 光る星。夜は芯のまわりに、うすくにじむ光を重ねる */
 export function drawStar(
 	c: CanvasRenderingContext2D,
 	palette: Palette,
@@ -245,11 +258,13 @@ export function drawStar(
 	y: number,
 	r: number,
 ) {
-	const g = c.createRadialGradient(x, y, 0, x, y, r * 4);
-	g.addColorStop(0, rgba(palette.star, 0.32));
-	g.addColorStop(1, rgba(palette.star, 0));
-	c.fillStyle = g;
-	c.fillRect(x - r * 4, y - r * 4, r * 8, r * 8);
+	if (!palette.isDay) {
+		const g = c.createRadialGradient(x, y, 0, x, y, r * 4);
+		g.addColorStop(0, rgba(palette.star, 0.32));
+		g.addColorStop(1, rgba(palette.star, 0));
+		c.fillStyle = g;
+		c.fillRect(x - r * 4, y - r * 4, r * 8, r * 8);
+	}
 	c.fillStyle = rgba(palette.starCore, 1);
 	dot(c, x, y, r);
 }
@@ -307,7 +322,7 @@ const PLACES: [x: number, y: number][] = [
 ];
 
 /** 画面の上の見出しに、星が重ならないように空ける高さ */
-const HEADER = 56;
+export const HEADER = 56;
 
 /**
  * 解いた問題の 1 問が 1 つの星になる。進んだジャンルほど、星座の星が増える。
