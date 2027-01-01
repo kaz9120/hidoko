@@ -1,4 +1,10 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import {
+	applyChange,
+	type Change,
+	EMPTY_STATE,
+	type StudyState,
+} from "../../app/lib/changes";
 import { Device, ID_ORIGIN, ORIGIN, TestApp } from "./harness";
 
 const A = "a@example.com";
@@ -135,6 +141,48 @@ describe("ログイン", () => {
 		expect(app.idSite.refresh.size).toBe(0);
 	});
 
+	test("使うたびに期限が延び、30 日使わなければ切れる", async () => {
+		await device.login(A);
+		const session = [...app.sessions.objects.values()][0];
+		const DAY = 24 * 60 * 60 * 1000;
+		const daysLeft = () =>
+			Math.round(((session?.storage.alarm ?? 0) - Date.now()) / DAY);
+		expect(daysLeft()).toBe(30);
+		if (session) session.storage.alarm = Date.now() + 5 * DAY;
+		await me();
+		expect(daysLeft()).toBe(30);
+
+		await session?.object.alarm();
+		expect(session?.storage.data.size).toBe(0);
+		expect(await me()).toBeNull();
+	});
+
+	test("ログインし直すと、前のログインは使えなくなる", async () => {
+		await device.login(A);
+		const old = new Device(app);
+		old.cookies = new Map(device.cookies);
+		await device.login(B);
+		expect(await me(old)).toBeNull();
+		expect(await me()).toMatchObject({ email: B });
+	});
+
+	test("送り主を示すヘッダがなければ、Origin で確かめる", async () => {
+		await device.login(A);
+		const signOut = (origin?: string) =>
+			device.post(
+				"/api/signout",
+				{},
+				{
+					"sec-fetch-site": "",
+					...(origin ? { origin } : {}),
+				},
+			);
+		expect((await signOut()).status).toBe(403);
+		expect((await signOut("https://evil.example")).status).toBe(403);
+		expect(await me()).not.toBeNull();
+		expect((await signOut(ORIGIN)).status).toBe(200);
+	});
+
 	test("ログアウトすると、トークンを取り消して cookie を消す", async () => {
 		await device.login(A);
 		expect((await device.post("/api/signout", {})).status).toBe(200);
@@ -200,6 +248,154 @@ describe("同期", () => {
 		expect((await sync(device, ["x".repeat(2_000_001)])).status).toBe(413);
 		app.limited = true;
 		expect((await sync(device)).status).toBe(429);
+	});
+
+	test("どの種類の変更も、端末で当てたのと同じ成績になる", async () => {
+		await device.login(A);
+		const changes = [
+			{
+				type: "answer",
+				questionId: "art-001",
+				correct: false,
+				at: 5,
+				day: "2027-01-01",
+			},
+			{
+				type: "answer",
+				questionId: "art-002",
+				correct: true,
+				at: 6,
+				day: "2027-01-01",
+			},
+			{
+				type: "session",
+				session: { at: 7, mode: "mock", total: 2, correct: 1 },
+			},
+			{ type: "bookmark", questionId: "art-001", on: true },
+			{ type: "bookmark", questionId: "art-002", on: true },
+			{ type: "bookmark", questionId: "art-002", on: false },
+			{
+				type: "goal",
+				goal: { target: 400, daily: 20, examDate: "2027-02-07" },
+			},
+			{
+				type: "import",
+				goal: null,
+				progress: {
+					records: {
+						"art-001": {
+							seen: 2,
+							correct: 2,
+							streak: 2,
+							missed: false,
+							first: true,
+							lastAt: 1,
+						},
+					},
+					sessions: [{ at: 1, mode: "quick", total: 10, correct: 9 }],
+					bookmarks: ["art-003"],
+					days: { "2026-12-31": { seen: 2, correct: 2 } },
+				},
+			},
+		] satisfies Change[];
+		const res = await sync(
+			device,
+			changes.map((c, i) => ({ ...c, id: `change-${i}` })),
+		);
+		const { state } = (await res.json()) as { state: StudyState };
+		const expected = changes.reduce(applyChange, EMPTY_STATE);
+		expect(state).toEqual(expected);
+		expect(expected).toEqual({
+			goal: { target: 400, daily: 20, examDate: "2027-02-07" },
+			progress: {
+				records: {
+					"art-001": {
+						seen: 3,
+						correct: 2,
+						streak: 0,
+						missed: true,
+						first: true,
+						lastAt: 5,
+					},
+					"art-002": {
+						seen: 1,
+						correct: 1,
+						streak: 1,
+						missed: false,
+						first: true,
+						lastAt: 6,
+					},
+				},
+				sessions: [
+					{ at: 7, mode: "mock", total: 2, correct: 1 },
+					{ at: 1, mode: "quick", total: 10, correct: 9 },
+				],
+				bookmarks: ["art-001", "art-003"],
+				days: {
+					"2027-01-01": { seen: 2, correct: 1 },
+					"2026-12-31": { seen: 2, correct: 2 },
+				},
+			},
+		});
+	});
+
+	test("保存できる大きさを超える変更は断り、それまでの成績は残す", async () => {
+		await device.login(A);
+		await sync(device, [answer("pc-00001")]);
+		const records = Object.fromEntries(
+			Array.from({ length: 20_000 }, (_, i) => [
+				`q-${i}`,
+				{ seen: 1, correct: 1, streak: 1, missed: false, lastAt: 1 },
+			]),
+		);
+		const huge = {
+			id: "huge-0001",
+			type: "import",
+			goal: null,
+			progress: { records },
+		};
+		// 1 回分は受け取れる大きさで、足すと保存できない大きさになる
+		expect(JSON.stringify(huge).length).toBeLessThan(2_000_000);
+		const more = { ...huge, id: "huge-0002" };
+		more.progress = {
+			records: Object.fromEntries(
+				Object.entries(records).map(([k, v]) => [`more-${k}`, v]),
+			),
+		};
+		expect((await sync(device, [huge])).status).toBe(200);
+		expect((await sync(device, [more])).status).toBe(413);
+		const res = await sync(device);
+		const { state } = (await res.json()) as { state: StudyState };
+		expect(Object.keys(state.progress.records)).toHaveLength(20_001);
+	});
+
+	test("形の崩れた依頼では落ちず、制限の仕組みが落ちても同期は止めない", async () => {
+		await device.login(A);
+		for (const body of ["", "{", "null", "1", "[]"]) {
+			const res = await device.request("/api/sync", { method: "POST", body });
+			expect(res.status).toBeWithin(400, 410);
+			const stats = await device.request("/api/answers", {
+				method: "POST",
+				body,
+			});
+			expect(stats.status).toBe(400);
+		}
+		app.env.RL_CLIENT.limit = async () => {
+			throw new Error("down");
+		};
+		expect((await sync(device, [answer("pc-00001")])).status).toBe(200);
+	});
+
+	test("成績やアカウントの入った応答を、ブラウザや途中の機器に残させない", async () => {
+		await device.login(A);
+		const responses = [
+			await device.request("/api/me"),
+			await sync(device, [answer("pc-00001")]),
+			await new Device(app).post("/api/sync", {}),
+		];
+		expect(responses.map((r) => r.headers.get("Cache-Control"))).toEqual(
+			responses.map(() => "no-store"),
+		);
 	});
 
 	test("アカウントが削除されたら、週に 1 回の確認で成績も消える", async () => {
