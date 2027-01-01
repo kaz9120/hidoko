@@ -9,7 +9,7 @@
  */
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { $ } from "bun";
 import pixelmatch from "pixelmatch";
 import { type Browser, chromium } from "playwright";
@@ -37,11 +37,14 @@ async function build(dir: string) {
 
 async function shoot(browser: Browser, dir: string) {
 	const server = Bun.serve({
+		// 同じネットワークのほかの端末からは見えないようにする
+		hostname: "127.0.0.1",
 		port: 0,
 		async fetch(req) {
 			const path = decodeURIComponent(new URL(req.url).pathname);
-			const file = Bun.file(join(dir, path));
-			return (await file.exists())
+			const target = resolve(dir, `.${path}`);
+			const file = Bun.file(target);
+			return target.startsWith(dir + sep) && (await file.exists())
 				? new Response(file)
 				: new Response(null, { status: 404 });
 		},
@@ -75,15 +78,26 @@ async function shoot(browser: Browser, dir: string) {
 					`${server.url}iframe.html?id=${encodeURIComponent(id)}&viewMode=story`,
 					{ waitUntil: "networkidle" },
 				);
-				await page.waitForFunction(() =>
-					/sb-show-(main|errordisplay|nopreview)/.test(document.body.className),
-				);
-				const error = await page.evaluate(() =>
-					document.body.classList.contains("sb-show-main")
-						? null
-						: (document.querySelector("#error-message")?.textContent ??
-							"story を表示できない"),
-				);
+				// play で画像ができるのを待つ story もあるので、表示ではなく終わりを待つ。
+				// 終わりの知らせは失敗しても「success」で届くので、失敗は別に見る
+				const result = await page.waitForFunction(() => {
+					const { __STORYBOOK_ADDONS_CHANNEL__: channel } =
+						window as unknown as {
+							__STORYBOOK_ADDONS_CHANNEL__?: {
+								last(event: string): [{ message?: string }] | undefined;
+							};
+						};
+					if (/sb-show-(errordisplay|nopreview)/.test(document.body.className))
+						return {
+							error:
+								document.querySelector("#error-message")?.textContent ||
+								"story を表示できない",
+						};
+					const threw = channel?.last("playFunctionThrewException");
+					if (threw) return { error: `play: ${threw[0].message}` };
+					return channel?.last("storyFinished") ? { error: null } : null;
+				});
+				const error = (await result.jsonValue())?.error ?? null;
 				if (error !== null) {
 					shots.set(id, { error });
 					continue;
@@ -145,7 +159,12 @@ try {
 			counts.error++;
 			failed = true;
 			console.log(`error: ${id}\n  ${shot.error.split("\n")[0]}`);
-		} else if (!old || "error" in old) {
+		} else if (old && "error" in old) {
+			// 比べられていないので、新しい story と取り違えない
+			counts.error++;
+			failed = true;
+			console.log(`error: ${id}（比べる相手）\n  ${old.error.split("\n")[0]}`);
+		} else if (!old) {
 			counts.new++;
 			console.log(`new: ${id}`);
 			await Bun.write(join(out, `${id}.after.png`), shot.png);
