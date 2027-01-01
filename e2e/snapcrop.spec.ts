@@ -1,16 +1,29 @@
 // 画像を開いて、切り抜き、隠し、保存する。保存した画像の画素まで確かめる。
 
 import { readFile } from "node:fs/promises";
-import type { Page } from "@playwright/test";
-import { expect, ORIGINS, test } from "./fixtures";
+import type { Locator, Page } from "@playwright/test";
+import { expect, ORIGINS, started, test } from "./fixtures";
 
 const SIZE = { width: 800, height: 600 };
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
+/** 開いたときの動きが終わってからの位置 */
+async function settled(target: Locator) {
+	await target.evaluate(async (el) => {
+		for (let at: Element | null = el; at; at = at.parentElement) {
+			await Promise.all(at.getAnimations().map((a) => a.finished));
+		}
+	});
+	const box = await target.boundingBox();
+	if (!box) throw new Error("画像が見えない");
+	return box;
+}
+
 /** 隣り合う画素の色がすべて違う画像を開く */
 async function open(page: Page) {
 	await page.goto(ORIGINS.snapcrop);
+	await started(page);
 	const png = await page.evaluate(({ width, height }) => {
 		const canvas = document.createElement("canvas");
 		Object.assign(canvas, { width, height });
@@ -29,11 +42,10 @@ async function open(page: Page) {
 	});
 	const image = page.getByRole("img", { name: "編集中の画像" });
 	await expect(image).toBeVisible();
-	const box = await image.boundingBox();
-	if (!box) throw new Error("画像が見えない");
-	const scale = box.width / SIZE.width;
 	/** 画像の中の位置から位置まで引く */
 	const drag = async (from: [number, number], to: [number, number]) => {
+		const box = await settled(image);
+		const scale = box.width / SIZE.width;
 		const at = ([x, y]: [number, number]) =>
 			[box.x + x * scale, box.y + y * scale] as const;
 		await page.mouse.move(...at(from));
@@ -71,18 +83,31 @@ async function download(page: Page) {
 			}
 			return same / ((x1 - x0) * (y1 - y0));
 		};
+		/** 開いた画像と色が違う画素の数。隠した範囲（縁の線を含む）の中と外で分ける */
+		const changed = { inside: 0, outside: 0 };
+		for (let i = 0; i < px.length / 4; i++) {
+			const color = [(i * 37) % 256, (i * 91) % 256, i % 251, 255];
+			if (color.every((value, c) => px[i * 4 + c] === value)) continue;
+			const [x, y] = [i % bitmap.width, Math.floor(i / bitmap.width)];
+			const inside = x >= 98 && x <= 302 && y >= 98 && y <= 252;
+			changed[inside ? "inside" : "outside"]++;
+		}
 		return {
 			width: bitmap.width,
 			height: bitmap.height,
-			inside: flat(110, 110, 290, 240),
-			outside: flat(400, 300, 600, 500),
+			flat: flat(110, 110, 290, 240),
+			changed,
 		};
 	}, png);
 }
 
 test("何もしなければ、開いた画像のまま保存する", async ({ page }) => {
 	await open(page);
-	expect(await download(page)).toEqual({ ...SIZE, inside: 0, outside: 0 });
+	expect(await download(page)).toEqual({
+		...SIZE,
+		flat: 0,
+		changed: { inside: 0, outside: 0 },
+	});
 });
 
 test("モザイクをかけた所は、保存した画像でも読めない", async ({ page }) => {
@@ -90,8 +115,8 @@ test("モザイクをかけた所は、保存した画像でも読めない", as
 	await page.getByRole("button", { name: /^モザイク/ }).click();
 	await drag([100, 100], [300, 250]);
 	const saved = await download(page);
-	expect(saved.inside).toBeGreaterThan(0.8);
-	expect(saved.outside).toBe(0);
+	expect(saved.flat).toBeGreaterThan(0.8);
+	expect(saved.changed.outside).toBe(0);
 });
 
 test("比率を決めて切り抜くと、その大きさで保存する", async ({ page }) => {

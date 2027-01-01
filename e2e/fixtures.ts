@@ -5,6 +5,7 @@ import {
 	test as base,
 	expect,
 	type Page,
+	type Request,
 } from "@playwright/test";
 import { MEMBER } from "./member";
 import { ORIGINS } from "./origins";
@@ -47,13 +48,28 @@ async function watch(context: BrowserContext, problems: string[]) {
 	);
 	context.on("weberror", (e) => problems.push(String(e.error())));
 	context.on("console", (message) => {
-		// 読み込みの失敗は、下の response で URL ごとに見る
+		// 読み込みの失敗は、下で URL ごとに見る
 		const text = message.text();
 		if (
 			message.type() === "error" &&
 			!text.startsWith("Failed to load resource")
 		) {
 			problems.push(`console: ${text}`);
+		}
+	});
+	// 応答のないまま終わった読み込み。画面を移ると、前の画面の読み込みは取り消される
+	let opened = 0;
+	const startedAt = new WeakMap<Request, number>();
+	context.on("request", (req) => {
+		if (req.isNavigationRequest()) opened++;
+		startedAt.set(req, opened);
+	});
+	context.on("requestfailed", (req) => {
+		const reason = req.failure()?.errorText;
+		const isCanceled =
+			startedAt.get(req) !== opened || reason === "net::ERR_ABORTED";
+		if (isLocal(req.url()) && !isCanceled) {
+			problems.push(`${reason} ${req.url()}`);
 		}
 	});
 	context.on("response", (res) => {

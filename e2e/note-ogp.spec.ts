@@ -2,7 +2,7 @@
 
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
-import { expect, ORIGINS, test } from "./fixtures";
+import { expect, ORIGINS, started, test } from "./fixtures";
 
 async function download(page: Page) {
 	const [file] = await Promise.all([
@@ -21,6 +21,7 @@ test("題を変えると画像も変わり、開き直しても書きかけが�
 	page,
 }) => {
 	await page.goto(ORIGINS["note-ogp"]);
+	await started(page);
 	const before = await download(page);
 	expect(before).toMatchObject({ width: 2560, height: 1340 });
 	// 何も描かれていない画像は、とても小さく縮む
@@ -41,6 +42,7 @@ test("はじめて開いたときは今日の日付で、見本の古い日付�
 }) => {
 	await page.clock.setFixedTime("2030-04-05T12:00:00+09:00");
 	await page.goto(ORIGINS["note-ogp"]);
+	await started(page);
 	await expect(page.getByRole("textbox", { name: "日付" })).toHaveValue(
 		"2030.4.5",
 	);

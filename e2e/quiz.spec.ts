@@ -5,8 +5,11 @@ import { fillSignIn, signUp } from "./account";
 import { expect, ORIGINS, test } from "./fixtures";
 
 const main = (page: Page) => page.getByRole("main");
-const total = (page: Page) =>
-	main(page).getByRole("button", { name: /^すべて/ });
+/** 全体の正答率 */
+const expectTotal = (page: Page, rate: string) =>
+	expect(main(page).getByRole("button", { name: /^すべて/ })).toHaveText(
+		`すべて${rate}`,
+	);
 
 /** おまかせの 10 問を解き、正解した数を返す */
 async function solve(page: Page) {
@@ -35,7 +38,8 @@ async function solve(page: Page) {
 
 const openStats = async (page: Page) => {
 	await page.goto(`${ORIGINS.quiz}/stats`);
-	await expect(main(page)).toContainText("学習日数");
+	// 端末の成績を読んだあとに出る。先に出した HTML には、いつも成績がない
+	await expect(page.getByRole("img", { name: /^この30週間/ })).toBeVisible();
 };
 
 test("10 問解くと結果が出て、開き直しても成績が残る", async ({ page }) => {
@@ -46,7 +50,7 @@ test("10 問解くと結果が出て、開き直しても成績が残る", async
 
 	await openStats(page);
 	await expect(main(page)).toContainText("これまでの学習日数1日");
-	await expect(total(page)).toContainText(`${correct * 10}%`);
+	await expectTotal(page, `${correct * 10}%`);
 });
 
 test("途中で閉じても、続きから解ける", async ({ page }) => {
@@ -74,7 +78,7 @@ test("最初の版が端末に残した成績を、今の画面で開ける", as
 		);
 	}, at);
 	await openStats(page);
-	await expect(total(page)).toContainText("50%");
+	await expectTotal(page, "50%");
 	for (const path of ["/", "/review", "/report"]) {
 		await page.goto(ORIGINS.quiz + path);
 		await expect(main(page).getByRole("heading").first()).toBeVisible();
@@ -90,26 +94,30 @@ test("ログインする前に解いた成績が、別の端末にも出る。�
 	const account = await signUp(page);
 
 	const logIn = async (on: Page) => {
+		const synced = on.waitForResponse(
+			(res) => res.url().endsWith("/api/sync") && res.ok(),
+		);
 		await on.goto(`${ORIGINS.quiz}/account`);
 		await on.getByRole("link", { name: "ログインする" }).click();
 		await fillSignIn(on, account);
 		await on.getByRole("button", { name: "許可する" }).click();
 		await on.waitForURL(`${ORIGINS.quiz}/account*`);
 		await expect(main(on)).toContainText(account.email);
+		await synced;
 	};
 	await logIn(page);
 
 	const phone = await (await newDevice()).newPage();
 	await logIn(phone);
 	await openStats(phone);
-	await expect(total(phone)).toContainText(`${correct * 10}%`);
+	await expectTotal(phone, `${correct * 10}%`);
 
 	await phone.goto(`${ORIGINS.quiz}/account`);
 	await phone.getByRole("button", { name: "ログアウト" }).click();
 	await expect(phone.getByRole("link", { name: "ログインする" })).toBeVisible();
 	await openStats(phone);
-	await expect(total(phone)).toContainText("—");
+	await expectTotal(phone, "—");
 
 	await openStats(page);
-	await expect(total(page)).toContainText(`${correct * 10}%`);
+	await expectTotal(page, `${correct * 10}%`);
 });

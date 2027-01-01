@@ -1,6 +1,7 @@
 // 書いた記事が残ること。
 
 import { fillSignIn } from "./account";
+import { check } from "./check";
 import { expect, ORIGINS, test } from "./fixtures";
 
 test("ログインして記事を書き、開き直しても残る", async ({ page }) => {
@@ -21,6 +22,9 @@ test("ログインして記事を書き、開き直しても残る", async ({ pa
 	await page.reload();
 	await expect(title).toHaveValue(name);
 	await expect(body).toHaveValue("## 道具\n\n斧を使う。");
+
+	await check(page, page.url());
+	await check(page, `${ORIGINS.studio}/nowhere`);
 
 	await page.goto(ORIGINS.studio);
 	await expect(page.getByRole("link", { name })).toBeVisible();

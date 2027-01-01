@@ -9,17 +9,13 @@ import quiz from "../apps/quiz/app/routes";
 import snapcrop from "../apps/snapcrop/app/routes";
 import studio from "../apps/studio/app/routes";
 import { fillSignIn, signIn } from "./account";
+import { check } from "./check";
 import { expect, ORIGINS, test } from "./fixtures";
 
 interface Route {
 	path?: string;
 	children?: Route[];
 }
-
-const SIZES = [
-	{ width: 360, height: 740 },
-	{ width: 1280, height: 800 },
-];
 
 /** 省ける言語の部分は、"/privacy" と "/en/privacy" のように両方の画面にする */
 function pathsOf(routes: Route[], parent = ""): string[] {
@@ -34,24 +30,23 @@ function pathsOf(routes: Route[], parent = ""): string[] {
 	});
 }
 
-async function check(page: Page, url: string) {
-	for (const size of SIZES) {
-		await page.setViewportSize(size);
-		await page.goto(url);
-		await expect(page.getByRole("heading").first()).toBeVisible();
-		const overflow = await page.evaluate(
-			() => document.documentElement.scrollWidth - window.innerWidth,
-		);
-		expect(overflow, `${url} が ${size.width}px で横にはみ出す`).toBe(0);
-	}
-}
+/** ほかの画面へ移すだけの URL */
+const MOVED: Record<string, string> = {
+	"quiz /report": "/stats",
+	"quiz /en/report": "/en/stats",
+	"hidoko-id /": "/signin",
+	"hidoko-id /account/profile": "/account",
+	"hidoko-id /account/passkeys": "/account/credentials",
+};
 
 const PUBLIC = { homepage, "note-ogp": noteOgp, quiz, snapcrop };
 
 for (const [app, routes] of Object.entries(PUBLIC)) {
 	for (const path of pathsOf(routes)) {
 		test(`${app} ${path}`, async ({ page }) => {
-			await check(page, ORIGINS[app as keyof typeof PUBLIC] + path);
+			const origin = ORIGINS[app as keyof typeof PUBLIC];
+			const to = MOVED[`${app} ${path}`];
+			await check(page, origin + path, to && origin + to);
 			await expect(page.locator("html")).toHaveAttribute(
 				"lang",
 				/^\/en(\/|$)/.test(path) ? "en" : "ja",
@@ -60,25 +55,55 @@ for (const [app, routes] of Object.entries(PUBLIC)) {
 	}
 }
 
+// 配ったリンクは直せないので、前に配った形のまま読めることも兼ねる
+const SHARED = [
+	["通知表", "/report?g=5544332211&p=70&t=all", "自分の通知表を作る"],
+	["挑戦状", "/challenge?q=001002003004005&s=3", "同じ5問に挑戦する"],
+];
+for (const [name, path, button] of SHARED) {
+	test(`quiz 届いた${name}`, async ({ page }) => {
+		await check(page, ORIGINS.quiz + path);
+		await expect(page.getByRole("button", { name: button })).toBeVisible();
+	});
+}
+
 // 同意の画面は、アプリから来たときだけ開ける（login.spec.ts で確かめる）
 const accountPaths = pathsOf(account).filter((p) => p !== "/oauth/authorize");
 const isPrivate = (path: string) => path.startsWith("/account");
 
+/** メールのリンクなどから開く画面は、これがないと別の画面になる */
+const QUERY: Record<string, string> = {
+	"/verify-email": "?email=a@example.com",
+	"/verify-email/password": "?token=a",
+	"/reset/sent": "?email=a@example.com",
+	"/reset/new": "?token=a",
+};
+
+const checkAccount = (page: Page, path: string) => {
+	const origin = ORIGINS["hidoko-id"];
+	const to = MOVED[`hidoko-id ${path}`];
+	return check(page, origin + path + (QUERY[path] ?? ""), to && origin + to);
+};
+
 for (const path of accountPaths.filter((p) => !isPrivate(p))) {
 	test(`hidoko-id ${path}`, async ({ page }) => {
-		await check(page, ORIGINS["hidoko-id"] + path);
+		await checkAccount(page, path);
+		if (QUERY[path]?.startsWith("?token")) {
+			await expect(
+				page.getByRole("textbox", { name: "パスワード" }).first(),
+			).toBeVisible();
+		}
 	});
 }
 
 test("hidoko-id のログイン後の画面", async ({ page }) => {
 	await signIn(page);
 	for (const path of accountPaths.filter(isPrivate)) {
-		await check(page, ORIGINS["hidoko-id"] + path);
-		expect(new URL(page.url()).pathname).toMatch(/^\/account/);
+		await checkAccount(page, path);
 	}
 });
 
-// 作品の画面は studio.spec.ts で確かめる
+// 作品と、ない URL の画面は studio.spec.ts で確かめる
 const studioPaths = pathsOf(studio).filter((p) => !/[:*]/.test(p));
 
 test("studio のログイン後の画面", async ({ page }) => {
