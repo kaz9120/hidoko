@@ -53,7 +53,7 @@ export function AnswerConstellation({ stars }: { stars: AnswerStar[] }) {
 					c,
 					palette,
 					points.filter((p) => p.correct).map((p) => p.at),
-					0.55,
+					0.35,
 				);
 			}
 			for (const { correct, at } of points) {

@@ -16,7 +16,6 @@ import {
 	Progress,
 } from "takibi-design-system";
 import { AnswerCard } from "~/components/answer-card";
-import { Campfire, OVER_FIRE } from "~/components/campfire";
 import { LoadState } from "~/components/load-state";
 import { QuestionCard } from "~/components/question-card";
 import { questionImageUrl } from "~/components/question-figure";
@@ -178,11 +177,6 @@ function Playing({ session }: { session: QuizSession }) {
 		return correct ? "correct" : "wrong";
 	});
 	const bookmarked = progress.bookmarks.includes(question.id);
-	// 正解した分だけ火が育つ。模試では、正誤が分からないように、いつも同じ大きさにする
-	const warmth = atEnd
-		? 0
-		: results.filter(Boolean).length / Math.max(1, items.length);
-
 	return (
 		<div className="isolate flex min-h-dvh flex-col bg-surface text-fg">
 			<header className="sticky top-0 z-10 bg-surface">
@@ -290,17 +284,12 @@ function Playing({ session }: { session: QuizSession }) {
 			</main>
 
 			<div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 pb-[env(safe-area-inset-bottom)]">
-				{/* 長い解説が下を通るときに、火と文字が重なって読めなくならないようにする */}
-				<div className="absolute inset-x-0 bottom-0 -z-20 h-40 bg-linear-to-t from-surface via-surface to-transparent" />
-				<Campfire
-					className="inset-x-0 bottom-0 -z-10 h-80 w-full"
-					level={0.32 + 0.3 * warmth + (revealed && isCorrect ? 0.08 : 0)}
-				/>
+				<div className="absolute inset-x-0 bottom-0 -z-10 h-36 bg-linear-to-t from-surface via-surface to-transparent" />
 				<div className="pointer-events-auto mx-auto flex w-full max-w-narrow gap-3 px-5 pt-3 pb-6">
 					{atEnd && index > 0 && (
 						<Button
 							aria-label={quiz.previous}
-							className={`size-13 rounded-lg ${OVER_FIRE}`}
+							className="size-13 rounded-lg"
 							onClick={() => moveTo(index - 1)}
 							size="icon"
 							variant="secondary"
@@ -310,7 +299,7 @@ function Playing({ session }: { session: QuizSession }) {
 					)}
 					{answered || atEnd ? (
 						<Button
-							className={`h-13 flex-1 rounded-lg font-semibold ${answered ? "" : OVER_FIRE}`}
+							className="h-13 flex-1 rounded-lg font-semibold"
 							onClick={() => {
 								if (!answered) answerCurrent(null);
 								next();
@@ -330,7 +319,7 @@ function Playing({ session }: { session: QuizSession }) {
 						</Button>
 					) : (
 						<Button
-							className={`h-13 flex-1 rounded-lg font-semibold ${OVER_FIRE}`}
+							className="h-13 flex-1 rounded-lg font-semibold"
 							onClick={() => answerCurrent(null)}
 							// 答えたあとの「次へ」と同じボタンが使い回されるので、ここにも付けないと届かない
 							ref={nextRef}

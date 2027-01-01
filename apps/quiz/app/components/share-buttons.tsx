@@ -6,7 +6,6 @@ import { Button, toast } from "takibi-design-system";
 import { useCopy } from "~/lib/locale";
 import { SITE_URL } from "~/lib/site";
 import { useHydrated } from "~/lib/store";
-import { OVER_FIRE } from "./campfire";
 import { NamedIcon } from "./named-icon";
 
 export interface ShareContent {
@@ -118,7 +117,7 @@ export function ShareButtons({
 }
 
 /** 主なボタンの横に並べるときの大きさ */
-const LARGE = `size-13 rounded-lg ${OVER_FIRE}`;
+const LARGE = "size-13 rounded-lg";
 
 function IconButton({
 	className,

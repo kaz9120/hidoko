@@ -10,7 +10,8 @@
 
 画面の世界観は、学習の記録で育つ焚き火と星空で見せる。飾りだけの絵は足さない。
 
-- 焚き火は、ホームでは続けた日数、問題と結果の画面では正解の数で大きくなる（[app/lib/campfire.ts](app/lib/campfire.ts)、[app/components/campfire.tsx](app/components/campfire.tsx)）。模試では、正誤が分からないように大きさを変えない。
+- 焚き火はホームだけに置き、続けた日数で大きくなる（[app/lib/campfire.ts](app/lib/campfire.ts)、[app/components/campfire.tsx](app/components/campfire.tsx)）。いちばん育っても、ボタンと文字より目立たせない。
+- 問題の画面は、読むことに集中できるように絵を置かない。正解したときだけ、丸の印から火の粉が一度散る（[app/components/verdict.tsx](app/components/verdict.tsx)）。
 - 星は、ホームでは解いた問題の 1 問、結果の画面では今回の答えの 1 つを表す。
 - 描き方は [app/lib/night.ts](app/lib/night.ts) にまとめ、色は Takibi の値を読む。見えていない間は描かず、動きを減らす設定では止めた絵にする。
 
