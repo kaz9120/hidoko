@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.22.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.21.0...quiz-v1.22.0) (2027-01-01)
+
+
+### Features
+
+* **quiz:** 2026年の時事問題を年末まで最新化 ([#481](https://github.com/kaz9120/hidoko/issues/481)) ([6026dd3](https://github.com/kaz9120/hidoko/commit/6026dd3d23af6deacb3f120683bbc6d05c4a6dd9))
+
 ## [1.21.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.20.0...quiz-v1.21.0) (2027-01-01)
 
 
