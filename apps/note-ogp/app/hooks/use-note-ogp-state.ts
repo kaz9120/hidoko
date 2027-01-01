@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import {
 	computeNextIssue,
 	computeToday,
@@ -27,33 +27,35 @@ export type NoteOgpStateHook = {
 
 export function useNoteOgpState(): NoteOgpStateHook {
 	const { sample } = useCopy();
-	const [state, setState] = useState<Fields>(() => loadState(sample));
-	// 「初回起動か」は最初のレンダリング中に確定させる。effect で見に行くと、
-	// 先に宣言した保存 effect が localStorage を埋めた後になり、必ず
-	// 「保存済み」に倒れる。loadState() は v3 からの移行時だけ書き込むので、
-	// この順（loadState → 判定）なら移行してきた人は保存済みとして扱われる。
-	const [isFirstRun] = useState(() => !hasStoredState());
+	// 先に出した HTML と同じ見本から始め、画面に描かれる前に書きかけへ替える。
+	// 最初から書きかけで描くと、HTML と食い違って React が画面を作り直す。
+	const [state, setState] = useState<Fields>(() => defaultsOf(sample));
+	const [isLoaded, setIsLoaded] = useState(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 読むのは開いたときの 1 回だけ。言語の切り替えで読み直すと、大きくて保存できない画像が消える
+	useLayoutEffect(() => {
+		// 前の版からの移行では loadState が保存するので、先に読んでから初回かを見る
+		const saved = loadState(sample);
+		setState(
+			hasStoredState()
+				? saved
+				: // 初回は、見本の固定値ではなく、前号 +1 と今日で立ち上げる
+					{
+						...saved,
+						issue: computeNextIssue(saved.issue),
+						date: computeToday(),
+					},
+		);
+		setIsLoaded(true);
+	}, []);
 
 	useEffect(() => {
-		saveState(state);
-	}, [state]);
+		if (isLoaded) saveState(state);
+	}, [isLoaded, state]);
 
 	// 言語を切り替えたとき、見本のままの文字も切り替える
 	useEffect(() => {
 		setState((s) => withSample(s, sample));
 	}, [sample]);
-
-	// 初回起動のときは、初期値 の固定値ではなく前号 +1 と今日で立ち上げる。
-	// 初期値の date を `new Date()` 由来にすると prerender で焼き込まれた古い日付が
-	// 出てしまうため、SSR では 初期値 を保ち、クライアントマウント後に上書きする。
-	useEffect(() => {
-		if (!isFirstRun) return;
-		setState((s) => ({
-			...s,
-			issue: computeNextIssue(s.issue),
-			date: computeToday(),
-		}));
-	}, [isFirstRun]);
 
 	const update = useCallback((patch: Partial<Fields>) => {
 		setState((s) => ({ ...s, ...patch }));
