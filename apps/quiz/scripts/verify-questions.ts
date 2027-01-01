@@ -8,34 +8,11 @@
  *
  * 使い方: bun --filter quiz verify:questions
  */
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { IMAGE_DIR, readGenre, storedGenres } from "./question-files";
+import { findProblems, readAll, storedGenres } from "./question-files";
 import { checkSources } from "./wikipedia";
 
-const problems: string[] = [];
-const questions = storedGenres().flatMap((genre) => {
-	const list = readGenre(genre);
-	list.forEach((q, i) => {
-		const expected = `${genre}-${String(i + 1).padStart(3, "0")}`;
-		if (q.id !== expected) problems.push(`${q.id}: 正しい id は ${expected}`);
-	});
-	return list;
-});
-
-for (const q of questions) {
-	if (
-		q.distractors.length !== 3 ||
-		new Set([q.answer, ...q.distractors]).size !== 4
-	)
-		problems.push(`${q.id}: 選択肢が 4 つそろっていない`);
-	if (q.image) {
-		if (!existsSync(join(IMAGE_DIR, `${q.id}.webp`)))
-			problems.push(`${q.id}: 画像がない`);
-		if (!q.image.author || !q.image.license)
-			problems.push(`${q.id}: 画像の作者かライセンスがない`);
-	}
-}
+const problems = storedGenres().flatMap(findProblems);
+const questions = readAll();
 
 for (const { item, problems: found } of await checkSources(questions))
 	problems.push(...found.map((p) => `${item.id}: ${p}`));

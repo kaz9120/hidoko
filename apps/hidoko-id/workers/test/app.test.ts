@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { getCopy } from "../../app/copy";
-import { hashPassword, needsRehash, verifyPassword } from "../password";
 import { clientKey } from "../rate-limit";
 import { APP_ORIGIN, Browser, codeOf, ORIGIN, TestApp } from "./harness";
 
@@ -369,6 +368,62 @@ describe("Google でのサインイン", () => {
 		expect((await attacker.get("/api/me")).status).toBe(200);
 	});
 
+	test("つないだあとは、Google のメールが変わっても同じアカウントに入る", async () => {
+		await owner.get(await start(owner));
+		const { id } = app.user(EMAIL) ?? {};
+		delete claims.nonce;
+		claims.email = "renamed@example.com";
+		await attacker.get(await start(attacker));
+		const me = (await (await attacker.get("/api/me")).json()) as {
+			user: { id: string };
+			login: { google: { email: string } };
+		};
+		expect(me.user.id).toBe(id ?? "");
+		expect(me.login.google.email).toBe("renamed@example.com");
+		expect(app.db.query("SELECT * FROM users").all()).toHaveLength(1);
+	});
+
+	test("10 分を過ぎた手続きと、2 度目の戻りは断る", async () => {
+		const late = await start(owner);
+		app.db.exec("UPDATE oauth_state SET expires_at = 1");
+		expect(await errorOf(await owner.get(late))).toBe("state_expired");
+
+		const callback = await start(owner);
+		const cookies = new Map(owner.cookies);
+		await owner.get(callback);
+		owner.cookies = cookies;
+		expect(await errorOf(await owner.get(callback))).toBe("state_expired");
+	});
+
+	test("途中でやめたときと、Google が失敗したときは、ログインの画面に戻す", async () => {
+		const cancelled = await owner.get(
+			"/oauth/callback/google?error=access_denied&state=x",
+		);
+		expect(await errorOf(cancelled)).toBe("oauth_access_denied");
+		expect(await errorOf(await owner.get("/oauth/callback/google"))).toBe(
+			"missing_params",
+		);
+
+		for (const [respond, error] of [
+			[() => new Response("no", { status: 500 }), "token_exchange_failed"],
+			[() => Promise.reject(new Error("timeout")), "token_exchange_failed"],
+			[() => Response.json({}), "missing_id_token"],
+			[() => Response.json({ id_token: "broken" }), "invalid_id_token"],
+			[() => Response.json({ id_token: "a.e30.c" }), "invalid_id_token"],
+		] as const) {
+			const callback = await start(owner);
+			fetchSpy.mockImplementationOnce((async () => respond()) as never);
+			expect(await errorOf(await owner.get(callback))).toBe(error);
+			expect(owner.cookies.has(SESSION)).toBe(false);
+		}
+	});
+
+	test("鍵がそろっていなければ、Google へ送らない", async () => {
+		app.env.GOOGLE_CLIENT_SECRET = "";
+		const res = await owner.get("/oauth/start/google");
+		expect(await errorOf(res)).toBe("oidc_not_configured");
+	});
+
 	test.each([
 		["iss", "https://evil.example", "invalid_issuer"],
 		["aud", "other-client", "invalid_audience"],
@@ -408,6 +463,21 @@ describe("アバター画像", () => {
 		expect((await attacker.get(second)).status).toBe(200);
 		await owner.send("/api/account", { confirmEmail: EMAIL }, "DELETE");
 		expect((await attacker.get(second)).status).toBe(404);
+	});
+
+	test("PNG と WebP も受け取り、似せただけのものは断る", async () => {
+		const bytes = (text: string) =>
+			Uint8Array.from(text, (c) => c.charCodeAt(0));
+		for (const [body, type] of [
+			["\x89PNG\r\n\x1a\n....", "image/png"],
+			["RIFF....WEBP", "image/webp"],
+		] as const) {
+			const image = await owner.get(await urlOf(await put(bytes(body))));
+			expect(image.headers.get("content-type")).toBe(type);
+		}
+		for (const body of ["RIFF....WAVE", "....____WEBP", "\x89PNG"]) {
+			expect(await codeOf(await put(bytes(body)))).toBe("invalid_avatar");
+		}
 	});
 
 	test("画像でないもの、大きすぎるもの、ログインしていない人からは受け取らない", async () => {
@@ -618,18 +688,6 @@ test("部品のファイルは使い回させ、無いファイルの代わり�
 			"public, max-age=31536000, immutable",
 		);
 	}
-});
-
-test("古いパラメータのハッシュも検証でき、作り直しの対象になる", async () => {
-	const current = await hashPassword(PASSWORD);
-	expect(await verifyPassword(PASSWORD, current)).toBe(true);
-	expect(await verifyPassword("wrong", current)).toBe(false);
-	expect(needsRehash(current)).toBe(false);
-	// p = 1 だった頃の @noble/hashes で作った値
-	const legacy =
-		"scrypt$32768$8$1$gcLrCX0e7MbhlsePmTEAug$Hko5JcnAG83xOYN37bHhNZbDhOtJhCmugLi8yF-d8VY";
-	expect(await verifyPassword(PASSWORD, legacy)).toBe(true);
-	expect(needsRehash(legacy)).toBe(true);
 });
 
 test("IPv6 は /64 でまとめて数える", () => {

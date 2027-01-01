@@ -1,7 +1,7 @@
 // Worker 全体を、メモリ上の Durable Object と、アカウントのサイトの代わりにつないで動かす土台。
 
 import { Database } from "bun:sqlite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import app, { LoginSession, StudyData } from "../app";
 import type { Env } from "../types";
@@ -135,7 +135,9 @@ export class TestApp {
 	stats = new Database(":memory:");
 	constructor() {
 		const dir = join(import.meta.dir, "../../migrations");
-		this.stats.run(readFileSync(join(dir, "0001_question_stats.sql"), "utf8"));
+		for (const file of readdirSync(dir).sort()) {
+			this.stats.exec(readFileSync(join(dir, file), "utf8"));
+		}
 	}
 	sessions = new FakeNamespace(
 		(ctx) => new LoginSession(ctx as never, this.env),

@@ -196,6 +196,19 @@ describe("パスキーでのサインイン", () => {
 		).toBe("invalid_passkey");
 	});
 
+	test("問いかけは、時間が経つと使えない", async () => {
+		await register(owner, device);
+		const visitor = new Browser(app);
+		const options = await optionsOf(
+			await visitor.send("/api/passkeys/signin/options", {}),
+		);
+		app.db.exec("UPDATE webauthn_challenges SET expires_at = 1");
+		const res = await visitor.send("/api/passkeys/signin/verify", {
+			response: await device.sign(options),
+		});
+		expect(await codeOf(res)).toBe("challenge_expired");
+	});
+
 	test("使用回数が戻ったパスキーは、複製とみなして断る", async () => {
 		app.db.exec("UPDATE passkeys SET counter = 1000");
 		expect(await codeOf(await signin(browser, device))).toBe("invalid_passkey");

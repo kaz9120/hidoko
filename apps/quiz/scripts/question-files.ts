@@ -83,6 +83,28 @@ export function archiveDraft(path: string) {
 
 export const readAll = () => storedGenres().flatMap(readGenre);
 
+/** 通信しなくても分かる誤りを調べる */
+export function findProblems(genre: string): string[] {
+	return readGenre(genre).flatMap((q, i) => {
+		const problems: string[] = [];
+		// 番号は成績の保存に使うので、途中を抜いたり入れ替えたりしない
+		const expected = `${genre}-${String(i + 1).padStart(3, "0")}`;
+		if (q.id !== expected) problems.push(`正しい id は ${expected}`);
+		if (
+			q.distractors.length !== 3 ||
+			new Set([q.answer, ...q.distractors]).size !== 4
+		)
+			problems.push("選択肢が 4 つそろっていない");
+		if (q.image) {
+			if (!existsSync(join(IMAGE_DIR, `${q.id}.webp`)))
+				problems.push("画像がない");
+			if (!q.image.author || !q.image.license)
+				problems.push("画像の作者かライセンスがない");
+		}
+		return problems.map((p) => `${q.id}: ${p}`);
+	});
+}
+
 export type Draft = Omit<StoredQuestion, "id"> & {
 	genre: string;
 	line: number;

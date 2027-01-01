@@ -2,7 +2,7 @@
 // 動かす土台。
 
 import { Database, type SQLQueryBindings } from "bun:sqlite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import app, { LoginSession } from "../app";
 import type { Env } from "../types";
@@ -35,11 +35,14 @@ class FakeBucket {
 	put = async (
 		key: string,
 		body: string | Uint8Array,
-		options: { httpMetadata: { contentType: string } },
+		options?: { httpMetadata: { contentType: string } },
 	) => {
 		const bytes =
 			typeof body === "string" ? new TextEncoder().encode(body) : body;
-		this.objects.set(key, { bytes, ...options.httpMetadata });
+		this.objects.set(key, {
+			bytes,
+			contentType: options?.httpMetadata.contentType ?? "",
+		});
 	};
 	get = async (key: string) => {
 		const found = this.objects.get(key);
@@ -61,7 +64,16 @@ class FakeBucket {
 		objects: [...this.objects.keys()]
 			.filter((key) => key.startsWith(prefix))
 			.map((key) => ({ key })),
-		delimitedPrefixes: [],
+		// "/" までで区切った、1 段下の置き場
+		delimitedPrefixes: [
+			...new Set(
+				[...this.objects.keys()].flatMap((key) =>
+					key.startsWith(prefix) && key.indexOf("/", prefix.length) > 0
+						? [key.slice(0, key.indexOf("/", prefix.length) + 1)]
+						: [],
+				),
+			),
+		],
 		truncated: false,
 	});
 }
@@ -116,12 +128,10 @@ export class TestApp {
 	private sessions = new Map<string, LoginSession>();
 
 	constructor() {
-		this.db.exec(
-			readFileSync(
-				join(import.meta.dir, "../../migrations/0001_works.sql"),
-				"utf8",
-			),
-		);
+		const dir = join(import.meta.dir, "../../migrations");
+		for (const file of readdirSync(dir).sort()) {
+			this.db.exec(readFileSync(join(dir, file), "utf8"));
+		}
 		this.db.run("INSERT INTO members (user_id) VALUES ('ann')");
 	}
 
