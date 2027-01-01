@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.26.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.25.0...quiz-v1.26.0) (2027-01-01)
+
+
+### Features
+
+* **quiz:** 解き終わった画面にもタブを出し、分析の数字の名前を分かりやすくする ([#489](https://github.com/kaz9120/hidoko/issues/489)) ([9438979](https://github.com/kaz9120/hidoko/commit/943897945ae173c5163a873be41ef1359b02e64f))
+
 ## [1.25.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.24.0...quiz-v1.25.0) (2027-01-01)
 
 
