@@ -179,7 +179,6 @@ function walk(dir: string, out: string[]) {
 				"stage",
 				"storybook-static",
 				".react-router",
-				"__screenshots__",
 				"public",
 				"migrations",
 			].includes(entry)

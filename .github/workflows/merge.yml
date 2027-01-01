@@ -1,0 +1,79 @@
+name: Merge
+
+# Draft でない PR を、検査がすべて通っていたらマージする。リリース PR も同じ。
+# 次の 2 か所から呼ばれ、どちらが先でも、そろったほうがマージする。
+#   - ci.yml の最後: 検査が通ったとき。まだ Draft なら何もしない
+#   - Draft を外したとき: 同じコミットの検査は繰り返さない。まだ終わっていなければ
+#     何もせず、ci.yml の最後に任せる
+on:
+  workflow_call:
+  pull_request:
+    types: [ready_for_review]
+
+permissions:
+  checks: read
+  contents: read
+  pull-requests: read
+
+jobs:
+  merge:
+    name: Auto merge
+    # fork からの PR は対象にしない。
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Squash merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # GITHUB_TOKEN でマージすると main への push で CI と release-please が
+          # 起動しないため、マージだけは release-please と同じ PAT を使う。
+          MERGE_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # squash の件名になり、release-please が読むのは PR タイトルなので、
+          # 個々のコミットではなくタイトルを検証する。Draft のうちに気づけるよう、
+          # Draft かどうかより先に見る。直したら、Draft に戻して外し直すと進む。
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+          title=$(jq -r .title <<< "$pr")
+          pattern='^(feat|fix|chore|docs|refactor|test|ci|build|perf|style|revert)(\([a-z0-9-]+\))?!?: .+'
+          if [[ ! "$title" =~ $pattern ]]; then
+            echo "::error::PR タイトルを <type>(<scope>): <subject> の形にする: $title"
+            exit 1
+          fi
+          # イベントの時点ではなく、今の状態を見る。検査の途中で Draft が外れることがある
+          if [ "$(jq -r .draft <<< "$pr")" = true ]; then
+            echo "::notice::Draft なので、まだマージしない"
+            exit 0
+          fi
+
+          # 検査をやり直したコミットは、いちばん新しい結果を見る
+          checks=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions")]')
+          for name in "Lint (Biome)" "Type check" "Test and build"; do
+            conclusion=$(jq -r --arg name "$name" \
+              '[.[] | select(.name == $name)] | max_by(.id) | .conclusion // "まだ"' <<< "$checks")
+            if [ "$conclusion" != success ]; then
+              echo "::notice::$name が通っていないので、まだマージしない（$conclusion）"
+              exit 0
+            fi
+          done
+
+          # マージの条件そのものを変える PR だけは、人間がマージする。
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+          if grep -q '^\.github/workflows/' <<< "$files"; then
+            echo "::notice::.github/workflows を変える PR なので、自動ではマージしない"
+            exit 0
+          fi
+
+          # 検査したコミットから進んでいたらマージしない（新しい実行に任せる）
+          # gh pr merge は GraphQL を使い、release-please などと回数制限を分け合う。
+          # 上限に達していてもマージできるように、REST で呼ぶ。
+          if ! GH_TOKEN=$MERGE_TOKEN gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" \
+            -f merge_method=squash -f sha="$HEAD_SHA" \
+            -f commit_title="$title (#$PR)" --jq .message; then
+            # もう一方の呼び出しが先にマージしていたら、それでよい
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .merged)" = true ]
+          fi

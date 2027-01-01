@@ -59,10 +59,8 @@ CLAUDE.local.md
 # Storybook
 *storybook.log
 storybook-static/
-__screenshots__/
-
-# reg-suit working dir
-.reg/
+# bun run vrt の画像
+.vrt/
 
 # Test results
 test-results/

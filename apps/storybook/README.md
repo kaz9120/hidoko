@@ -13,20 +13,18 @@ Cloudflare Workers Builds が PR ごとに preview URL を自動でコメント�
 ```sh
 bun --filter hidoko-storybook dev              # ローカル Storybook (http://localhost:6006)
 bun --filter hidoko-storybook build            # storybook-static/ に静的書き出し
-bun --filter hidoko-storybook test-storybook   # Playwright で全 story の screenshot を撮る (VRT 用)
+bun run vrt                                    # main と見た目を比べる
 ```
-
-`dev` を立てた状態で別ターミナルから `test-storybook` を呼ぶ。初回は `apps/storybook` で `bun x playwright install chromium` を実行しておく。
 
 ## VRT
 
-`test-storybook` は、全 story を 1280x800 で開いて `__screenshots__/<storyId>.png` に撮る。描画に失敗した story があれば落ちる。CI の `vrt` ジョブがこれを PR と main で実行し、[reg-suit](https://github.com/reg-viz/reg-suit) が R2 にある main の画像と比べて、差分を PR にコメントする。
+`bun run vrt` は、作業中の Storybook と、`main` から分かれた時点の Storybook を同じ環境でビルドし、全 story を 1280x800 で撮って比べる。変わった story の名前を出し、`.vrt/` に前、後、差分の画像を残す。表示できない story があれば失敗する。`bun run vrt <commit やブランチ>` で、比べる相手を選べる。
 
-差分があってもジョブは落ちない。意図した差分かどうかは、PR を出した側が Draft を外す前に確かめる。変わった story の名前は、ジョブのログの「List changed stories」に出る。レポートを開けない環境では、上のコマンドで Storybook を配信し、変えた story を撮って見る。
+CI では動かさない。画面を変えれば差分が出るのは当たり前で、毎回見ても不具合は見つからなかったため。依存や Takibi の更新、共通部品の変更のように、変えていない画面まで動きうるときに使う。
 
-アプリの組み合わせ UI を足すときは story も足す。状態の違い（空、長文、エラーなど）も story にしておくと、VRT で守られる。
+初回は `apps/storybook` で `bun x playwright install chromium` を実行する。別の Chromium を使うときは、環境変数 `CHROMIUM_PATH` に実行ファイルを指定する。
 
-手元で R2 と比べるときだけ、[.env.example](../../.env.example) に沿って `.env.local` を作り、リポジトリルートで `set -a; source .env.local; set +a; bun run vrt:run` を実行する。
+アプリの組み合わせ UI を足すときは story も足す。状態の違い（空、長文、エラーなど）も story にしておくと、この比較で守られる。
 
 ## stories の置き場所
 
