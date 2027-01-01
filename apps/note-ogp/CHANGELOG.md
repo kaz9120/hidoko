@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.1](https://github.com/kaz9120/hidoko/compare/note-ogp-v0.23.0...note-ogp-v0.23.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **note-ogp:** 保存した画像からも質感が消えないようにし、開いた直後のはみ出しをなくす ([#496](https://github.com/kaz9120/hidoko/issues/496)) ([223c402](https://github.com/kaz9120/hidoko/commit/223c402a0fecd63170dc784ad15733347c5a61b0))
+
 ## [0.23.0](https://github.com/kaz9120/hidoko/compare/note-ogp-v0.22.3...note-ogp-v0.23.0) (2026-12-31)
 
 
