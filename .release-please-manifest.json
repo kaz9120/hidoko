@@ -4,7 +4,7 @@
 	"apps/homepage": "0.6.4",
 	"apps/note-ogp": "0.23.0",
 	"apps/quiz": "1.27.0",
-	"apps/snapcrop": "0.26.0",
+	"apps/snapcrop": "0.26.1",
 	"packages/app-kit": "1.4.0",
 	"packages/login": "1.2.0"
 }

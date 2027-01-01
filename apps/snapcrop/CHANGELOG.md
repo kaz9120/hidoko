@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.1](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.26.0...snapcrop-v0.26.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **snapcrop:** 隠せなかったモザイクと、崩れた比率のまま書き出さない ([#494](https://github.com/kaz9120/hidoko/issues/494)) ([77439cd](https://github.com/kaz9120/hidoko/commit/77439cd19d32174d95a7527a20c65ec642a77f15))
+
 ## [0.26.0](https://github.com/kaz9120/hidoko/compare/snapcrop-v0.25.4...snapcrop-v0.26.0) (2026-12-31)
 
 
