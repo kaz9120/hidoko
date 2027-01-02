@@ -10,10 +10,11 @@ import { articleStats, lintArticle } from "./notes/lint";
 import { assetType, isSvg } from "./paths";
 import { MAX_TEXT, Store, StoreError, type Work } from "./store";
 import { DeckError, MOTION_TIMES, withShots } from "./talks/capture";
-import { checkTalk, previewUrl } from "./talks/check";
+import { checkTalk } from "./talks/check";
 import { sourceProblems } from "./talks/compile";
+import { assetUrl, deckFiles, draftUrl, playUrl } from "./talks/deck";
 import reference from "./talks/reference.txt";
-import { assetUrl, deckFiles, releaseOf } from "./talks/release";
+import { shareOf, shareUrl } from "./talks/share";
 import type { Env } from "./types";
 import { viewingOf } from "./viewing";
 import { createWork } from "./works";
@@ -31,7 +32,7 @@ const MAX_IMAGE = 3_500_000;
 const MAX_FRAMES = 6;
 
 // 説明を読むのは AI なので英語で書き、答える言語は利用者に合わせてもらう
-const INSTRUCTIONS = `Brand Studio keeps the articles and slides of the signed-in user. You do the writing with these tools, and the user reads, edits, and publishes in the app.
+const INSTRUCTIONS = `Brand Studio keeps the articles and slides of the signed-in user. You do the writing with these tools, and the user reads, edits, and shares in the app.
 
 - Reply and write in the language the user writes in.
 - Before writing or editing, call list_works and read the "guides" that fit the job ("about" is the first line of each). They hold what only this user can decide, such as voice, brand, and taste, and they win over your defaults and any skill.
@@ -41,7 +42,8 @@ const INSTRUCTIONS = `Brand Studio keeps the articles and slides of the signed-i
 - When the user says "this slide" or "this article", userIsViewing in list_works and get_work tells you which one. state is "scene/step". It is missing when no page is open; then ask.
 - Never invent facts, numbers, or feelings. If something is missing, ask the user.
 - Overwritten and deleted files stay as versions. Use list_versions and read_file to get text back.
-- You can't publish or delete a work. Point the user to the work's page for that.`;
+- You can't share or delete a work. Point the user to the work's page for that.
+- While a talk is shared, everyone with the link sees your changes at once. Keep it working, and say so before a big rewrite.`;
 
 const text = (value: unknown) => ({
 	type: "text" as const,
@@ -176,7 +178,7 @@ function createServer(env: Env, userId: string) {
 		{
 			title: "Get a work",
 			description:
-				"Title, tags, cover, dates, files, and links of one work. For a talk, previewUrl plays the current draft for anyone who has the link.",
+				"Title, tags, cover, dates, files, and links of one work. For a talk, previewUrl plays it with the speaker notes, for the user only. sharedUrl is the link the user gave to others.",
 			inputSchema: z.object({ work_id: workId }),
 			annotations: READ,
 		},
@@ -184,23 +186,16 @@ function createServer(env: Env, userId: string) {
 			answer(async () => {
 				const work = await store.get(work_id);
 				const files = await store.files(work_id);
-				const release =
-					work.kind === "talk" ? await releaseOf(env, work_id) : null;
+				const shared =
+					work.kind === "talk" ? await shareOf(env, work_id) : null;
 				return {
 					...summary(work),
 					...(await viewing(work_id)),
 					cover: work.cover,
 					...(work.kind === "talk"
-						? { previewUrl: previewUrl(env, work.preview_key) }
+						? { previewUrl: playUrl(env, work.preview_key) }
 						: {}),
-					...(release
-						? {
-								published: {
-									url: `${env.SLIDES_ORIGIN}/${release.slug}/`,
-									listed: release.listed === 1,
-								},
-							}
-						: {}),
+					...(shared ? { sharedUrl: shareUrl(env, shared.id) } : {}),
 					files: files.map((f) => ({
 						path: f.path,
 						size: f.size,
@@ -507,10 +502,10 @@ function createServer(env: Env, userId: string) {
 				if (problems.length > 0) {
 					throw new StoreError("invalid", problems.join("\n"));
 				}
-				await store.countCheck();
+				await store.countCheck(work_id);
 				return withShots(
 					env,
-					previewUrl(env, work.preview_key),
+					draftUrl(env, work.preview_key),
 					async (shots) => {
 						const content: Content[] = [];
 						for (const frame of frames ?? []) {

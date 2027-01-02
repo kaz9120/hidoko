@@ -8,6 +8,8 @@ import app, { LoginSession, Viewing } from "../app";
 import type { Env } from "../types";
 
 export const ORIGIN = "https://studio.example.test";
+/** 書いた人のコードを閉じ込めて配るところ */
+export const DECK = `${ORIGIN}/_deck`;
 export const SLIDES = "https://slides.example.test";
 export const ID_ORIGIN = "https://id.example.test";
 
@@ -123,8 +125,9 @@ export class TestApp {
 	db = new Database(":memory:");
 	bucket = new FakeBucket();
 	limited = false;
-	/** 公開したあとの、画像と PDF を頼まれた作品 */
+	/** 共有したあとの、画像と PDF を頼まれた作品と、直したあとに作り直しを頼まれた作品 */
 	started: string[] = [];
+	edited: string[] = [];
 	private sessions = new Map<string, LoginSession>();
 	private viewings = new Map<string, Viewing>();
 
@@ -159,7 +162,10 @@ export class TestApp {
 		},
 		RELEASE_FILES: {
 			idFromName: (name: string) => name,
-			get: () => ({ start: async (id: string) => this.started.push(id) }),
+			get: () => ({
+				start: async (id: string) => this.started.push(id),
+				edited: async (id: string) => this.edited.push(id),
+			}),
 		},
 		VIEWING: {
 			idFromName: (name: string) => name,

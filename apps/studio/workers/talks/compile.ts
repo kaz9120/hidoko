@@ -2,7 +2,7 @@
 // 開くときはつなぐだけにする。つないだものは stage/player.tsx が読む。
 
 import { transform } from "sucrase";
-import { resolveImport } from "./resolve";
+import { CSS_URL, resolveImport, resolvePath } from "./resolve";
 import { parseStoryboard, type Storyboard } from "./storyboard";
 
 export function compile(
@@ -107,6 +107,34 @@ const BUILT_IN = new Set([
 	"@hokuchi/stage/themes/hokuchi-light",
 ]);
 
+const imports = (js: string | null) =>
+	[...(js ?? "").matchAll(/\brequire\((?:'([^'\n]+)'|"([^"\n]+)")\)/g)].map(
+		([, single, double]) => single ?? double ?? "",
+	);
+
+/** talk.tsx からたどれるファイルと、絵コンテ */
+export function reachable(files: DeckFile[]): DeckFile[] {
+	const byPath = new Map(files.map((f) => [f.path, f]));
+	const has = (path: string) => byPath.has(path);
+	const found = new Set([STORYBOARD]);
+	const queue = [ENTRY];
+	for (const path of queue) {
+		const file = byPath.get(path);
+		if (!file || found.has(path)) continue;
+		found.add(path);
+		for (const spec of imports(file.js)) {
+			const to = spec.startsWith(".") ? resolveImport(path, spec, has) : null;
+			if (to) queue.push(to);
+		}
+		if (!path.endsWith(".css")) continue;
+		for (const [, , spec = ""] of (file.body ?? "").matchAll(CSS_URL)) {
+			const to = resolvePath(path, spec);
+			if (to) queue.push(to);
+		}
+	}
+	return files.filter((f) => found.has(f.path));
+}
+
 /** ブラウザを使わずに分かる間違い。変えられなかったファイルと、見つからない import */
 export function sourceProblems(files: DeckFile[]): string[] {
 	const paths = new Set(files.map((f) => f.path));
@@ -115,10 +143,7 @@ export function sourceProblems(files: DeckFile[]): string[] {
 		: [`${ENTRY} is missing. It must export default defineTalk({...}).`];
 	for (const file of files) {
 		if (file.error) problems.push(`${file.path}: ${file.error}`);
-		for (const [, single, double] of (file.js ?? "").matchAll(
-			/\brequire\((?:'([^'\n]+)'|"([^"\n]+)")\)/g,
-		)) {
-			const spec = single ?? double ?? "";
+		for (const spec of imports(file.js)) {
 			if (spec.startsWith(".")) {
 				if (!resolveImport(file.path, spec, (p) => paths.has(p))) {
 					problems.push(`${file.path}: can't find "${spec}".`);

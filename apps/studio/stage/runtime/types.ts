@@ -38,7 +38,7 @@ export type TalkDef = {
 	description: string;
 	/** 発表日 YYYY-MM-DD。省略するとディレクトリ名 (YYYY_MM_DD_<タグ>_<演題>) から読む */
 	date?: string;
-	/** URL の slug。省略するとディレクトリ名の日付とタグから作る (例: 2026-09-29-devsgarden) */
+	/** 前の公開の URL。いまは使わない。前に作った作品に残っている */
 	slug?: string;
 	/** name はイベントか主催のコミュニティの名前、title はその回のイベントタイトル (例: name "Dev's Garden"、title "AI で開発が加速する今、…") */
 	event?: { name: string; title?: string; url?: string };

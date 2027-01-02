@@ -7,7 +7,7 @@
 	"main": "./workers/app.ts",
 	"routes": [
 		{ "pattern": "studio.y-kaz.com", "custom_domain": true },
-		// 作品のコードを動かすサイト。ログインの cookie が届かない
+		// 作者のスライドを並べるサイト
 		{ "pattern": "slides.y-kaz.com", "custom_domain": true }
 	],
 	// PR のプレビューは、下の binding を引き継がない。画面は開くが、ログインと作品は使えない
@@ -17,7 +17,7 @@
 		"directory": "./build/client",
 		"binding": "ASSETS",
 		"not_found_handling": "none",
-		// 2 つのサイトを分けるので、すべて Worker を通す
+		// サイトを分けるので、すべて Worker を通す
 		"run_worker_first": true
 	},
 	"durable_objects": {

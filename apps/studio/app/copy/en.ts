@@ -73,19 +73,10 @@ export const en = {
 	talk: {
 		play: "Play",
 		presenter: "Presenter view",
-		publish: "Publish",
-		published: "Published",
-		audience: "Who can see it",
-		link: "Anyone with the link",
-		everyone: "Everyone",
-		address: "Address",
-		addressTaken: "This address is already used",
-		addressInvalid: "Use lowercase letters, numbers, and hyphens",
-		update: "Publish changes",
+		share: "Share",
+		open: "Open",
 		preparing: "The PDF will be ready in a few minutes",
-		stop: "Unpublish",
-		stopTitle: "Unpublish these slides?",
-		stopLead: "The link will stop working.",
+		stopSharing: "Stop sharing",
 	},
 
 	player: {

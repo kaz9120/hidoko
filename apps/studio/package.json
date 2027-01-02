@@ -5,7 +5,7 @@
 	"sideEffects": false,
 	"type": "module",
 	"scripts": {
-		"build": "react-router build && vite build -c vite.stage.config.ts",
+		"build": "react-router build && vite build -c vite.stage.config.ts && vite build -c vite.frame.config.ts",
 		"dev": "react-router dev",
 		"dev:worker": "bun run build && wrangler dev --port 8790 --inspector-port 9332 --local-upstream localhost:8790",
 		"deploy": "bun run build && wrangler deploy",

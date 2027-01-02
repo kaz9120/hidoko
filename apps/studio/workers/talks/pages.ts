@@ -1,11 +1,32 @@
-// slides.y-kaz.com の HTML。トップページの文は、公開中のものをそのまま引き継いでいる。
+// スライドを動かすページと、共有したページと、slides.y-kaz.com の HTML。
 
-import { getCopy } from "../../app/copy";
-import { CONFIG_ID, type StageConfig } from "../../stage/config";
-import type { Release } from "./release";
+import { type Copy, getCopy } from "../../app/copy";
+import {
+	CONFIG_ID,
+	FRAME_ID,
+	type FrameConfig,
+	type StageConfig,
+} from "../../stage/config";
+
+/** slides.y-kaz.com に出すもの */
+export interface Release {
+	work_id: string;
+	slug: string;
+	listed: number;
+	version: string;
+	title: string;
+	description: string;
+	date: string | null;
+	event: string | null;
+	tag: string | null;
+	pages: number | null;
+}
 
 const html = (text: string | null | undefined) =>
 	String(text ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const jsonScript = (id: string, value: object) =>
+	`<script id="${id}" type="application/json">${JSON.stringify(value).replaceAll("<", "\\u003c")}</script>`;
 
 const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,10 +34,11 @@ const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com" />
 
 /** リンクを貼ったときに出る題と画像 */
 export interface Meta {
+	siteName: string;
 	title: string;
 	description: string;
 	url: string;
-	image: string;
+	image?: string;
 	canonical: string;
 	/** 検索に出さない */
 	noindex: boolean;
@@ -30,14 +52,14 @@ const metaTags = (m: Meta) =>
 		m.noindex && `<meta name="robots" content="noindex" />`,
 		`<link rel="canonical" href="${html(m.canonical)}" />`,
 		`<meta property="og:type" content="article" />`,
-		`<meta property="og:site_name" content="slides.y-kaz.com" />`,
+		`<meta property="og:site_name" content="${html(m.siteName)}" />`,
 		`<meta property="og:title" content="${html(m.title)}" />`,
 		`<meta property="og:description" content="${html(m.description)}" />`,
 		`<meta property="og:url" content="${html(m.url)}" />`,
-		`<meta property="og:image" content="${html(m.image)}" />`,
-		`<meta property="og:image:width" content="1280" />`,
-		`<meta property="og:image:height" content="720" />`,
-		`<meta property="og:locale" content="ja_JP" />`,
+		m.image &&
+			`<meta property="og:image" content="${html(m.image)}" />
+<meta property="og:image:width" content="1280" />
+<meta property="og:image:height" content="720" />`,
 		`<meta name="twitter:card" content="summary_large_image" />`,
 		// AI に読ませたい人とクローラーに、全文の在りかを示す
 		m.textUrl &&
@@ -62,7 +84,7 @@ export const deckPage = (options: {
 ${options.meta ? metaTags(options.meta) : '<meta name="robots" content="noindex" />'}
 ${FONTS}
 <link rel="stylesheet" href="${html(options.stage("player.css"))}" />
-<script id="${CONFIG_ID}" type="application/json">${JSON.stringify(options.config).replaceAll("<", "\\u003c")}</script>
+${jsonScript(CONFIG_ID, options.config)}
 <script defer src="${html(options.deckUrl)}"></script>
 <script defer src="${html(options.stage("player.js"))}"></script>
 </head>
@@ -71,6 +93,135 @@ ${FONTS}
 </body>
 </html>
 `;
+
+// lucide のアイコン（https://lucide.dev）
+const icon = (paths: string) =>
+	`<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+const ICONS = {
+	previous: icon('<path d="m15 18-6-6 6-6"/>'),
+	next: icon('<path d="m9 18 6-6-6-6"/>'),
+	overview: icon(
+		'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+	),
+	copy: icon(
+		'<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+	),
+	copied: icon('<path d="M20 6 9 17l-5-5"/>'),
+	fullscreen: icon(
+		'<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+	),
+};
+
+// 縦長の画面では、スライドと操作の帯を離さず、まとめて縦の真ん中に置く
+const FRAME_STYLE = `
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: #13110e; color: #ebe5d8; font: 14px system-ui, -apple-system, 'Hiragino Sans', sans-serif; }
+iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+.bar { position: relative; flex: none; display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 12px; border-top: 1px solid #26221c; }
+h1 { flex: 1; min-width: 0; margin: 0 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: inherit; color: #a8a094; }
+button, a { display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; min-width: 40px; height: 40px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; white-space: nowrap; text-decoration: none; cursor: pointer; }
+button:hover:not(:disabled), a:hover { background: rgb(244 125 58 / .14); }
+button:disabled { opacity: .3; cursor: default; }
+:focus-visible { outline: 2px solid #f47d3a; outline-offset: 1px; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+output { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
+.done { position: absolute; inset: auto auto 0 0; width: 0; height: 2px; background: #f47d3a; transition: width .4s; }
+[hidden] { display: none; }
+#copy svg + svg, .copied #copy svg, .said:empty { display: none; }
+.copied #copy svg + svg { display: block; color: #7fb069; }
+.said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (orientation: portrait) {
+  body { justify-content: center; }
+  iframe { flex: none; aspect-ratio: 16 / 9; }
+  .tall iframe { flex: 1; aspect-ratio: auto; }
+}
+@media (max-width: 720px) {
+  .bar { padding: 0 4px; }
+  h1 { visibility: hidden; margin: 0; }
+  button, a { padding: 0 8px; }
+  output { min-width: 48px; }
+  #copy span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+`;
+
+// 枠の中は、返すとき（deck-site.ts）にも同じように閉じ込めている
+const SANDBOX = `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" allow="fullscreen"`;
+
+/** 書きかけを再生するページ。操作の帯はなく、枠だけを映す。動かすのは stage/play.ts */
+export const playPage = (options: {
+	title: string;
+	config: FrameConfig;
+	script: string;
+}) => `<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<meta name="robots" content="noindex" />
+<title>${html(options.title)}</title>
+<style>html, body { height: 100%; margin: 0; background: #13110e; } iframe { display: block; width: 100%; height: 100%; border: 0; }</style>
+${jsonScript(FRAME_ID, options.config)}
+<script defer src="${html(options.script)}"></script>
+</head>
+<body>
+<iframe id="stage" title="${html(options.title)}" ${SANDBOX}></iframe>
+</body>
+</html>
+`;
+
+/** 共有したスライドを見るページ。スライドは枠の中で動く。操作は stage/frame.ts */
+export const framePage = (options: {
+	lang: string;
+	copy: Copy["player"];
+	config: FrameConfig;
+	script: string;
+	meta: Meta;
+	title: string;
+	/** 全文と PDF。作り終えていなければ渡さない */
+	files?: { text: string; pdf: string };
+}) => {
+	const { copy, files } = options;
+	const button = (
+		name: "previous" | "next" | "overview" | "fullscreen",
+		more = "",
+	) =>
+		`<button type="button" id="${name}" aria-label="${html(copy[name])}" title="${html(copy[name])}"${more}>${ICONS[name]}</button>`;
+	return `<!doctype html>
+<html lang="${options.lang}">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+${metaTags(options.meta)}
+<style>${FRAME_STYLE}</style>
+${jsonScript(FRAME_ID, options.config)}
+<script defer src="${html(options.script)}"></script>
+</head>
+<body>
+<iframe id="stage" title="${html(options.title)}" ${SANDBOX}></iframe>
+<div class="bar">
+${button("previous", " disabled")}
+<output id="at"></output>
+${button("next", " disabled")}
+<h1>${html(options.title)}</h1>
+${button("overview")}
+${button("fullscreen", " hidden")}
+${
+	files
+		? `<button type="button" id="copy" title="${html(copy.copyText)}" data-url="${html(files.text)}">${ICONS.copy}${ICONS.copied}<span>${html(copy.copyText)}</span></button>
+<span class="said" role="status" id="copied" data-text="${html(copy.copied)}"></span>
+<a href="${html(files.pdf)}" download>${html(copy.pdf)}</a>`
+		: ""
+}
+<div class="done" id="done"></div>
+</div>
+</body>
+</html>
+`;
+};
 
 const text = getCopy("ja").slidesSite;
 

@@ -89,20 +89,13 @@ export const ja: Translation<typeof en> = {
 	talk: {
 		play: "再生",
 		presenter: "発表者ビュー",
-		publish: "公開",
-		published: "公開中",
-		// 公開の画面
-		audience: "見られる人",
-		link: "リンクを知っている人",
-		everyone: "すべての人",
-		address: "アドレス",
-		addressTaken: "このアドレスは、すでに使われています",
-		addressInvalid: "小文字の英数字とハイフンで入力してください",
-		update: "変更を公開",
+		// 押すと、リンクを知っている人が見られるようになり、URL が出る
+		share: "共有",
+		// 共有した URL の横の、開くアイコン（読み上げ用）
+		open: "開く",
 		preparing: "PDF は数分でできます",
-		stop: "公開をやめる",
-		stopTitle: "公開をやめますか？",
-		stopLead: "リンクを開けなくなります。",
+		// 「…」のメニュー。もう一度共有すると、同じ URL に戻る
+		stopSharing: "共有をやめる",
 	},
 
 	// スライドを再生する画面
@@ -111,7 +104,7 @@ export const ja: Translation<typeof en> = {
 		next: "次へ",
 		overview: "一覧",
 		fullscreen: "全画面",
-		// 公開したスライドの全文をコピーするボタン
+		// 共有したスライドの全文をコピーするボタン
 		copyText: "テキストをコピー",
 		copied: "コピーしました",
 		pdf: "PDF",
@@ -131,7 +124,7 @@ export const ja: Translation<typeof en> = {
 		empty: "公開中の発表はまだありません",
 		notFound: "ページが見つかりません",
 		home: "発表の一覧へ",
-		// 公開したスライドの全文（talk.md）の見出し
+		// 共有したスライドの全文（talk.md）の見出し
 		speaker: "登壇者",
 		event: "イベント",
 		date: "日付",

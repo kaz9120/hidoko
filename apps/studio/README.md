@@ -1,8 +1,8 @@
 # studio
 
-つないだ AI アシスタントと、記事やスライドを作る場所。画面での名前は「ブランドスタジオ」（英語は Brand Studio）。本番は https://studio.y-kaz.com/ で、公開したスライドは https://slides.y-kaz.com/ に出る。
+つないだ AI アシスタントと、記事やスライドを作る場所。画面での名前は「ブランドスタジオ」（英語は Brand Studio）。本番は https://studio.y-kaz.com/ 。
 
-AI はアプリに組み込んでいない。Claude などを MCP でつなぎ、書くのは AI、読んで直して公開するのは人、と分ける。作る手順は plugin の skill で配り、声や好みは利用者ごとの手引きに置く。どこに何を書くかは [plugins/brand-studio](../../plugins/brand-studio) にある。
+AI はアプリに組み込んでいない。Claude などを MCP でつなぎ、書くのは AI、読んで直して共有するのは人、と分ける。作る手順は plugin の skill で配り、声や好みは利用者ごとの手引きに置く。どこに何を書くかは [plugins/brand-studio](../../plugins/brand-studio) にある。
 
 もとの名前は「Hokuchi」（kaz9120/hokuchi）。Worker、D1、R2、保存キーの `hidoko-hokuchi` と、作品のコードが読み込む `@hokuchi/stage`（個人のテーマの `hokuchi` を含む）は、変えるとデータの引っ越しや公開済みの作品の書き換えが要るので、そのまま残す。
 
@@ -27,10 +27,10 @@ INSERT INTO members (user_id) VALUES ('<hidoko-id の利用者の id>');
 | `unlimited` | 作者だけ。画面の選択肢には出さない | 上限なし | 上限なし |
 
 - 決済はまだない。`plus` にするには `members.plan` を書き換える。
-- 容量は、いま置いてある画像と動画だけを数える。文章とコードは数えない。前の版と、公開のときに作る画像と PDF は、本人には減らせないので数えない。
-- いっぱいになると、新しい画像だけを断る。公開中のものは止まらない。
-- スライドの撮影は、つないだ AI が `check_work` と `view_slides` を呼んだ回数。1 回ごとに Browser Run でスライドを開くので、費用がかかる。公開のときに裏で作る画像と PDF は数えない。回数は仮の値で、1 本作るのに使った回数を見て決め直す。
-- 置き換えた画像と消した画像は、30 日たつと消える。`unlimited` の分と、公開中のスライドが使っている分は残す。
+- 容量は、いま置いてある画像と動画だけを数える。文章とコードは数えない。前の版と、共有のために作る画像と PDF は、本人には減らせないので数えない。
+- いっぱいになると、新しい画像だけを断る。共有中のものは止まらない。
+- スライドの撮影は、つないだ AI が `check_work` と `view_slides` を呼んだ回数。1 回ごとに Browser Run でスライドを開くので、費用がかかる。共有したスライドの画像と PDF を裏で作る分は数えない。回数は仮の値で、1 本作るのに使った回数（`works.checks`）を見て決め直す。
+- 置き換えた画像と消した画像は、30 日たつと消える。`unlimited` の分と、共有中のスライドが使っている分は残す。
 
 ## 作品
 
@@ -49,19 +49,30 @@ INSERT INTO members (user_id) VALUES ('<hidoko-id の利用者の id>');
 
 ## スライド
 
-スライドは React のコードで、書いた人の JavaScript がそのまま動く。ログインの cookie が届かないように、必ず `slides.y-kaz.com` で動かし、画面には iframe で埋め込む。1 つの Worker がホスト名で 2 つのサイトを分ける（[workers/app.ts](workers/app.ts)）。
+スライドは React のコードで、書いた人の JavaScript がそのまま動く。アプリと同じ `studio.y-kaz.com` で動かすので、`/_deck/` から返すものにはすべて CSP の `sandbox` を付け、ブラウザに別のサイトとして扱わせる（[workers/talks/deck-site.ts](workers/talks/deck-site.ts)）。ログインの cookie、保存した値、API、外側の画面には触れられない。`allow-same-origin` は、何があっても足さない。足すと、共有されたスライドを開いただけで、見た人の作品を読み書きされる。この決まりは [share.test.ts](workers/test/share.test.ts) がすべての URL で、[e2e/studio.spec.ts](../../e2e/studio.spec.ts) が本物のブラウザで確かめる。
 
+- 閉じ込めた中からは、ほかの窓とも話せない。全画面、URL、発表者ビューとの同期は、枠の外が受け持つ（[stage/play.ts](stage/play.ts)）。
 - 保存のときに、ファイルごとに JavaScript へ変える（[workers/talks/compile.ts](workers/talks/compile.ts)）。ブラウザの中で [stage/player.tsx](stage/player.tsx) がつなぐ。
 - 部品、テーマ、再生は [stage](stage) にある。使い方は AI に渡す文書（[workers/talks/reference.txt](workers/talks/reference.txt)）にまとめてあるので、部品を変えたら直す。
 - 検査と撮影は Browser Run で行う（[workers/talks/capture.ts](workers/talks/capture.ts)）。
-- 公開すると、その時点の中身を写し取る。あとから直しても、公開し直すまで変わらない。リンクの画像、全文（`talk.md`）、PDF は、公開のあとに裏で作る。
-- 覚え書き（`storyboard.md` のほかの `.md` と、絵コンテの「聴衆: 」のような行）は、公開したスライドに入れない。
+- 覚え書き（`storyboard.md` のほかの `.md` と、絵コンテの「聴衆: 」のような行）は、共有したスライドに入れない。
+
+## 共有
+
+Google スライドの「リンクを知っている全員」と同じ。作品ごとに、推測できない `https://studio.y-kaz.com/s/<ID>/` を 1 つ出す。検索には出さず、利用者ごとの一覧も作らない。やめてもう一度共有すると、同じ URL に戻る。いまはスライドだけで、記事は共有できない。
+
+- 見せるのは書きかけそのもので、直すとすぐに変わる（開いている人には、開き直したときに）。`talk.tsx` からたどれないファイルは出さない。
+- 書いている途中で動かないときは、前に動いた版を見せる。そのため、消した中身も、次に作り直すまでは画像や PDF に残る。すぐに消したいときは、共有をやめる。
+- リンクの画像、全文（`talk.md`）、PDF は撮影が要るので、直し終わって 5 分、直し続けていても 30 分で裏で作り直す（[workers/talks/share.ts](workers/talks/share.ts)）。
+- 題、操作の帯、全文のコピーは、スライドを閉じ込めた枠の外が持つ（[workers/talks/shared.ts](workers/talks/shared.ts)、[stage/frame.ts](stage/frame.ts)）。枠の中から届く知らせは、数と決まった言葉だけを信じる。
+
+`slides.y-kaz.com` は、作者のスライドを並べるサイトで、Studio の機能ではない。前の仕組みで公開した中身（`releases`）をそのまま出していて、このあと別の Worker に分ける。
 
 ## MCP
 
 `https://studio.y-kaz.com/mcp`。ツールの一覧と説明は [workers/mcp.ts](workers/mcp.ts) にある。
 
-- 公開と作品の削除は置かない。外に出す判断は、人が画面で行う。
+- 共有と作品の削除は置かない。外に出す判断は、人が画面で行う。
 - 作品の画面は、見えている間 3 秒ごとに読み直し、AI の書き換えをそのまま映す。スライドは新しい版を裏で開き、動いてから、見ていた位置のまま入れ替える（[app/components/talk-preview.tsx](app/components/talk-preview.tsx)）。
 - 利用者がいま見ている作品とスライドを、画面が知らせ、`list_works` と `get_work` が AI に伝える。「このスライド」で通じるようにするため。メモリにだけ置き、保存しない（[workers/viewing.ts](workers/viewing.ts)）。
 - 認証は hidoko-id の OAuth。トークンの宛先は画面用（`/api`）と分けてあり、互いに使えない。
@@ -80,7 +91,7 @@ cd ../studio && bunx wrangler d1 migrations apply hidoko-hokuchi --local
 bun run dev:worker                # 別の端末で。http://localhost:8790
 ```
 
-ログインできたら、上の SQL を `bunx wrangler d1 execute hidoko-hokuchi --local --command` で流し、自分を `members` に足す。スライドのサイトは `http://localhost:8790/__slides/` に出る。
+ログインできたら、上の SQL を `bunx wrangler d1 execute hidoko-hokuchi --local --command` で流し、自分を `members` に足す。
 
 ## 開発
 

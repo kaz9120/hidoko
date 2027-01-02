@@ -11,11 +11,16 @@ import { getCopy } from "../app/copy";
 import { api, bytesOf } from "./api";
 import { isMcpPath, mcpServer } from "./mcp";
 import { cleanUp, MAX_ASSET, receiveUpload, Store, StoreError } from "./store";
+import { deckSite } from "./talks/deck-site";
+import { isRead, stagePart } from "./talks/http";
+import { playTalk } from "./talks/play";
+import { shareById, shareUrl } from "./talks/share";
+import { sharedTalk } from "./talks/shared";
 import { slidesSite } from "./talks/site";
 import type { Env } from "./types";
 
 export { LoginSession } from "login";
-export { ReleaseFiles } from "./talks/release";
+export { ReleaseFiles } from "./talks/share";
 export { Viewing } from "./viewing";
 
 const LOGIN = loginRoutes({
@@ -26,14 +31,35 @@ const LOGIN = loginRoutes({
 const error = (status: number, code: string) =>
 	Response.json({ error: code }, { status });
 
-const isSlides = (url: URL, env: Env) => {
-	const slides = new URL(env.SLIDES_ORIGIN);
-	const base = slides.pathname.replace(/\/$/, "");
+/** slides.y-kaz.com への要求か。手元では、パスで分けている */
+const isSlides = (env: Env, url: URL) => {
+	const { host, pathname } = new URL(env.SLIDES_ORIGIN);
 	return (
-		url.host === slides.host &&
-		(url.pathname === base || url.pathname.startsWith(`${base}/`))
+		url.host === host &&
+		url.pathname.startsWith(`${pathname.replace(/\/$/, "")}/`)
 	);
 };
+
+/** /s/<id>/。ログインは要らない */
+async function shared(
+	request: Request,
+	env: Env,
+	pathname: string,
+): Promise<Response> {
+	const [, , id = "", ...rest] = pathname.split("/");
+	const share = id ? await shareById(env, id) : null;
+	const res =
+		share && rest.length > 0
+			? await sharedTalk(request, env, share, rest.join("/"))
+			: share && Response.redirect(shareUrl(env, share.id), 302);
+	return res ?? missing(request, env);
+}
+
+/** ないページ。画面が、見つからないことを伝える */
+async function missing(request: Request, env: Env): Promise<Response> {
+	const page = await screen(request, env);
+	return new Response(page.body, { status: 404, headers: page.headers });
+}
 
 /** 画面の HTML。作品のページは、開いてから中身を取りに行く */
 async function screen(request: Request, env: Env): Promise<Response> {
@@ -46,6 +72,12 @@ async function screen(request: Request, env: Env): Promise<Response> {
 	const headers = new Headers(page.headers);
 	headers.set("X-Content-Type-Options", "nosniff");
 	headers.set("X-Frame-Options", "DENY");
+	headers.set("Cross-Origin-Opener-Policy", "same-origin");
+	// 書きかけのスライドを映す枠から、ほかのサイトへ移動させない
+	headers.set(
+		"Content-Security-Policy",
+		`frame-src ${env.PUBLIC_ORIGIN}/_deck/; object-src 'none'; base-uri 'none'`,
+	);
 	headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
 	return new Response(page.body, { status: page.status, headers });
 }
@@ -95,9 +127,22 @@ async function route(
 	ctx: ExecutionContext,
 ): Promise<Response> {
 	const url = new URL(request.url);
-	if (isSlides(url, env)) return slidesSite(request, env);
+	if (isSlides(env, url)) return slidesSite(request, env);
 
 	const { pathname } = url;
+	if (pathname.startsWith("/_deck/")) {
+		return deckSite(request, env, pathname.slice(7));
+	}
+	if (pathname.startsWith("/p/")) {
+		return (
+			(await playTalk(request, env, pathname.slice(3))) ?? missing(request, env)
+		);
+	}
+	if (pathname.startsWith("/s/")) return shared(request, env, pathname);
+	if (pathname.startsWith("/_stage/") && isRead(request)) {
+		const part = await stagePart(env, request, pathname.slice(8));
+		if (part) return part;
+	}
 	const key = `${request.method} ${pathname}`;
 	const login = Object.hasOwn(LOGIN, key)
 		? LOGIN[key as keyof typeof LOGIN]

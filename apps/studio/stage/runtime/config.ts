@@ -17,6 +17,8 @@ export const MODE: Mode = q.has("presenter")
 	: q.has("shot")
 		? "shot"
 		: "live";
+/** 再生のページ (stage/play.ts) の中か。キーの案内を出し、全画面は外に頼む */
+export const PLAY = q.has("play");
 export const SHOT = q.get("shot") ?? "";
 
 const element = document.getElementById(CONFIG_ID);

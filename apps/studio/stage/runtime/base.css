@@ -169,6 +169,18 @@ body[data-mode='shot'] *::after {
   opacity: 0.45;
 }
 
+/* ---- 共有したページの枠の中。操作の帯は枠の外（workers/talks/pages.ts）にある ---- */
+.framed {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #13110e;
+}
+.framed .overview {
+  background: #13110e;
+}
+
 /* ---- 公開用の画面。資料を読むことだけに絞る ---- */
 /* ステージの外の色と書体は、テーマごとに変える。既定 (mosh など) は中立の暗色と OS のフォント。
    hokuchi 系は BRAND.md の「夜の焚き火」に合わせ、暖灰と ember、LINE Seed JP / Inter にする */
