@@ -86,6 +86,42 @@ test("最初の版が端末に残した成績を、今の画面で開ける", as
 	}
 });
 
+test("復習は、押すまで選択肢を出さない。正解すると次の復習が先に延びる", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		const key = "hidoko-shinra:progress:v1";
+		if (localStorage.getItem(key)) return;
+		const lastAt = Date.now() - 24 * 60 * 60 * 1000;
+		const record = { seen: 1, correct: 0, streak: 0, missed: true, lastAt };
+		localStorage.setItem(
+			key,
+			JSON.stringify({
+				records: { "geo-history-001": record },
+				sessions: [],
+				bookmarks: [],
+			}),
+		);
+	});
+	await page.goto(ORIGINS.quiz);
+	await main(page)
+		.getByRole("button", { name: /^復習.*早押し1問/ })
+		.click();
+	const options = main(page).getByRole("listitem").getByRole("button");
+	const buzzer = page.getByRole("button", { name: "わかった" });
+	await expect(buzzer).toBeVisible();
+	await expect(options).toHaveCount(0);
+	await buzzer.click();
+	await expect(options).toHaveCount(4);
+	// 押したあとに開き直しても、選択肢が出たまま続きから解ける
+	await page.reload();
+	await expect(buzzer).toHaveCount(0);
+	await options.filter({ hasText: "奈良県" }).click();
+	await page.getByRole("button", { name: "結果を見る" }).click();
+	await expect(main(page)).toContainText("1/1問正解");
+	await expect(main(page)).toContainText("次は1日後");
+});
+
 test("ログインする前に解いた成績が、別の端末にも出る。ログアウトすると端末から消える", async ({
 	page,
 	newDevice,

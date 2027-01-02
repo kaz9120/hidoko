@@ -177,11 +177,14 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
 export const firstTryCorrect = (record: AnswerRecord) =>
 	record.first ?? !record.missed;
 
+/** 最後に解いてから、次に復習するまでの日数 */
+export const intervalDays = (record: AnswerRecord | undefined) =>
+	INTERVAL_DAYS[Math.min(record?.streak ?? 0, INTERVAL_DAYS.length - 1)];
+
 /** 次に復習する時刻。間違えたことがなければ undefined */
 export function dueAt(record: AnswerRecord | undefined): number | undefined {
 	if (!record?.missed) return undefined;
-	const days = INTERVAL_DAYS[Math.min(record.streak, INTERVAL_DAYS.length - 1)];
-	return record.lastAt + days * DAY;
+	return record.lastAt + intervalDays(record) * DAY;
 }
 
 export const isDue = (record: AnswerRecord | undefined, now: number) => {

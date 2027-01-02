@@ -6,7 +6,7 @@ import {
 	FlameIcon,
 	XIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
 	Button,
@@ -16,6 +16,7 @@ import {
 	Progress,
 } from "takibi-design-system";
 import { AnswerCard } from "~/components/answer-card";
+import { Buzzer } from "~/components/buzzer";
 import { LoadState } from "~/components/load-state";
 import { QuestionCard } from "~/components/question-card";
 import { questionImageUrl } from "~/components/question-figure";
@@ -29,7 +30,7 @@ import { useCopy, useLocalePath } from "~/lib/locale";
 import { preloadImage, preloadText } from "~/lib/preload";
 import { loadedQuestion, type Question } from "~/lib/questions";
 import { type QuizSession, revealsAtEnd } from "~/lib/quiz";
-import { answerCurrent, finishQuiz, moveTo } from "~/lib/quiz-actions";
+import { answerCurrent, buzz, finishQuiz, moveTo } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { progressStore, sessionStore, useHydrated } from "~/lib/store";
 import { commit } from "~/lib/sync";
@@ -96,7 +97,7 @@ function preloadQuestion(question: Question) {
 }
 
 function Playing({ session }: { session: QuizSession }) {
-	const { quiz, modes } = useCopy();
+	const { quiz, modes, buzz: buzzCopy } = useCopy();
 	const path = useLocalePath();
 	const navigate = useNavigate();
 	const progress = progressStore.use();
@@ -107,6 +108,19 @@ function Playing({ session }: { session: QuizSession }) {
 	const answered = item.chosen !== undefined;
 	const revealed = answered && !atEnd;
 	const isLast = index === items.length - 1;
+	// 早押しで、答えが浮かぶのを待っている間
+	const waiting = item.stop === null && !answered;
+	const typed = useRef(0);
+	const onType = useCallback((count: number) => {
+		typed.current = count;
+	}, []);
+	// 2 度押ししたときに、下から出た選択肢や「わからない」を押したことにしない
+	const [settling, setSettling] = useState(false);
+	useEffect(() => {
+		if (!settling) return;
+		const timer = setTimeout(() => setSettling(false), 350);
+		return () => clearTimeout(timer);
+	}, [settling]);
 	const answerRef = useRef<HTMLDivElement>(null);
 	const nextRef = useRef<HTMLButtonElement>(null);
 	const headingRef = useRef<HTMLHeadingElement>(null);
@@ -121,6 +135,13 @@ function Playing({ session }: { session: QuizSession }) {
 		const upcoming = nextId ? loadedQuestion(nextId) : undefined;
 		if (upcoming) preloadQuestion(upcoming);
 	}, [nextId]);
+
+	const press = useCallback(() => {
+		buzz(typed.current);
+		setSettling(true);
+		// 押したボタンは消えるので、キーボードで選択肢へ進めるように、見出しへ移す
+		headingRef.current?.focus({ preventScroll: true });
+	}, []);
 
 	const next = () => (isLast ? finishQuiz() : moveTo(index + 1));
 
@@ -143,12 +164,19 @@ function Playing({ session }: { session: QuizSession }) {
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+			if (waiting) {
+				// ボタンに移っているときのスペースは、そのボタンを押す
+				if (e.key !== " " || e.target instanceof HTMLButtonElement) return;
+				e.preventDefault();
+				press();
+				return;
+			}
 			const option = items[index].options[Number(e.key) - 1];
-			if (option) answerCurrent(option);
+			if (option && !settling) answerCurrent(option);
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [items, index]);
+	}, [items, index, waiting, settling, press]);
 
 	if (!question) {
 		// 収録から外れた問題が、保存した出題に残っている
@@ -233,7 +261,9 @@ function Playing({ session }: { session: QuizSession }) {
 				</div>
 			</header>
 
-			<main className="mx-auto flex w-full max-w-narrow flex-1 flex-col gap-4 px-5 pt-5 pb-48">
+			<main
+				className={`mx-auto flex w-full max-w-narrow flex-1 flex-col gap-4 px-5 pt-5 ${waiting ? "pb-72" : "pb-48"} ${settling ? "pointer-events-none" : ""}`}
+			>
 				<h1 className="sr-only" ref={headingRef} tabIndex={-1}>
 					{fill(quiz.number, {
 						mode: modes[session.mode],
@@ -277,15 +307,26 @@ function Playing({ session }: { session: QuizSession }) {
 						chosen={item.chosen}
 						key={question.id}
 						onChoose={answerCurrent}
+						onType={onType}
 						options={item.options}
 						question={question}
+						stop={item.stop}
 					/>
 				)}
 			</main>
 
 			<div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 pb-[env(safe-area-inset-bottom)]">
-				<div className="absolute inset-x-0 bottom-0 -z-10 h-36 bg-linear-to-t from-surface via-surface to-transparent" />
-				<div className="pointer-events-auto mx-auto flex w-full max-w-narrow gap-3 px-5 pt-3 pb-6">
+				<div
+					className={`absolute inset-x-0 bottom-0 -z-10 bg-linear-to-t from-surface via-surface to-transparent ${waiting ? "h-72" : "h-36"}`}
+				/>
+				{waiting && (
+					<div className="pointer-events-auto flex justify-center pb-4">
+						<Buzzer label={buzzCopy.press} onPress={press} />
+					</div>
+				)}
+				<div
+					className={`mx-auto flex w-full max-w-narrow gap-3 px-5 pt-3 pb-6 ${settling ? "" : "pointer-events-auto"}`}
+				>
 					{atEnd && index > 0 && (
 						<Button
 							aria-label={quiz.previous}

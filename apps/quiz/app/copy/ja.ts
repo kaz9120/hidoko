@@ -113,7 +113,7 @@ export const ja: Translation<typeof en> = {
 		savedEmpty: "あとで見る問題はまだありません",
 		savedEmptyHint: "問題の右上のしおりを押すと、ここに残ります。",
 		startNew: "10問を解く",
-		start: "{count}問を復習する",
+		start: "早押しで{count}問を復習する",
 		startSaved: "{count}問を解く",
 		next: "次の復習は{days}日後",
 		more: "もっと見る（残り{count}問）",
@@ -183,6 +183,18 @@ export const ja: Translation<typeof en> = {
 		// 画像の下の出典。{image} は「画像」のリンク
 		imageCredit: "{image}：{author}（{license}）、大きさを変更",
 		image: "画像",
+	},
+
+	// 復習の早押し。問題文が 1 文字ずつ出る
+	buzz: {
+		// ホームの「復習」の下
+		count: "早押し{count}問",
+		// 大きな丸いボタン。答えが浮かんだら押すと、選択肢が出る
+		press: "わかった",
+		// 結果の画面で、答えの右に出る、次に復習する日
+		next: "次は{days}日後",
+		// 答えの下の棒（読み上げ用）
+		at: "問題文の{rate}で押した",
 	},
 
 	// 問題を読み込む間と、始められなかったとき
