@@ -12,14 +12,24 @@ const q = new URLSearchParams(location.search);
 //   ?shot=all     検証用。全シーンの全状態を静止画で縦に並べる
 //   ?shot=<id>/<n> 検証用。1 状態だけ
 //   ?sheet        テーマの見本。はじめの 4 シーンを 1 枚に並べる
-export type Mode = "live" | "presenter" | "shot" | "sheet";
+//   ?cover        作品の一覧に出す、1 枚目
+//   ?strip        作品の画面の、縮小版の並び
+//   ?edit         作品の画面の、いま見ているスライド
+export type Mode =
+	"live" | "presenter" | "shot" | "sheet" | "cover" | "strip" | "edit";
 export const MODE: Mode = q.has("presenter")
 	? "presenter"
 	: q.has("shot")
 		? "shot"
 		: q.has("sheet")
 			? "sheet"
-			: "live";
+			: q.has("cover")
+				? "cover"
+				: q.has("strip")
+					? "strip"
+					: q.has("edit")
+						? "edit"
+						: "live";
 /** 再生のページ (stage/play.ts) の中か。キーの案内を出し、全画面は外に頼む */
 export const PLAY = q.has("play");
 export const SHOT = q.get("shot") ?? "";
@@ -30,7 +40,7 @@ export const CONFIG: StageConfig = element?.textContent
 	: { view: "present" };
 
 // 静止画を見せるモードでは、すべての動きを 0 秒にして最終状態だけを描く
-export const STATIC = MODE === "shot" || MODE === "sheet";
+export const STATIC = ["shot", "sheet", "cover", "strip"].includes(MODE);
 
 /** 要素の動きの緩急。立ち上がりを鋭くしすぎない (鋭いと「速い」と感じる) */
 export const EASE = [0.25, 0.8, 0.35, 1] as const;

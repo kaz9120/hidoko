@@ -46,6 +46,8 @@ export const meta = () => {
 	];
 };
 
+const LISTS = ["/", "/articles", "/themes"];
+
 export function Layout({ children }: { children: React.ReactNode }) {
 	return (
 		// 夜（Takibi の既定）だけで見せるので、data-theme は付けない
@@ -60,7 +62,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 			</head>
 			<body>
 				{children}
-				<ScrollRestoration />
+				{/* 作品から戻ったときに、一覧の見ていた所へ戻す */}
+				<ScrollRestoration
+					getKey={({ pathname, key }) =>
+						LISTS.includes(pathname) ? pathname : key
+					}
+				/>
 				<Scripts />
 			</body>
 		</html>

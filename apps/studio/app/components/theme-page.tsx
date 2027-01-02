@@ -1,13 +1,6 @@
 // テーマ。見本のスライドに当てて見せる。中身は、つないだ AI が書く。
 
-import {
-	Ellipsis,
-	Link2Off,
-	Lock,
-	LockOpen,
-	RefreshCw,
-	Share2,
-} from "lucide-react";
+import { Ellipsis, Lock, LockOpen, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -19,8 +12,10 @@ import {
 	MenuTrigger,
 	toast,
 } from "takibi-design-system";
-import { SharedLink, useSharing } from "~/components/share";
-import { TalkPreview, useTalkPreview } from "~/components/talk-preview";
+import { DeckView } from "~/components/deck";
+import { useShell } from "~/components/search";
+import { ShareButton } from "~/components/share";
+import { WorkBar } from "~/components/work-bar";
 import {
 	RemoveDialog,
 	RemoveItem,
@@ -28,19 +23,27 @@ import {
 	type WorkProps,
 } from "~/components/work-parts";
 import { call, errorText, THEMES } from "~/lib/api";
+import { useDeck } from "~/lib/deck";
 import { useCopy } from "~/lib/locale";
 import { useViewing } from "~/lib/viewing";
 
 export function ThemePage({ work, reload }: WorkProps) {
 	const copy = useCopy();
-	const { talk: text, themes, article } = copy;
+	const { themes, article } = copy;
 	const talk = work.talk as NonNullable<typeof work.talk>;
 	const theme = work.theme as NonNullable<typeof work.theme>;
 	const { shared } = talk;
 	const navigate = useNavigate();
-	const preview = useTalkPreview(talk, work.updatedAt);
-	const { busy, setShared } = useSharing({ work, reload }, preview.info);
-	useViewing(work.id, preview.state);
+	const { openSearch } = useShell();
+	const deck = useDeck({
+		talk,
+		version: work.updatedAt,
+		active: true,
+		onShortcut: (shortcut) => {
+			if (shortcut === "search") openSearch();
+		},
+	});
+	useViewing(work.id, deck.state);
 	const [removing, setRemoving] = useState(false);
 	const [updating, setUpdating] = useState(false);
 
@@ -70,10 +73,34 @@ export function ThemePage({ work, reload }: WorkProps) {
 	// 人からもらったテーマは、もとのリンクを渡してもらう
 	const canShare = theme.sharingAllowed && !theme.sourceId;
 	return (
-		<article className="flex flex-col gap-5">
-			<TitleField reload={reload} work={work} />
-			<TalkPreview preview={preview} title={work.title} />
-			<div className="flex flex-wrap items-center gap-2">
+		<>
+			<WorkBar
+				back={{ to: "/themes", label: themes.page }}
+				title={<TitleField compact reload={reload} work={work} />}
+			>
+				<Menu>
+					<MenuTrigger
+						aria-label={article.more}
+						className={buttonVariants({ variant: "ghost", size: "icon" })}
+					>
+						<Ellipsis aria-hidden />
+					</MenuTrigger>
+					<MenuContent align="end">
+						{!theme.sourceId && !shared && (
+							<MenuItem onClick={() => allowSharing(!theme.sharingAllowed)}>
+								{theme.sharingAllowed ? (
+									<Lock aria-hidden />
+								) : (
+									<LockOpen aria-hidden />
+								)}
+								{theme.sharingAllowed
+									? themes.forbidSharing
+									: themes.allowSharing}
+							</MenuItem>
+						)}
+						<RemoveItem onClick={() => setRemoving(true)} />
+					</MenuContent>
+				</Menu>
 				{theme.outdated && (
 					<Button
 						onClick={update}
@@ -84,54 +111,18 @@ export function ThemePage({ work, reload }: WorkProps) {
 						{themes.update}
 					</Button>
 				)}
-				<div className="ml-auto flex items-center gap-2">
-					{canShare && !shared && (
-						<Button
-							disabled={!preview.info}
-							onClick={() => setShared(true)}
-							status={busy ? "loading" : "idle"}
-						>
-							<Share2 aria-hidden />
-							{text.share}
-						</Button>
-					)}
-					<Menu>
-						<MenuTrigger
-							aria-label={article.more}
-							className={buttonVariants({ variant: "ghost", size: "icon" })}
-						>
-							<Ellipsis aria-hidden />
-						</MenuTrigger>
-						<MenuContent align="end">
-							{shared && (
-								<MenuItem onClick={() => setShared(false)}>
-									<Link2Off aria-hidden />
-									{text.stopSharing}
-								</MenuItem>
-							)}
-							{!theme.sourceId && !shared && (
-								<MenuItem onClick={() => allowSharing(!theme.sharingAllowed)}>
-									{theme.sharingAllowed ? (
-										<Lock aria-hidden />
-									) : (
-										<LockOpen aria-hidden />
-									)}
-									{theme.sharingAllowed
-										? themes.forbidSharing
-										: themes.allowSharing}
-								</MenuItem>
-							)}
-							<RemoveItem onClick={() => setRemoving(true)} />
-						</MenuContent>
-					</Menu>
-				</div>
-			</div>
-			{shared && <SharedLink ready url={shared.url} />}
+				{canShare && (
+					<ShareButton info={deck.info} reload={reload} work={work} />
+				)}
+			</WorkBar>
+			<main>
+				<DeckView deck={deck} title={work.title} view="slide" />
+			</main>
 			<RemoveDialog
 				onClose={() => setRemoving(false)}
 				open={removing}
 				work={work}
 			/>
-		</article>
+		</>
 	);
 }

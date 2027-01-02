@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button, buttonVariants, toast } from "takibi-design-system";
+import { DeckThumb } from "~/components/deck-thumb";
 import { Message } from "~/components/message";
-import { ThemeSheet } from "~/components/theme-sheet";
 import {
 	ApiError,
 	call,
@@ -54,7 +54,7 @@ export default function AddTheme() {
 		<div className="flex flex-col gap-5">
 			<h1 className="font-semibold text-2xl text-fg-strong">{data.title}</h1>
 			<div className="overflow-hidden rounded-lg border border-line-subtle">
-				<ThemeSheet title={data.title} url={data.sheetUrl} />
+				<DeckThumb title={data.title} url={data.sheetUrl} />
 			</div>
 			{data.mine ? (
 				<Link

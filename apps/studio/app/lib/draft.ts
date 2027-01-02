@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, call, type TextFile } from "~/lib/api";
 
 interface Draft {
@@ -14,12 +14,19 @@ const unsaved = new Map<string, unknown>();
 let leaving = false;
 
 const forget = (id: string) => sessionStorage.removeItem(keyOf(id));
+const keep = (id: string, draft: unknown) =>
+	sessionStorage.setItem(keyOf(id), JSON.stringify(draft));
+
+/** ログアウトするときに、残した書きかけを消す */
+export function forgetDrafts(): void {
+	for (const key of Object.keys(sessionStorage)) {
+		if (key.startsWith(keyOf(""))) sessionStorage.removeItem(key);
+	}
+}
 
 /** 書きかけを残して、ログインの画面へ移る。このタブの中だけに置き、戻ってきたら消す */
 export function leaveToLogin(url: string): void {
-	for (const [id, draft] of unsaved) {
-		sessionStorage.setItem(keyOf(id), JSON.stringify(draft));
-	}
+	for (const [id, draft] of unsaved) keep(id, draft);
 	leaving = true;
 	window.location.assign(url);
 }
@@ -73,6 +80,15 @@ export function useDraft(
 	const dirty = current !== null && current.body !== file.body;
 
 	useUnsaved(workId, dirty ? current : null);
+	// 保存しないままほかの画面へ移っても、戻ってきたら続きから書ける
+	const left = useRef(current);
+	left.current = dirty ? current : null;
+	useEffect(
+		() => () => {
+			if (left.current) keep(workId, left.current);
+		},
+		[workId],
+	);
 
 	// 元に戻したら変更はないものとして、AI の書き換えが出るようにする
 	const setBody = (next: string) =>

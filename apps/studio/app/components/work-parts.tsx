@@ -2,7 +2,13 @@
 
 import { fill } from "app-kit/copy";
 import { Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+	type ChangeEvent,
+	type FocusEvent,
+	type KeyboardEvent,
+	useEffect,
+	useState,
+} from "react";
 import { useNavigate } from "react-router";
 import {
 	AlertDialog,
@@ -21,6 +27,7 @@ import {
 	errorText,
 	refresh,
 	THEMES,
+	WORKS,
 	type WorkDetail,
 } from "~/lib/api";
 import { keptDraft, useUnsaved } from "~/lib/draft";
@@ -31,8 +38,13 @@ export interface WorkProps {
 	reload: () => Promise<void>;
 }
 
+interface TitleFieldProps extends WorkProps {
+	/** 上の帯に入れる、1 行の欄 */
+	compact?: boolean;
+}
+
 /** 題。その場で書き換え、欄を離れると保存する */
-export function TitleField({ work, reload }: WorkProps) {
+export function TitleField({ work, reload, compact }: TitleFieldProps) {
 	const copy = useCopy();
 	const draftId = `${work.id}:title`;
 	const [draft, setDraft] = useState(() => keptDraft<string>(draftId));
@@ -58,23 +70,35 @@ export function TitleField({ work, reload }: WorkProps) {
 	useEffect(() => {
 		if (draft !== null) save();
 	}, []);
-	return (
+	const field = {
+		"aria-label": copy.article.title,
+		maxLength: 200,
+		onBlur: save,
+		onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+			setDraft(e.target.value.replace(/\n/g, "")),
+		onFocus: (e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+			title === copy.works.untitled && e.target.select(),
+		onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+			if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+				e.preventDefault();
+				e.currentTarget.blur();
+			}
+		},
+		value: title,
+	};
+	return compact ? (
+		<h1>
+			<input
+				{...field}
+				className="field-sizing-content h-9 min-w-16 max-w-full truncate rounded-md bg-transparent px-2 font-semibold text-base text-fg-strong outline-none hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus"
+			/>
+		</h1>
+	) : (
 		<h1>
 			<textarea
-				aria-label={copy.article.title}
+				{...field}
 				className="field-sizing-content w-full resize-none rounded-md bg-transparent font-semibold text-2xl text-fg-strong leading-snug outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-4"
-				maxLength={200}
-				onBlur={save}
-				onChange={(e) => setDraft(e.target.value.replace(/\n/g, ""))}
-				onFocus={(e) => title === copy.works.untitled && e.target.select()}
-				onKeyDown={(e) => {
-					if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-						e.preventDefault();
-						e.currentTarget.blur();
-					}
-				}}
 				rows={1}
-				value={title}
 			/>
 		</h1>
 	);
@@ -141,6 +165,10 @@ export function pickImages(onFiles: (files: File[]) => void) {
 	input.onchange = () => onFiles([...(input.files ?? [])]);
 	input.click();
 }
+
+/** その作品が並んでいる一覧 */
+export const listOf = ({ kind }: WorkDetail) =>
+	({ talk: "/", article: "/articles", theme: "/themes" })[kind];
 
 /** メニューの「削除」。押すと確かめる窓を開く */
 export const RemoveItem = ({ onClick }: { onClick: () => void }) => (
@@ -223,8 +251,8 @@ export function RemoveDialog({
 					});
 					return;
 				}
-				await refresh(work.theme ? THEMES : "/api/works");
-				navigate(work.theme ? "/themes" : "/", { replace: true });
+				await refresh(work.theme ? THEMES : WORKS);
+				navigate(listOf(work), { replace: true });
 			}}
 			title={fill(remove.title, { title: work.title })}
 		/>

@@ -1,21 +1,24 @@
 // ログインした人の画面の枠。ログインしていない人には、名前とログインボタンだけを見せる。
 
+import { useInstantPress } from "app-kit";
 import {
 	HardDrive,
 	Languages,
 	LogOut,
 	Menu as MenuIcon,
 	NotebookPen,
-	Palette,
 	Plug,
+	Search,
 	UserRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
 	Link,
+	NavLink,
 	Outlet,
 	PrefetchPageLinks,
 	useLocation,
+	useMatch,
 	useNavigate,
 } from "react-router";
 import {
@@ -27,6 +30,7 @@ import {
 	AlertDialogTitle,
 	Button,
 	buttonVariants,
+	Kbd,
 	Menu,
 	MenuContent,
 	MenuItem,
@@ -36,6 +40,7 @@ import {
 } from "takibi-design-system";
 import markUrl from "takibi-design-system/assets/logo/mark-cream.svg?url";
 import { Message } from "~/components/message";
+import { SearchDialog, type ShellContext } from "~/components/search";
 import {
 	ApiError,
 	call,
@@ -43,14 +48,14 @@ import {
 	preload,
 	THEMES,
 	useResource,
+	WORKS,
 	type WorkItem,
 } from "~/lib/api";
-import { leaveToLogin } from "~/lib/draft";
+import { forgetDrafts, leaveToLogin } from "~/lib/draft";
 import { setLocale, useCopy, useLocale } from "~/lib/locale";
+import { shortcutOf } from "../../stage/shortcuts";
 
 const ACCOUNT_URL = "https://id.y-kaz.com/account";
-
-export const WORKS = "/api/works";
 
 export default function Shell() {
 	const copy = useCopy();
@@ -59,6 +64,26 @@ export default function Shell() {
 	const loginUrl = useLoginUrl();
 	const justReturned = useLoginResult();
 	const { pathname } = useLocation();
+	// 作品の画面は、自分の帯を持ち、画面いっぱいを使う
+	const isWork = useMatch("/works/:id") !== null;
+	const [searching, setSearching] = useState(false);
+	const ready = data !== undefined && status !== 403;
+	useEffect(() => {
+		if (!ready) return;
+		const onKey = (e: KeyboardEvent) => {
+			if (shortcutOf(e) !== "search") return;
+			e.preventDefault();
+			setSearching((open) => !open);
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [ready]);
+	const isShowing = useSyncExternalStore(
+		onFullscreen,
+		isFullscreen,
+		() => false,
+	);
+	const context: ShellContext = { openSearch: () => setSearching(true) };
 
 	// リンクから開いた人は、そのままログインへ送る。戻ってきたばかりなら、繰り返さない
 	const toLogin = status === 401 && !data && !justReturned && pathname !== "/";
@@ -76,23 +101,94 @@ export default function Shell() {
 		) : null;
 	}
 	return (
-		<div className="mx-auto flex min-h-dvh max-w-4xl flex-col gap-6 px-4 pt-4 pb-16 md:px-6">
-			<header className="flex items-center justify-between">
-				<Link
-					to="/"
-					prefetch="viewport"
-					className="flex items-center gap-2 font-semibold text-fg-strong"
+		<>
+			{isWork ? (
+				<Outlet context={context} />
+			) : (
+				<div className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-4 px-4 pb-16 md:gap-6 md:px-6">
+					<Header onSearch={context.openSearch} />
+					<main className="flex flex-1 flex-col">
+						<Outlet context={context} />
+					</main>
+				</div>
+			)}
+			<SearchDialog onClose={() => setSearching(false)} open={searching} />
+			{/* 再生している間は、見えない所でキーを奪うので、終わるまで待つ */}
+			<LoginDialog open={status === 401 && !isShowing} />
+		</>
+	);
+}
+
+const isFullscreen = () => document.fullscreenElement !== null;
+const onFullscreen = (notify: () => void) => {
+	document.addEventListener("fullscreenchange", notify);
+	return () => document.removeEventListener("fullscreenchange", notify);
+};
+
+const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
+
+function Header({ onSearch }: { onSearch: () => void }) {
+	const { site, works, themes } = useCopy();
+	return (
+		<header className="flex h-16 items-center gap-2 md:gap-6">
+			<Link
+				to="/"
+				prefetch="viewport"
+				className="flex shrink-0 items-center gap-2 font-semibold text-fg-strong"
+			>
+				<img alt="" className="size-6" src={markUrl} />
+				<span className="max-md:sr-only">{site.name}</span>
+			</Link>
+			<nav aria-label={works.page} className="flex items-center gap-0.5">
+				<Tab to="/">{works.talks}</Tab>
+				<Tab to="/articles">{works.articles}</Tab>
+				<Tab onPointerEnter={() => preload(THEMES)} to="/themes">
+					{themes.page}
+				</Tab>
+			</nav>
+			<div className="ml-auto flex items-center gap-1">
+				<Button
+					aria-label={works.search}
+					className="max-md:size-9 max-md:px-0 md:min-w-48 md:justify-start md:border md:border-line-subtle md:bg-surface-sunken md:px-3"
+					onClick={onSearch}
+					variant="ghost"
 				>
-					<img alt="" className="size-6" src={markUrl} />
-					{copy.site.name}
-				</Link>
+					<Search aria-hidden />
+					<span className="max-md:hidden">{works.search}</span>
+					<Kbd className="ml-auto max-md:hidden">
+						{isMac() ? "⌘K" : "Ctrl K"}
+					</Kbd>
+				</Button>
 				<AppMenu />
-			</header>
-			<main className="flex flex-1 flex-col">
-				<Outlet />
-			</main>
-			<LoginDialog open={status === 401} />
-		</div>
+			</div>
+		</header>
+	);
+}
+
+interface TabProps {
+	to: string;
+	children: string;
+	onPointerEnter?: () => void;
+}
+
+function Tab({ to, children, onPointerEnter }: TabProps) {
+	const navigate = useNavigate();
+	const press = useInstantPress(() => navigate(to));
+	return (
+		<NavLink
+			className={buttonVariants({
+				variant: "ghost",
+				className:
+					"px-2.5 aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand md:px-3",
+			})}
+			end
+			onPointerEnter={onPointerEnter}
+			prefetch="viewport"
+			to={to}
+			{...press}
+		>
+			{children}
+		</NavLink>
 	);
 }
 
@@ -181,6 +277,7 @@ function LanguageButton() {
 /** 読んだものを残さないように、ページごと開き直す */
 async function logOut() {
 	await call("POST", "/api/signout").catch(() => {});
+	forgetDrafts();
 	window.location.assign("/");
 }
 
@@ -192,12 +289,10 @@ function AppMenu() {
 		<Menu
 			onOpenChange={(open) => {
 				if (!open) return;
-				preload(THEMES);
 				preload("/api/guides");
 				preload("/api/plan");
 			}}
 		>
-			<PrefetchPageLinks page="/themes" />
 			<PrefetchPageLinks page="/guides" />
 			<PrefetchPageLinks page="/connect" />
 			<PrefetchPageLinks page="/plan" />
@@ -208,10 +303,6 @@ function AppMenu() {
 				<MenuIcon aria-hidden />
 			</MenuTrigger>
 			<MenuContent align="end">
-				<MenuItem onClick={() => navigate("/themes")}>
-					<Palette aria-hidden />
-					{menu.themes}
-				</MenuItem>
 				<MenuItem onClick={() => navigate("/guides")}>
 					<NotebookPen aria-hidden />
 					{menu.guides}

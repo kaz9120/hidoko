@@ -29,7 +29,6 @@ export const en = {
 
 	menu: {
 		open: "Menu",
-		themes: "Themes",
 		guides: "Writing guides",
 		connect: "Connect AI",
 		plan: "Plan",
@@ -40,15 +39,12 @@ export const en = {
 	works: {
 		page: "Works",
 		search: "Search",
-		kind: "Kind",
-		all: "All",
 		articles: "Articles",
 		talks: "Slides",
 		create: "New article",
+		createTalk: "New slides",
 		untitled: "Untitled",
 		draft: "Draft",
-		empty: "Nothing here yet",
-		connect: "Connect AI",
 		noMatch: "No matches",
 	},
 
@@ -85,16 +81,16 @@ export const en = {
 		timeOf: "About {minutes} of {planned} min",
 		play: "Play",
 		presenter: "Presenter view",
+		toStart: "Go to first slide",
 		share: "Share",
+		anyone: "Anyone with the link can view",
 		open: "Open",
 		preparing: "The PDF will be ready in a few minutes",
-		stopSharing: "Stop sharing",
 		theme: "Theme",
 	},
 
 	themes: {
 		page: "Themes",
-		compare: "Compare themes",
 		update: "Update",
 		outdated: "New version",
 		forbidSharing: "Don't allow sharing",

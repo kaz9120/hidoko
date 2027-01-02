@@ -276,6 +276,67 @@ describe("スライド", () => {
 	});
 });
 
+test("一覧に出す 1 枚目は、スライドかテーマを直すまで同じ版を指す", async () => {
+	const app = new TestApp();
+	const ann = await app.device("ann");
+	const store = new Store(app.env, "ann");
+	await createWork(store, "article", "記事");
+	const sea = await createWork(store, "theme", "海");
+	const talk = await createWork(store, "talk", "波の話", sea.id);
+	const covers = async () => {
+		const res = await ann.request("/api/works");
+		const { works } = (await res.json()) as { works: WorkItem[] };
+		return new Map(works.map((w) => [w.kind, w.coverUrl]));
+	};
+	const versionOf = (url = "") => new URL(url).searchParams.get("v");
+
+	const first = await covers();
+	expect(first.get("article")).toBeUndefined();
+	const url = first.get("talk") ?? "";
+	expect(new URL(url).searchParams.has("cover")).toBe(true);
+	expect((await app.fetch(url)).status).toBe(200);
+	expect(versionOf((await covers()).get("talk"))).toBe(versionOf(url));
+
+	await Bun.sleep(5);
+	await store.write(talk.id, "scenes/cover.tsx", "export default 1;");
+	const edited = versionOf((await covers()).get("talk"));
+	expect(Number(edited)).toBeGreaterThan(Number(versionOf(url)));
+	await Bun.sleep(5);
+	await store.write(sea.id, "theme.css", ".stage { --fg: navy; }");
+	expect(Number(versionOf((await covers()).get("talk")))).toBeGreaterThan(
+		Number(edited),
+	);
+});
+
+test("画面で題を変えると、コードにある同じ題も変わる。書き分けた題には触れない", async () => {
+	const app = new TestApp();
+	const ann = await app.device("ann");
+	const store = new Store(app.env, "ann");
+	const talk = await createWork(store, "talk", "薪の話");
+	const rename = (title: string) =>
+		ann.send("PATCH", `/api/works/${talk.id}`, { title });
+	const code = async () => (await store.read(talk.id, "talk.tsx")).body ?? "";
+
+	const title = '「$&」と "火"';
+	expect((await rename(title)).status).toBe(204);
+	expect((await store.get(talk.id)).title).toBe(title);
+	expect(await code()).toContain(`title: ${JSON.stringify(title)},`);
+	expect(await code()).not.toContain("薪の話");
+
+	const own = (await code()).replace(JSON.stringify(title), '"薪\\nの話"');
+	await store.write(talk.id, "talk.tsx", own);
+	expect((await rename("斧の話")).status).toBe(204);
+	expect(await code()).toBe(own);
+
+	const bob = await app.device("bob");
+	app.db.run("INSERT INTO members (user_id) VALUES ('bob')");
+	const denied = await bob.send("PATCH", `/api/works/${talk.id}`, {
+		title: "乗っ取り",
+	});
+	expect(denied.status).toBe(404);
+	expect((await store.get(talk.id)).title).toBe("斧の話");
+});
+
 test("枠の中に見せる URL は短い間だけ使え、再生の URL を含まない", async () => {
 	const { id } = await createWork(new Store(app.env, "ann"), "talk", "題");
 	const { preview_key } = await new Store(app.env, "ann").get(id);
