@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.31.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.30.0...quiz-v1.31.0) (2027-01-02)
+
+
+### Features
+
+* **quiz:** 復習で迷った末に正解した問題を、間をのばさずにもう一度出す ([#540](https://github.com/kaz9120/hidoko/issues/540)) ([86fc872](https://github.com/kaz9120/hidoko/commit/86fc872a7d1895581a7024751c99d7fdb34fcbd7))
+
 ## [1.30.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.29.2...quiz-v1.30.0) (2027-01-02)
 
 
