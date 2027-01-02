@@ -17,7 +17,7 @@ export const Free: Story = {
 	args: {
 		detail: {
 			plan: "free",
-			used: 320 * MB,
+			used: { storage: 320 * MB, checks: 12 },
 			limits: PLANS,
 		},
 	},
@@ -28,7 +28,7 @@ export const Unlimited: Story = {
 	args: {
 		detail: {
 			plan: "unlimited",
-			used: 152 * MB,
+			used: { storage: 152 * MB, checks: 1204 },
 			limits: PLANS,
 		},
 	},

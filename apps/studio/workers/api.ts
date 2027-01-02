@@ -2,7 +2,7 @@
 
 import * as z from "zod";
 import { ARTICLE, importNote, noteKey } from "./notes/import";
-import { PLANS, type Plan } from "./plans";
+import { type Limits, PLANS, type Plan } from "./plans";
 import {
 	type FileInfo,
 	MAX_ASSET,
@@ -62,9 +62,8 @@ export interface WorkDetail extends WorkItem {
 
 export interface PlanDetail {
 	plan: Plan;
-	/** 置いてある画像と動画（バイト） */
-	used: number;
-	limits: Record<Plan, number | null>;
+	used: { storage: number; checks: number };
+	limits: Record<Plan, Limits>;
 }
 
 const toItem = (work: Work): WorkItem => ({

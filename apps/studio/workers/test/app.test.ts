@@ -7,7 +7,7 @@ import {
 	StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import type { PlanDetail, TextFile, WorkDetail, WorkItem } from "../api";
-import { MAX_CHECKS, PLANS } from "../plans";
+import { PLANS } from "../plans";
 import { cleanUp, Store } from "../store";
 import { ORIGIN, SLIDES, TestApp } from "./harness";
 
@@ -499,7 +499,7 @@ describe("プラン", () => {
 		const { ann, id } = await create("article");
 		const mcp = await connect();
 		expect(await add(ann, id, "a")).toBe(200);
-		resize("assets/a.png", PLANS.free);
+		resize("assets/a.png", PLANS.free.storage);
 		expect(await add(ann, id, "b")).toBe(507);
 		expect(app.bucket.objects.size).toBe(1);
 		await expect(
@@ -508,10 +508,10 @@ describe("プラン", () => {
 		// 小さなものへの置き換えと、上のプランでは置ける
 		expect(await add(ann, id, "a", Uint8Array.of(1, 2))).toBe(200);
 		expect(await add(ann, id, "b")).toBe(200);
-		resize("assets/a.png", PLANS.free);
+		resize("assets/a.png", PLANS.free.storage);
 		setPlan("plus");
 		expect(await add(ann, id, "c")).toBe(200);
-		resize("assets/a.png", PLANS.plus);
+		resize("assets/a.png", PLANS.plus.storage);
 		expect(await add(ann, id, "d")).toBe(507);
 		setPlan("unlimited");
 		expect(await add(ann, id, "d")).toBe(200);
@@ -521,7 +521,7 @@ describe("プラン", () => {
 		const { ann, id } = await create("article");
 		const mcp = await connect();
 		await add(ann, id, "a");
-		resize("assets/a.png", 2 * PLANS.free);
+		resize("assets/a.png", 2 * PLANS.free.storage);
 		await mcp.call("write_file", {
 			work_id: id,
 			path: "article.md",
@@ -540,7 +540,7 @@ describe("プラン", () => {
 			to_work_id: other.id,
 			prefix: "assets/a",
 		});
-		resize("assets/a.png", PLANS.free);
+		resize("assets/a.png", PLANS.free.storage);
 		expect(await add(ann, other.id, "a")).toBe(507);
 	});
 
@@ -560,31 +560,32 @@ describe("プラン", () => {
 			to_work_id: other.id,
 			prefix: "assets/a",
 		});
-		expect((await planOf(ann)).used).toBe(PNG.length);
+		expect((await planOf(ann)).used.storage).toBe(PNG.length);
 		app.db.run("INSERT INTO members (user_id) VALUES ('bob')");
 		const bob = await app.device("bob");
-		expect((await planOf(bob)).used).toBe(0);
+		expect((await planOf(bob)).used).toEqual({ storage: 0, checks: 0 });
 	});
 
-	const checks = () =>
-		(app.db.query("SELECT count FROM checks").get() as { count: number } | null)
-			?.count ?? 0;
-
-	test("スライドの検査が止まらなくなったら、どのプランでも月の途中で断る", async () => {
+	test("スライドの検査は、今月の回数を使い切ると断る", async () => {
+		await create("talk");
 		const store = new Store(app.env, "ann");
+		const ann = await app.device("ann");
+		await store.countCheck();
+		expect((await planOf(ann)).used.checks).toBe(1);
+		app.db.run("UPDATE checks SET count = ?", [PLANS.free.checks - 1]);
+		await store.countCheck();
+		await expect(store.countCheck()).rejects.toThrow("all 100 slide checks");
+		expect((await planOf(ann)).used.checks).toBe(PLANS.free.checks);
 		setPlan("unlimited");
 		await store.countCheck();
-		expect(checks()).toBe(1);
-		app.db.run("UPDATE checks SET count = ?", [MAX_CHECKS - 1]);
-		await store.countCheck();
-		await expect(store.countCheck()).rejects.toThrow("too many slide checks");
-		expect(checks()).toBe(MAX_CHECKS);
+		setPlan("free");
 		app.db.run("UPDATE checks SET month = '2026-01'");
 		await store.countCheck();
+		expect((await planOf(ann)).used.checks).toBe(1);
 	});
 
 	test("書き間違いのあるスライドの検査は、回数に数えない", async () => {
-		const { id } = await create("talk");
+		const { ann, id } = await create("talk");
 		const mcp = await connect();
 		await mcp.call("write_file", {
 			work_id: id,
@@ -593,7 +594,7 @@ describe("プラン", () => {
 		});
 		await mcp.call("check_work", { work_id: id });
 		await mcp.call("view_slides", { work_id: id }).catch(() => {});
-		expect(checks()).toBe(0);
+		expect((await planOf(ann)).used.checks).toBe(0);
 	});
 
 	test("古い画像の片づけは、いま使っているもの、公開中のもの、作者の分を残す", async () => {
