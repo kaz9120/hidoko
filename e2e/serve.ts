@@ -7,6 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { $ } from "bun";
 import { hashPassword } from "../apps/hidoko-id/workers/password";
+import { TALKS } from "../apps/slides/workers/talks";
+import { compile } from "../apps/studio/workers/talks/compile";
 import { MEMBER } from "./member";
 import { ORIGINS } from "./origins";
 
@@ -52,6 +54,17 @@ const migrate = (app: string, db: string) =>
 const sql = (app: string, db: string, command: string) =>
 	wrangler(app, "d1", "execute", db, "--command", command);
 
+/** slides に並べる発表の 1 本目。本番と同じ ID で共有しておく */
+const TALK = `import { defineScene, defineTalk } from "@hokuchi/stage";
+const Component = () => <p>火を起こす</p>;
+export default defineTalk({
+	title: "焚き火の話",
+	theme: { name: "plain" },
+	scenes: [defineScene({ id: "fire", steps: 2, Component })],
+});
+`;
+const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
+
 const now = Date.now();
 const password = await hashPassword(MEMBER.password);
 await Promise.all([
@@ -72,12 +85,29 @@ await Promise.all([
 		await sql(
 			"studio",
 			"hidoko-hokuchi",
-			`INSERT INTO members (user_id) VALUES ('${MEMBER.id}')`,
+			`INSERT INTO members (user_id) VALUES ('${MEMBER.id}');
+			INSERT INTO works (id, user_id, kind, title, preview_key, created_at, updated_at)
+			VALUES ('fire', 'author', 'talk', '焚き火の話', 'fire', ${now}, ${now});
+			INSERT INTO files (work_id, path, body, js, size, updated_at)
+			VALUES ('fire', 'talk.tsx', ${quote(TALK)}, ${quote(compile("talk.tsx", TALK).js ?? "")}, ${TALK.length}, ${now});
+			INSERT INTO shares (work_id, id, active, title, description, files, pages)
+			VALUES ('fire', '${TALKS[0]?.share}', 1, '焚き火の話', '火を起こす', 's/fire/v1', 2)`,
+		);
+		await wrangler(
+			"studio",
+			"r2",
+			"object",
+			"put",
+			"hidoko-hokuchi/s/fire/v1/1.png",
+			"--file",
+			join(root, "apps/homepage/public/og-ja.jpg"),
+			"--content-type",
+			"image/jpeg",
 		);
 	})(),
 ]);
 
-const WITH_WORKER = ["hidoko-id", "quiz", "studio"];
+const WITH_WORKER = ["hidoko-id", "quiz", "studio", "slides"];
 const servers = Object.entries(ORIGINS).map(([app, origin], i) => {
 	const port = new URL(origin).port;
 	const args = ["--port", port, "--inspector-port", String(9400 + i)];
@@ -110,7 +140,9 @@ for (const server of servers) server.exited.then(() => stop(1));
 
 await Promise.all(
 	Object.values(ORIGINS).map(async (origin) => {
-		while (!(await fetch(origin).catch(() => null))) await Bun.sleep(200);
+		// slides の一覧は studio を呼ぶので、どちらも起きるまで開かない
+		const url = `${origin}/robots.txt`;
+		while (!(await fetch(url).catch(() => null))) await Bun.sleep(200);
 	}),
 );
 console.log("ready");

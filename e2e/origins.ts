@@ -6,4 +6,5 @@ export const ORIGINS = {
 	snapcrop: "http://localhost:8791",
 	"note-ogp": "http://localhost:8792",
 	homepage: "http://localhost:8793",
+	slides: "http://localhost:8794",
 };

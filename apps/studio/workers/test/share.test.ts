@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import type { WorkDetail } from "../api";
 import { Store } from "../store";
 import * as capture from "../talks/capture";
+import { Sharing } from "../talks/embed";
 import { ReleaseFiles } from "../talks/share";
-import { DECK, ORIGIN, TestApp } from "./harness";
+import { ticket } from "../talks/ticket";
+import { DECK, ORIGIN, SLIDES, TestApp } from "./harness";
 
 const PNG = Uint8Array.of(137, 80, 78, 71);
 
@@ -229,7 +231,7 @@ describe("閉じ込め", () => {
 		expect(new Set(sources)).toEqual(
 			new Set([`${DECK}/`, `${DECK}/a/`, `${ORIGIN}/_stage/`, ORIGIN]),
 		);
-		expect(policy).toContain(`frame-ancestors ${ORIGIN};`);
+		expect(policy).toContain(`frame-ancestors ${ORIGIN} ${SLIDES};`);
 		expect(policy).not.toMatch(/'self'|unsafe-eval|script-src[^;]*unsafe/);
 	});
 
@@ -474,5 +476,69 @@ describe("画像と PDF を作る", () => {
 		expect(await at(3)).toBe(8);
 		expect(await at(28)).toBe(30);
 		now.mockRestore();
+	});
+});
+
+describe("ほかのサイトの URL で見せる", () => {
+	const SITE = { root: `${SLIDES}/fire/`, name: "slides" };
+	const shareId = async () => (await shared())?.url.split("/").at(-2) ?? "";
+	const page = async (rest: string) =>
+		new Sharing({} as never, app.env).page(
+			new Request(SITE.root + rest),
+			await shareId(),
+			rest,
+			SITE,
+		);
+
+	test("リンクの題、画像、送った先はそのサイトの URL になり、検索に出す", async () => {
+		await share();
+		await ready();
+		const res = await page("");
+		const html = (await res?.text()) ?? "";
+		expect(res?.headers.get("x-robots-tag")).toBeNull();
+		expect(html).not.toContain("noindex");
+		expect(html).toContain(`rel="canonical" href="${SITE.root}"`);
+		expect(html).toContain(`${SITE.root}og.png`);
+		expect(html).toContain(`data-url="${SITE.root}talk.md"`);
+		expect(html).toContain(`"root":"${SITE.root}"`);
+		expect(html).not.toContain(`${ORIGIN}/s/`);
+		expect(await (await page("2/og.png"))?.text()).toBe("last 2.png");
+		expect((await page("fire.pdf"))?.headers.get("content-type")).toBe(
+			"application/pdf",
+		);
+		const text = `- URL: ${ORIGIN}/s/${await shareId()}/`;
+		await app.env.FILES.put(`s/${id}/v1/talk.md`, text);
+		expect(await (await page("talk.md"))?.text()).toBe(`- URL: ${SITE.root}`);
+		// ページごとの URL は、全体の URL にまとめる
+		expect(await (await page("2/"))?.text()).toContain("noindex");
+	});
+
+	test("スライドを閉じ込めたまま、そのサイトにだけ映させる", async () => {
+		await share();
+		const policy = (await inside()).headers.get("content-security-policy");
+		expect(policy).toContain(`frame-ancestors ${ORIGIN} ${SLIDES};`);
+		expect(policy).toContain("sandbox allow-scripts");
+		expect(policy).not.toContain("allow-same-origin");
+		const draft = await app.fetch(
+			`${DECK}/p/${await ticket(await store.get(id))}/`,
+		);
+		expect(draft.status).toBe(200);
+		expect(draft.headers.get("content-security-policy")).toContain(
+			`frame-ancestors ${ORIGIN};`,
+		);
+	});
+
+	test("共有を止めると、開けなくなり、一覧にも入らない", async () => {
+		await share();
+		const shareKey = await shareId();
+		const sharing = new Sharing({} as never, app.env);
+		expect(await sharing.list([shareKey, "none"])).toEqual([
+			{ id: shareKey, title: "焚き火の話", description: "火を起こす" },
+		]);
+		await stop();
+		expect(await sharing.list([shareKey])).toEqual([]);
+		expect(
+			await sharing.page(new Request(SITE.root), shareKey, "", SITE),
+		).toBeNull();
 	});
 });

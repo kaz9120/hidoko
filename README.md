@@ -26,6 +26,7 @@ hidoko/
 │   ├── note-ogp/          # note のアイキャッチ画像を作るテンプレートエディタ
 │   ├── quiz/              # 知識検定の対策用の問題集
 │   ├── studio/            # AI アシスタントと記事やスライドを作る場所
+│   ├── slides/            # slides.y-kaz.com — 作者のスライドを並べるサイト
 │   ├── hidoko-id/         # 各アプリ共通のサインイン
 │   └── storybook/         # 各アプリのストーリーを集めた Storybook
 ├── packages/
@@ -41,6 +42,7 @@ hidoko/
 - [apps/note-ogp](apps/note-ogp) — React Router 7 (SPA) + Cloudflare Workers (Static Assets)。html-to-image で OGP 画像を書き出す。
 - [apps/quiz](apps/quiz) — React Router 7 (SPA, prerender) + Cloudflare Workers (Static Assets)。解説の画面で Wikipedia の記事を読み込む。
 - [apps/studio](apps/studio) — React Router 7 (SPA) + Cloudflare Workers (D1 / R2 / Browser Run)。書くのは MCP でつないだ AI。
+- [apps/slides](apps/slides) — Cloudflare Workers だけ。スライドは apps/studio の共有から受け取る。
 - [packages/app-kit](packages/app-kit) — 計測タグ（GA4 / Clarity）などの、見た目を持たない共通部品。
 - [packages/login](packages/login) — アプリの Worker を hidoko-id へのログインにつなぐ共通部品。
 - [plugins/brand-studio](plugins/brand-studio) — `claude plugin marketplace add kaz9120/hidoko` で入る plugin。一覧は [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json)。

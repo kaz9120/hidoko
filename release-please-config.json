@@ -12,6 +12,7 @@
 		"apps/homepage": {},
 		"apps/note-ogp": {},
 		"apps/quiz": {},
+		"apps/slides": {},
 		"apps/snapcrop": {},
 		"packages/app-kit": {},
 		"packages/login": {}
