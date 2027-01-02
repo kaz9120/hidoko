@@ -4,7 +4,7 @@
 import { Database, type SQLQueryBindings } from "bun:sqlite";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import app, { LoginSession } from "../app";
+import app, { LoginSession, Viewing } from "../app";
 import type { Env } from "../types";
 
 export const ORIGIN = "https://studio.example.test";
@@ -126,6 +126,7 @@ export class TestApp {
 	/** 公開したあとの、画像と PDF を頼まれた作品 */
 	started: string[] = [];
 	private sessions = new Map<string, LoginSession>();
+	private viewings = new Map<string, Viewing>();
 
 	constructor() {
 		const dir = join(import.meta.dir, "../../migrations");
@@ -159,6 +160,15 @@ export class TestApp {
 		RELEASE_FILES: {
 			idFromName: (name: string) => name,
 			get: () => ({ start: async (id: string) => this.started.push(id) }),
+		},
+		VIEWING: {
+			idFromName: (name: string) => name,
+			get: (name: string) => {
+				const found =
+					this.viewings.get(name) ?? new Viewing({} as never, this.env);
+				this.viewings.set(name, found);
+				return found;
+			},
 		},
 		IDENTITY: this.idSite,
 		ID_SITE: this.idSite,

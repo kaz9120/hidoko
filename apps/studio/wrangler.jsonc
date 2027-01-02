@@ -23,11 +23,13 @@
 	"durable_objects": {
 		"bindings": [
 			{ "name": "LOGIN_SESSION", "class_name": "LoginSession" },
-			{ "name": "RELEASE_FILES", "class_name": "ReleaseFiles" }
+			{ "name": "RELEASE_FILES", "class_name": "ReleaseFiles" },
+			{ "name": "VIEWING", "class_name": "Viewing" }
 		]
 	},
 	"migrations": [
-		{ "tag": "v1", "new_sqlite_classes": ["LoginSession", "ReleaseFiles"] }
+		{ "tag": "v1", "new_sqlite_classes": ["LoginSession", "ReleaseFiles"] },
+		{ "tag": "v2", "new_sqlite_classes": ["Viewing"] }
 	],
 	// migration はデプロイでは当たらない
 	"d1_databases": [

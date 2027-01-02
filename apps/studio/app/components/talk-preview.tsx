@@ -1,0 +1,114 @@
+// 作品の画面に置く、動いている書きかけ。AI が書き換えたら、裏で開いてから入れ替える。
+
+import { useEffect, useRef, useState } from "react";
+import type { TalkInfo } from "../../stage/runtime/app";
+import type { StageMessage } from "../../stage/runtime/page";
+
+/** 動かない版になってから、その理由を見せるまで。AI が書いている途中の版は見せない */
+const PATIENCE = 30_000;
+
+interface Frame {
+	version: number;
+	src: string;
+	info: TalkInfo | null;
+	shown: boolean;
+}
+
+export function useTalkPreview(url: string, version: number) {
+	const [frames, setFrames] = useState<Frame[]>([]);
+	const [state, setState] = useState<string | null>(null);
+	/** いまの版が動かない */
+	const [broken, setBroken] = useState(false);
+	const windows = useRef(new Map<number, HTMLIFrameElement>());
+	const at = useRef<string | null>(null);
+
+	useEffect(() => {
+		setBroken(false);
+		setFrames((old) => [
+			...old.filter((f) => f.shown && f.version !== version),
+			{
+				version,
+				// 見ていたところから始める
+				src: at.current ? `${url}#/${at.current}` : url,
+				info: null,
+				shown: false,
+			},
+		]);
+	}, [url, version]);
+
+	useEffect(() => {
+		const show = (v: number) =>
+			setFrames((old) =>
+				old.some((f) => f.version === v && !f.shown)
+					? old
+							.filter((f) => f.version === v)
+							.map((f) => ({ ...f, shown: true }))
+					: old,
+			);
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const onMessage = (e: MessageEvent<StageMessage | undefined>) => {
+			const from = [...windows.current].find(
+				([, frame]) => frame.contentWindow === e.source,
+			)?.[0];
+			if (from === undefined || !e.data) return;
+			const message = e.data;
+			if (message.type === "stage:talk") {
+				setFrames((old) =>
+					old.map((f) =>
+						f.version === from ? { ...f, info: message.talk } : f,
+					),
+				);
+			} else if (message.type === "stage:at") {
+				show(from);
+				at.current = message.state;
+				setState(message.state);
+			} else if (message.type === "stage:error" && from === version) {
+				setBroken(true);
+				clearTimeout(timer);
+				timer = setTimeout(() => show(from), PATIENCE);
+			}
+		};
+		window.addEventListener("message", onMessage);
+		return () => {
+			clearTimeout(timer);
+			window.removeEventListener("message", onMessage);
+		};
+	}, [version]);
+
+	return {
+		frames,
+		windows,
+		state,
+		/** 公開の欄に入れる題や日付。いまの版が動かない間は null */
+		info: broken ? null : (frames.find((f) => f.shown)?.info ?? null),
+	};
+}
+
+interface TalkPreviewProps {
+	preview: ReturnType<typeof useTalkPreview>;
+	title: string;
+}
+
+export function TalkPreview({ preview, title }: TalkPreviewProps) {
+	const { frames, windows } = preview;
+	const first = !frames.some((f) => f.shown);
+	return (
+		<div className="relative aspect-video w-full overflow-hidden rounded-lg border border-line-subtle bg-surface-sunken">
+			{frames.map((f) => (
+				<iframe
+					allow="fullscreen"
+					// 裏で開いている間も描かせておきたいので、消さずに透かす
+					className={`absolute inset-0 size-full ${f.shown || first ? "" : "pointer-events-none opacity-0"}`}
+					inert={!f.shown && !first}
+					key={f.version}
+					ref={(el) => {
+						if (el) windows.current.set(f.version, el);
+						else windows.current.delete(f.version);
+					}}
+					src={f.src}
+					title={title}
+				/>
+			))}
+		</div>
+	);
+}

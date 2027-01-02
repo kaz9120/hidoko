@@ -46,6 +46,8 @@ INSERT INTO members (user_id) VALUES ('<hidoko-id の利用者の id>');
 `https://studio.y-kaz.com/mcp`。ツールの一覧と説明は [workers/mcp.ts](workers/mcp.ts) にある。
 
 - 公開と作品の削除は置かない。外に出す判断は、人が画面で行う。
+- 作品の画面は、見えている間 3 秒ごとに読み直し、AI の書き換えをそのまま映す。スライドは新しい版を裏で開き、動いてから、見ていた位置のまま入れ替える（[app/components/talk-preview.tsx](app/components/talk-preview.tsx)）。
+- 利用者がいま見ている作品とスライドを、画面が知らせ、`list_works` と `get_work` が AI に伝える。「このスライド」で通じるようにするため。メモリにだけ置き、保存しない（[workers/viewing.ts](workers/viewing.ts)）。
 - 認証は hidoko-id の OAuth。トークンの宛先は画面用（`/api`）と分けてあり、互いに使えない。
 
 ## 手元で動かす

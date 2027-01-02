@@ -6,7 +6,7 @@ import {
 	Play,
 	Presentation,
 } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import {
 	Button,
 	buttonVariants,
@@ -28,6 +28,7 @@ import {
 	RadioGroup,
 	toast,
 } from "takibi-design-system";
+import { TalkPreview, useTalkPreview } from "~/components/talk-preview";
 import {
 	Confirm,
 	pickImages,
@@ -40,6 +41,7 @@ import {
 import { ApiError, call, errorText } from "~/lib/api";
 import { copyText } from "~/lib/clipboard";
 import { useCopy } from "~/lib/locale";
+import { useViewing } from "~/lib/viewing";
 import type { TalkInfo } from "../../stage/runtime/app";
 
 export function TalkPage({ work, reload }: WorkProps) {
@@ -47,30 +49,16 @@ export function TalkPage({ work, reload }: WorkProps) {
 	const { talk: text, article, common } = copy;
 	const talk = work.talk as NonNullable<typeof work.talk>;
 	const { published } = talk;
-	const [frame, info] = useTalkInfo();
+	const preview = useTalkPreview(talk.previewUrl, work.updatedAt);
+	const { info } = preview;
+	useViewing(work.id, preview.state);
 	const [dialog, setDialog] = useState<"publish" | "remove" | null>(null);
 	const addImages = useAddImages({ work, reload });
-
-	// 画像と PDF を作っている間は、できるまで見に行く
-	const preparing = published !== null && !published.ready;
-	useEffect(() => {
-		if (!preparing) return;
-		const timer = setInterval(reload, 10_000);
-		return () => clearInterval(timer);
-	}, [preparing, reload]);
 
 	return (
 		<article className="flex flex-col gap-5">
 			<TitleField reload={reload} work={work} />
-			<iframe
-				// AI が書き換えたら、開き直して見せる
-				key={work.updatedAt}
-				allow="fullscreen"
-				className="aspect-video w-full rounded-lg border border-line-subtle bg-surface-sunken"
-				ref={frame}
-				src={talk.previewUrl}
-				title={work.title}
-			/>
+			<TalkPreview preview={preview} title={work.title} />
 			<div className="flex flex-wrap items-center gap-2">
 				<a
 					className={buttonVariants({ variant: "secondary" })}
@@ -132,7 +120,9 @@ export function TalkPage({ work, reload }: WorkProps) {
 					>
 						<Link2 aria-hidden />
 					</Button>
-					{preparing && <span className="text-fg-muted">{text.preparing}</span>}
+					{!published.ready && (
+						<span className="text-fg-muted">{text.preparing}</span>
+					)}
 				</div>
 			)}
 			{info && (
@@ -151,25 +141,6 @@ export function TalkPage({ work, reload }: WorkProps) {
 			/>
 		</article>
 	);
-}
-
-/** 動いているスライドが知らせてくる、題や日付。動いていない間は null */
-function useTalkInfo() {
-	const frame = useRef<HTMLIFrameElement>(null);
-	const [info, setInfo] = useState<TalkInfo | null>(null);
-	useEffect(() => {
-		const onMessage = (e: MessageEvent) => {
-			if (
-				e.source === frame.current?.contentWindow &&
-				e.data?.type === "stage:talk"
-			) {
-				setInfo(e.data.talk);
-			}
-		};
-		window.addEventListener("message", onMessage);
-		return () => window.removeEventListener("message", onMessage);
-	}, []);
-	return [frame, info] as const;
 }
 
 interface PublishDialogProps extends WorkProps {

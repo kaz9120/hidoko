@@ -8,6 +8,7 @@ import type { Deck } from "../workers/talks/compile";
 import { resolveImport, resolvePath } from "../workers/talks/resolve";
 import * as stage from "./index";
 import { mount } from "./runtime/app";
+import { tellPage } from "./runtime/page";
 import { withStoryboard } from "./runtime/storyboard";
 import type { TalkDef } from "./runtime/types";
 import { hokuchi } from "./themes/hokuchi";
@@ -94,6 +95,7 @@ function fail(error: unknown) {
 	pre.textContent = error instanceof Error ? error.message : String(error);
 	document.getElementById("root")?.replaceChildren(pre);
 	console.error(error);
+	tellPage({ type: "stage:error" });
 }
 
 try {

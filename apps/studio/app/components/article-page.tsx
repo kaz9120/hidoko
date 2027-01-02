@@ -35,12 +35,14 @@ import { copyText } from "~/lib/clipboard";
 import { useDraft } from "~/lib/draft";
 import { useCopy } from "~/lib/locale";
 import { toNotePaste } from "~/lib/note-paste";
+import { useViewing } from "~/lib/viewing";
 
 type Mode = "edit" | "preview";
 
 export function ArticlePage({ work, reload }: WorkProps) {
 	const copy = useCopy();
 	const { article: text } = copy;
+	useViewing(work.id, null);
 	const draft = useDraft(work.id, work.article as TextFile, reload);
 	// 公開した記事は読むほうが多い。書きかけは、続きを書く
 	const [mode, setMode] = useState<Mode>(work.url ? "preview" : "edit");

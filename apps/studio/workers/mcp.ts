@@ -15,6 +15,7 @@ import { sourceProblems } from "./talks/compile";
 import reference from "./talks/reference.txt";
 import { assetUrl, deckFiles, releaseOf } from "./talks/release";
 import type { Env } from "./types";
+import { viewingOf } from "./viewing";
 import { createWork } from "./works";
 
 const METADATA_PATH = "/.well-known/oauth-protected-resource/mcp";
@@ -36,6 +37,8 @@ const INSTRUCTIONS = `Brand Studio keeps the articles and slides of the signed-i
 - Before writing or editing, call list_works and read the files in "guides". They hold the user's voice, brand, and things to avoid, and they win over your defaults.
 - An article is ${ARTICLE} (Markdown, without a title heading; the title, tags and cover are set with update_work) plus images in assets/. Articles with a url are already public on note.com. Don't rewrite them unless the user asks.
 - A talk is React code. Call get_slides_reference before you touch one.
+- The work's page follows your changes within seconds. Give the user its link as soon as you create a work, so they can watch and talk about it.
+- When the user says "this slide" or "this article", userIsViewing in list_works and get_work tells you which one. state is "scene/step". It is missing when no page is open; then ask.
 - Never invent facts, numbers, or feelings. If something is missing, ask the user.
 - Overwritten and deleted files stay as versions. Use list_versions and read_file to get text back.
 - You can't publish or delete a work. Point the user to the work's page for that.`;
@@ -105,6 +108,16 @@ function createServer(env: Env, userId: string) {
 		page: `${origin}/works/${work.id}`,
 	});
 
+	/** 利用者がいま開いているもの。なければ何も足さない */
+	const viewing = async (only?: string) => {
+		const view = await viewingOf(env, userId).current();
+		if (!view || (only && view.workId !== only)) return {};
+		const { workId, state } = view;
+		return {
+			userIsViewing: { work_id: workId, ...(state ? { state } : {}) },
+		};
+	};
+
 	const server = new McpServer(
 		{
 			name: "brand-studio",
@@ -130,11 +143,13 @@ function createServer(env: Env, userId: string) {
 		},
 		({ kind, query, limit }) =>
 			answer(async () => {
-				const [works, guides] = await Promise.all([
+				const [works, guides, view] = await Promise.all([
 					store.list({ kind, query }),
 					store.guides(),
+					viewing(),
 				]);
 				return {
+					...view,
 					total: works.length,
 					works: works.slice(0, limit).map(summary),
 					guides: {
@@ -162,6 +177,7 @@ function createServer(env: Env, userId: string) {
 					work.kind === "talk" ? await releaseOf(env, work_id) : null;
 				return {
 					...summary(work),
+					...(await viewing(work_id)),
 					cover: work.cover,
 					...(work.kind === "talk"
 						? { previewUrl: previewUrl(env, work.preview_key) }
@@ -415,7 +431,7 @@ function createServer(env: Env, userId: string) {
 		{
 			title: "Upload an image",
 			description:
-				"Get a URL that takes one image or video (20 MB max) by HTTP PUT, for files on the computer you run on: curl -T photo.jpg '<url>'. It works once, within an hour. If you can't send files, ask the user to add the image on the work's page.",
+				"Get a URL that takes one image or video (20 MB max) by HTTP PUT, for files on the computer you run on: curl -T photo.jpg '<url>'. It works once, within an hour. Shrink photos to 2560 px or less first. If you can't send files, ask the user to add the image on the work's page.",
 			inputSchema: z.object({
 				work_id: workId,
 				path: z.string().describe("Where to put it, such as assets/photo.jpg"),
@@ -451,7 +467,7 @@ function createServer(env: Env, userId: string) {
 		"view_slides",
 		{
 			title: "Look at slides",
-			description: `See the current draft as pictures. With no options: contact sheets of every state. frames: up to ${MAX_FRAMES} states at full size. motion: one transition, frame by frame.`,
+			description: `See the current draft as pictures. With no options: contact sheets of every state, numbered from 1 (from: start there instead). frames: up to ${MAX_FRAMES} states at full size. motion: one transition, frame by frame.`,
 			inputSchema: z.object({
 				work_id: workId,
 				frames: z
@@ -459,6 +475,10 @@ function createServer(env: Env, userId: string) {
 					.max(MAX_FRAMES)
 					.optional()
 					.describe('States as "scene/step". step starts at 0'),
+				from: z
+					.string()
+					.optional()
+					.describe('Contact sheets from this state on, as "scene/step"'),
 				motion: z
 					.string()
 					.optional()
@@ -466,7 +486,7 @@ function createServer(env: Env, userId: string) {
 			}),
 			annotations: READ,
 		},
-		({ work_id, frames, motion }) =>
+		({ work_id, frames, from, motion }) =>
 			answer(async () => {
 				const work = await store.get(work_id);
 				if (work.kind !== "talk") {
@@ -496,12 +516,17 @@ function createServer(env: Env, userId: string) {
 							}
 						}
 						if (content.length === 0) {
-							for (const sheet of await shots.sheets()) {
+							const { sheets, next } = await shots.sheets(from);
+							for (const sheet of sheets) {
+								const names = sheet.frames.map((f) => `${f.number}) ${f.name}`);
 								content.push(
-									text(
-										`Left to right, top to bottom: ${sheet.frames.join(", ")}`,
-									),
+									text(`Left to right, top to bottom: ${names.join(", ")}`),
 									image(sheet.image, "image/jpeg"),
+								);
+							}
+							if (next) {
+								content.push(
+									text(`There are more. Call again with from: "${next}".`),
 								);
 							}
 						}

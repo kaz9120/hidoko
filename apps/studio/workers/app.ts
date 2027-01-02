@@ -16,6 +16,7 @@ import type { Env } from "./types";
 
 export { LoginSession } from "login";
 export { ReleaseFiles } from "./talks/release";
+export { Viewing } from "./viewing";
 
 const LOGIN = loginRoutes({
 	clientName: getCopy("en").site.name,
