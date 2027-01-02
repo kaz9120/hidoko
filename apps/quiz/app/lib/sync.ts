@@ -9,6 +9,7 @@ import {
 	type SyncResponse,
 } from "./changes";
 import { DEFAULT_GOAL } from "./coach";
+import { RULES } from "./progress";
 import { createStore, goalStore, progressStore, sessionStore } from "./store";
 
 /**
@@ -31,11 +32,6 @@ interface SyncState {
 	outbox: { owner: string; change: SentChange }[];
 }
 
-/**
- * 解答から復習の予定を決める計算の版。計算を変えたら増やす。
- * 前の版の画面が計算した予定は、サーバーとずれたまま残るので、全体を 1 度受け取り直す。
- */
-const RULES = 2;
 const SEND_DELAY = 2000;
 /** ページを閉じたあとも送り終える fetch（keepalive）に載せられる大きさ */
 const KEEPALIVE_LIMIT = 60_000;
@@ -152,6 +148,7 @@ async function exchange(): Promise<void> {
 		const res = await post("/api/sync", {
 			accountId: owner.id,
 			revision: before.revision,
+			rules: RULES,
 			changes,
 		});
 		if (res.status === 401) {

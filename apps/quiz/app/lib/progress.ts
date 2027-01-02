@@ -4,11 +4,14 @@ import type { QuestionMeta } from "./question-index";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** 続けて正解した回数ごとの、次に復習するまでの日数。間違えるとすぐ復習に入る */
-const INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
+/**
+ * 解答から復習の予定を決める計算の版。計算を変えたら増やす。
+ * 前の版の画面が計算した予定は、サーバーとずれたまま残るので、全体を受け取り直す。
+ */
+export const RULES = 2;
 
-/** 一度も間違えていない問題を、忘れる前に確かめるまでの日数。続けて正解するほど延ばす */
-const CHECK_DAYS = [7, 30, 90, 180];
+/** 続けて正解した回数（1 日に 1 回まで）ごとの、次に復習するまでの日数。間違えるとすぐ復習に入る */
+const INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
 
 /** 1 問ごとの成績 */
 export interface AnswerRecord {
@@ -16,7 +19,7 @@ export interface AnswerRecord {
 	correct: number;
 	/** 続けて正解した回数。間違えると 0 に戻る */
 	streak: number;
-	/** 一度でも、間違えたか、思い出せなかったか。「復習」で出すのは、この問題だけにする */
+	/** 一度でも間違えたか。復習の対象は間違えたことのある問題だけにする */
 	missed: boolean;
 	/** 初めて解いたときに正解したか。途中から残し始めたので、古い記録にはない */
 	first?: boolean;
@@ -61,24 +64,16 @@ export const EMPTY_PROGRESS: Progress = {
 
 const MAX_SESSIONS = 50;
 
-/** 答え方。選択肢を見る前に思い出せなかったら、正解しても recalled を false にする */
-interface Outcome {
-	isCorrect: boolean;
-	recalled: boolean;
-}
-
 function nextStreak(
 	prev: AnswerRecord | undefined,
-	{ isCorrect, recalled }: Outcome,
+	isCorrect: boolean,
 	key: string,
 	isLatest: boolean,
 ) {
 	const streak = prev?.streak ?? 0;
 	// 遅れて届いた不正解のあとに何回正解したかは分からないので、早めに復習するほうへ寄せる
-	if (!isLatest) return isCorrect && recalled ? streak : Math.min(streak, 1);
+	if (!isLatest) return isCorrect ? streak : Math.min(streak, 1);
 	if (!isCorrect) return 0;
-	// 選べただけの問題は、次の日にもう一度出す
-	if (!recalled) return 1;
 	// 同じ日に何度も正解しても、日をまたいで覚えているかは分からないので、1 回だけ数える
 	return prev?.day === key ? Math.max(streak, 1) : streak + 1;
 }
@@ -90,7 +85,6 @@ export function applyAnswer(
 	now: number,
 	/** 解いた日。日付は端末の時刻で決まるので、サーバーでは端末から届いた値を渡す */
 	key = dayKey(now),
-	recalled = true,
 ): Progress {
 	const prev = progress.records[questionId];
 	// 通信できなかった端末の解答は遅れて届く。古い解答で、復習の予定を戻さない
@@ -110,8 +104,8 @@ export function applyAnswer(
 			[questionId]: {
 				seen: (prev?.seen ?? 0) + 1,
 				correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
-				streak: nextStreak(prev, { isCorrect, recalled }, key, isLatest),
-				missed: (prev?.missed ?? false) || !isCorrect || !recalled,
+				streak: nextStreak(prev, isCorrect, key, isLatest),
+				missed: (prev?.missed ?? false) || !isCorrect,
 				first: prev ? firstTryCorrect(prev) : isCorrect,
 				lastAt: isLatest ? now : prev.lastAt,
 				day: isLatest ? key : prev.day,
@@ -194,16 +188,6 @@ export const isDue = (record: AnswerRecord | undefined, now: number) => {
 	const due = dueAt(record);
 	return due !== undefined && due <= now;
 };
-
-/**
- * おまかせに混ぜて、もう一度出す時刻。まだ解いていなければ undefined。
- * 初めに正解した問題も、勘で当たったものや忘れかけたものがあるので、間を空けて出す。
- */
-export function againAt(record: AnswerRecord | undefined): number | undefined {
-	if (!record || record.missed) return dueAt(record);
-	const step = Math.min(Math.max(record.streak, 1), CHECK_DAYS.length) - 1;
-	return record.lastAt + CHECK_DAYS[step] * DAY;
-}
 
 export interface Tally {
 	seen: number;

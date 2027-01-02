@@ -5,6 +5,7 @@ import {
 	EMPTY_STATE,
 	type StudyState,
 } from "../../app/lib/changes";
+import { RULES } from "../../app/lib/progress";
 import { Device, ID_ORIGIN, ORIGIN, TestApp } from "./harness";
 
 const A = "a@example.com";
@@ -36,7 +37,14 @@ const sync = (
 	changes: unknown[] = [],
 	revision?: number,
 	user = A,
-) => from.post("/api/sync", { accountId: `id-of-${user}`, revision, changes });
+	rules: number | undefined = RULES,
+) =>
+	from.post("/api/sync", {
+		accountId: `id-of-${user}`,
+		revision,
+		rules,
+		changes,
+	});
 
 const me = async (from = device) =>
 	((await (await from.request("/api/me")).json()) as { account: unknown })
@@ -247,6 +255,17 @@ describe("同期", () => {
 		});
 		expect(await (await sync(device, [], 1)).json()).toEqual({ revision: 1 });
 		expect(await (await sync(device, [], 0)).json()).toHaveProperty("state");
+	});
+
+	test("計算の古い画面には、同じ版でも成績の全体を返す", async () => {
+		await device.login(A);
+		await sync(device, [{ ...answer("answer-1"), correct: false }]);
+		for (const id of ["answer-2", "answer-3"]) {
+			await sync(device, [answer(id)]);
+		}
+		const res = await sync(device, [], 3, A, RULES - 1);
+		const { state } = (await res.json()) as { state: StudyState };
+		expect(state.progress.records["art-001"].streak).toBe(1);
 	});
 
 	test("読めない変更は捨て、端末が合わせられるように成績の全体を返す", async () => {

@@ -10,7 +10,6 @@ import { loadedQuestion, loadQuestions, type Question } from "./questions";
 import {
 	chooseOption,
 	createSession,
-	markForgotten,
 	type QuizRequest,
 	revealsAtEnd,
 	type SessionStart,
@@ -49,12 +48,7 @@ async function startQuiz(
 	if (questions.length === 0) return "empty";
 	const startedAt = Date.now();
 	sessionStore.set({
-		...createSession(
-			request,
-			questions,
-			startedAt,
-			progressStore.get().records,
-		),
+		...createSession(request, questions, startedAt),
 		before: startOf(startedAt),
 	});
 	return "started";
@@ -96,27 +90,11 @@ export function useStartQuiz() {
 }
 
 /** 成績への変更を作り、全員の正答率にも数える。初めてかを見るので、commit の前に呼ぶ */
-function answerOf(
-	question: Question,
-	correct: boolean,
-	at: number,
-	recalled = true,
-): Change {
+function answerOf(question: Question, correct: boolean, at: number): Change {
 	const { id } = question;
 	countAnswer(question, correct, !progressStore.get().records[id]);
-	return {
-		type: "answer",
-		questionId: id,
-		correct,
-		at,
-		day: dayKey(at),
-		...(recalled ? {} : { recalled }),
-	};
+	return { type: "answer", questionId: id, correct, at, day: dayKey(at) };
 }
-
-/** 思い出せなかったので、選択肢を開く */
-export const openForgotten = () =>
-	sessionStore.update((s) => s && markForgotten(s));
 
 export function answerCurrent(chosen: string | null) {
 	const session = sessionStore.get();
@@ -126,14 +104,7 @@ export function answerCurrent(chosen: string | null) {
 		if (item.chosen !== undefined) return;
 		const question = loadedQuestion(item.questionId);
 		if (question) {
-			commit(
-				answerOf(
-					question,
-					chosen === question.answer,
-					Date.now(),
-					!item.forgot,
-				),
-			);
+			commit(answerOf(question, chosen === question.answer, Date.now()));
 		}
 	}
 	sessionStore.set(chooseOption(session, chosen));

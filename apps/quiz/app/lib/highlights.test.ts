@@ -73,8 +73,6 @@ describe("解き終えたときの知らせ", () => {
 		let p = answer(EMPTY_PROGRESS, "a-001", false, 3);
 		p = answer(p, "a-001", true);
 		p = answer(p, "a-002", true);
-		// 思い出せなかっただけで、間違えてはいない
-		p = applyAnswer(p, "a-003", true, NOW, undefined, false);
 		const list = highlightsOf({
 			copy,
 			before: undefined,
@@ -82,7 +80,6 @@ describe("解き終えたときの知らせ", () => {
 			results: [
 				{ questionId: "a-001", correct: true },
 				{ questionId: "a-002", correct: true },
-				{ questionId: "a-003", correct: true },
 			],
 			progress: p,
 		});
