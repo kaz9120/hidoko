@@ -10,6 +10,7 @@ import {
 	StoreError,
 	type Work,
 } from "./store";
+import { STORYBOARD } from "./talks/compile";
 import { assetUrl, draftUrl, playUrl, sharedDeckUrl } from "./talks/deck";
 import {
 	setSharingAllowed,
@@ -58,6 +59,9 @@ export interface WorkDetail extends WorkItem {
 		} | null;
 		/** 選んだテーマ。前に作ったスライドは、自分の中に持っていることがある */
 		themeId: string | null;
+		storyboard: TextFile | null;
+		/** 絵コンテのほかの文章。話す中身の案や、話した記録など */
+		docs: string[];
 	} | null;
 	theme: ThemeState | null;
 }
@@ -100,13 +104,23 @@ const toItem = (work: Work): WorkItem => ({
 	updatedAt: work.updated_at,
 });
 
+const textFile = (
+	path: string,
+	file: { body: string | null; updated_at: number } | null,
+): TextFile => ({
+	path,
+	body: file?.body ?? "",
+	updatedAt: file?.updated_at ?? 0,
+});
+
 async function detail(env: Env, store: Store, id: string): Promise<WorkDetail> {
 	const work = await store.get(id);
 	const files = await store.files(id);
 	const isTheme = work.kind === "theme";
 	const isTalk = work.kind === "talk" || isTheme;
-	const [article, shared, themeChangedAt, outdated, draft] = await Promise.all([
-		work.kind === "article" ? store.find(id, ARTICLE) : null,
+	const text = work.kind === "article" ? ARTICLE : isTheme ? null : STORYBOARD;
+	const [file, shared, themeChangedAt, outdated, draft] = await Promise.all([
+		text ? store.find(id, text) : null,
 		isTalk ? shareOf(env, id) : null,
 		work.theme_id ? store.filesChangedAt(work.theme_id) : 0,
 		work.source_id ? store.outdatedThemes() : null,
@@ -123,14 +137,7 @@ async function detail(env: Env, store: Store, id: string): Promise<WorkDetail> {
 		assets: Object.fromEntries(
 			files.flatMap((f) => (f.asset ? [[f.path, assetUrl(env)(f.asset)]] : [])),
 		),
-		article:
-			work.kind === "article"
-				? {
-						path: ARTICLE,
-						body: article?.body ?? "",
-						updatedAt: article?.updated_at ?? 0,
-					}
-				: null,
+		article: work.kind === "article" ? textFile(ARTICLE, file) : null,
 		talk: isTalk
 			? {
 					playUrl: playUrl(env, work.preview_key),
@@ -141,6 +148,12 @@ async function detail(env: Env, store: Store, id: string): Promise<WorkDetail> {
 						ready: (shared.snapshot_at ?? 0) >= updatedAt,
 					},
 					themeId: work.theme_id,
+					storyboard: file && textFile(STORYBOARD, file),
+					docs: isTheme
+						? []
+						: files
+								.map((f) => f.path)
+								.filter((p) => p.endsWith(".md") && p !== STORYBOARD),
 				}
 			: null,
 		theme: isTheme
@@ -240,6 +253,10 @@ const ROUTES: Record<string, Handler> = {
 		await viewingOf(env, store.userId).see({ workId: id, state }, touched);
 	},
 	"DELETE works/:id": ({ store, id }) => store.remove(id),
+	"GET works/:id/file": async ({ store, id, params }) => {
+		const path = required(params, "path");
+		return textFile(path, await store.read(id, path));
+	},
 	"PUT works/:id/file": async ({ request, store, id, params }) => {
 		const bytes = await bytesOf(request, MAX_TEXT * 4);
 		const file = await store.write(
@@ -323,10 +340,7 @@ const ROUTES: Record<string, Handler> = {
 			files: await Promise.all(
 				files
 					.filter((f) => !f.asset)
-					.map(async (f): Promise<TextFile> => {
-						const { body, updated_at } = await store.read(id, f.path);
-						return { path: f.path, body: body ?? "", updatedAt: updated_at };
-					}),
+					.map(async (f) => textFile(f.path, await store.read(id, f.path))),
 			),
 		};
 	},

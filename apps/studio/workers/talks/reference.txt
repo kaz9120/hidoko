@@ -124,10 +124,12 @@ It may also restyle the built-in classes .card .headline .label .source .chip .b
 - Each numbered line is one state, so the count matches steps
 - Lines starting with ">" are speaker notes. They show in presenter view, and anyone with the link can read them once the user shares the talk
 - "key: value" lines right after a heading are free-form. They stay private, like the other .md files of the talk
+- One of them is read: "持ち時間: 25 分" or "time: 25 min". The presenter view uses it to tell the speaker how far behind or ahead they are, and check_work compares it with the length of the notes (minutes)
+- The user reads the storyboard and the other .md files on the work's page, and edits the notes there. Read storyboard.md again before you change it, and use edit_file
 
 ## Checking
 
 1. write_file and edit_file return syntax errors at once
-2. check_work finds missing imports, runtime errors, overflow, overlaps, text under 18px, and differences from the storyboard
+2. check_work finds missing imports, runtime errors, overflow, overlaps, text under 18px, and differences from the storyboard. It also estimates how long the notes take to say
 3. view_slides shows contact sheets of every state. Ask for single frames ("scene/step", step from 0) to look closely, or motion to see a transition frame by frame
 Look at the pictures with your own eyes. The checks can't tell whether a slide is good.

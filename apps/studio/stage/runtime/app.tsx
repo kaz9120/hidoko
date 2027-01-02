@@ -1,6 +1,6 @@
 import { Component, type ReactNode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { CONFIG, H, MODE, SHOT, setMotionScale, W } from "./config";
+import { CONFIG, H, MODE, PLAY, SHOT, setMotionScale, W } from "./config";
 import { FramedPlayer } from "./framed";
 import { frameTexts, inspect } from "./inspect";
 import { useFit } from "./nav";
@@ -8,6 +8,7 @@ import { tellPage } from "./page";
 import { Player, Presenter, Scaled } from "./player";
 import { StaticFrame } from "./scene";
 import type { TalkDef } from "./types";
+import { keepAssets, Warmup } from "./warmup";
 import "./base.css";
 
 declare global {
@@ -117,7 +118,12 @@ export const talkInfo = (talk: TalkDef) => ({
 });
 export type TalkInfo = ReturnType<typeof talkInfo>;
 
-export function mount(talk: TalkDef, onError: (error: unknown) => void) {
+/** assets は、スライドが使う画像と動画の URL */
+export function mount(
+	talk: TalkDef,
+	assets: string[],
+	onError: (error: unknown) => void,
+) {
 	setMotionScale((talk.theme?.motion?.scale ?? 1) * (talk.tempo ?? 1));
 	document.title = talk.title;
 	document.body.dataset.mode = MODE;
@@ -136,6 +142,9 @@ export function mount(talk: TalkDef, onError: (error: unknown) => void) {
 		) : (
 			<Player talk={talk} />
 		);
+	// 話すために開いた画面だけで読む。作品の画面は、AI が書き換えるたびに開き直す
+	const isOnStage = PLAY || MODE === "presenter";
+	if (isOnStage) keepAssets(assets);
 	const root = createRoot(document.getElementById("root") as HTMLElement);
 	root.render(
 		<Guard
@@ -145,6 +154,7 @@ export function mount(talk: TalkDef, onError: (error: unknown) => void) {
 			}}
 		>
 			{view}
+			{isOnStage && <Warmup talk={talk} />}
 		</Guard>,
 	);
 }

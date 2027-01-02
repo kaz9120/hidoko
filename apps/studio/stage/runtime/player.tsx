@@ -1,7 +1,9 @@
 // 発表用の画面。ライブ再生・発表者ビュー・一覧・ノート。公開用の画面は public.tsx
 
+import { fill } from "app-kit/copy";
 import { MotionConfig, motion } from "motion/react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { talkSeconds } from "../../workers/talks/storyboard";
 import { copy } from "../copy";
 import { H, PLAY, panT, W } from "./config";
 import {
@@ -271,27 +273,77 @@ export function Overview({
 	);
 }
 
-/** 経過時間。0.5 秒ごとに描き直すのはこの部品だけにし、スライドまで描き直さない */
-function Timer({ start }: { start: number | null }) {
+const clock = (sec: number) =>
+	`${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+
+interface Start {
+	time: number;
+	/** 計り始めたときに、予定では何秒まで進んでいるはずか。表紙の話は、計る前に済んでいる */
+	planned: number;
+}
+
+/** これより小さなずれは知らせない（秒） */
+const ON_TIME = 20;
+
+/** 経過時間と、予定とのずれ。0.5 秒ごとに描き直すのはこの部品だけにし、スライドまで描き直さない */
+function Timer({
+	start,
+	plan,
+}: {
+	start: Start | null;
+	plan: ReturnType<typeof planOf>;
+}) {
 	const [now, setNow] = useState(Date.now());
 	useEffect(() => {
 		const id = setInterval(() => setNow(Date.now()), 500);
 		return () => clearInterval(id);
 	}, []);
-	const sec = start ? Math.floor((now - start) / 1000) : 0;
+	const sec = start ? Math.max(0, now - start.time) / 1000 : 0;
+	const at = sec + (start?.planned ?? 0);
+	const late = plan && start ? at - plan.until : 0;
+	const early = plan && start ? plan.from - at : 0;
 	return (
-		<span className="presenter-timer">
-			{String(Math.floor(sec / 60)).padStart(2, "0")}:
-			{String(sec % 60).padStart(2, "0")}
-		</span>
+		<>
+			<span className="presenter-timer">{clock(sec)}</span>
+			{plan && <span className="presenter-planned">/ {clock(plan.total)}</span>}
+			{Math.max(late, early) >= ON_TIME && (
+				<span className="presenter-pace">
+					{late > 0
+						? fill(copy.late, { time: clock(late) })
+						: fill(copy.early, { time: clock(early) })}
+				</span>
+			)}
+		</>
 	);
+}
+
+/**
+ * この状態を話しているはずの時間（秒）。持ち時間を、話すことの長さで分ける。
+ * 話す速さは人によって違うので、長さの見積もりそのものは使わない
+ */
+function planOf(talk: TalkDef, pos: Pos) {
+	if (!talk.minutes) return null;
+	const lengths = talk.scenes.flatMap((s) =>
+		Array.from({ length: s.steps }, (_, i) => talkSeconds(s.notes?.[i] ?? "")),
+	);
+	const sum = (values: number[]) => values.reduce((n, v) => n + v, 0);
+	const all = sum(lengths);
+	if (all === 0) return null;
+	const total = talk.minutes * 60;
+	const { done } = progress(talk, pos);
+	return {
+		total,
+		from: (sum(lengths.slice(0, done - 1)) / all) * total,
+		until: (sum(lengths.slice(0, done)) / all) * total,
+	};
 }
 
 export function Presenter({ talk }: { talk: TalkDef }) {
 	const { pos, next, prev } = useNav(talk);
-	const [start, setStart] = useState<number | null>(null);
+	const plan = useMemo(() => planOf(talk, pos), [talk, pos]);
+	const [start, setStart] = useState<Start | null>(null);
 	const go = (f: () => void) => () => {
-		setStart((s) => s ?? Date.now());
+		setStart((s) => s ?? { time: Date.now(), planned: plan?.until ?? 0 });
 		f();
 	};
 	useKeys({
@@ -326,7 +378,7 @@ export function Presenter({ talk }: { talk: TalkDef }) {
 		<MotionConfig reducedMotion="user">
 			<div className="presenter">
 				<header>
-					<Timer start={start} />
+					<Timer start={start} plan={plan} />
 					<span>
 						{done} / {total} ・ {scene.title ?? scene.id}
 					</span>

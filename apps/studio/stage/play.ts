@@ -33,5 +33,14 @@ export function play(
 			);
 		}
 	});
+	// 話している間に、画面を暗くさせない。窓が隠れると外れるので、戻ったときに頼み直す
+	const stayAwake = () => {
+		if (document.visibilityState === "visible") {
+			navigator.wakeLock?.request("screen").catch(() => {});
+		}
+	};
+	document.addEventListener("visibilitychange", stayAwake);
+	stayAwake();
+
 	frame.src = `${src}?${presenter ? "presenter" : "play"}${location.hash}`;
 }

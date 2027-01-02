@@ -32,7 +32,8 @@ type Module = { exports: Record<string, unknown> };
 
 const asDefault = (value: unknown) => ({ __esModule: true, default: value });
 
-function addStyle(deck: Deck, path: string) {
+/** assets に、CSS が使う画像の URL を足す */
+function addStyle(deck: Deck, path: string, assets: Set<string>) {
 	const style = document.createElement("style");
 	style.dataset.path = path;
 	style.textContent = (deck.texts[path] ?? "").replace(
@@ -40,13 +41,14 @@ function addStyle(deck: Deck, path: string) {
 		(whole, _quote, spec: string) => {
 			const target = resolvePath(path, spec);
 			const url = target === null ? undefined : deck.assets[target];
+			if (url) assets.add(url);
 			return url ? `url("${url}")` : whole;
 		},
 	);
 	document.head.appendChild(style);
 }
 
-function load(deck: Deck): TalkDef {
+function load(deck: Deck): { talk: TalkDef; assets: string[] } {
 	const builtIn: Record<string, unknown> = {
 		react: React,
 		"react/jsx-runtime": jsxRuntime,
@@ -55,6 +57,7 @@ function load(deck: Deck): TalkDef {
 		"virtual:storyboard": asDefault(deck.board),
 	};
 	const loaded = new Map<string, Module>();
+	const assets = new Set<string>();
 	const has = (path: string) =>
 		path in deck.modules ||
 		path in deck.assets ||
@@ -76,8 +79,11 @@ function load(deck: Deck): TalkDef {
 		loaded.set(path, module);
 		const code = deck.modules[path];
 		if (code) code(requireFrom(path), module, module.exports);
-		else if (path in deck.assets) module.exports = asDefault(deck.assets[path]);
-		else if (path.endsWith(".css") && !raw) addStyle(deck, path);
+		else if (path in deck.assets) {
+			const url = deck.assets[path] ?? "";
+			assets.add(url);
+			module.exports = asDefault(url);
+		} else if (path.endsWith(".css") && !raw) addStyle(deck, path, assets);
 		else if (path.endsWith(".json") && !raw) {
 			module.exports = asDefault(JSON.parse(deck.texts[path] ?? "null"));
 		} else module.exports = asDefault(deck.texts[path]);
@@ -99,10 +105,13 @@ function load(deck: Deck): TalkDef {
 	if (!theme) {
 		throw new Error("This talk has no theme. Choose one on the work's page.");
 	}
-	return withStoryboard(
-		{ ...talk, theme, date: talk.date ?? deck.date ?? undefined },
-		deck.board,
-	);
+	return {
+		talk: withStoryboard(
+			{ ...talk, theme, date: talk.date ?? deck.date ?? undefined },
+			deck.board,
+		),
+		assets: [...assets],
+	};
 }
 
 /** 動かせない理由を画面に出す。直すのは AI なので、文は英語のまま見せる */
@@ -117,7 +126,8 @@ function fail(error: unknown) {
 
 try {
 	if (!window.__deck) throw new Error("There is nothing to show.");
-	mount(load(window.__deck), fail);
+	const { talk, assets } = load(window.__deck);
+	mount(talk, assets, fail);
 } catch (error) {
 	fail(error);
 }

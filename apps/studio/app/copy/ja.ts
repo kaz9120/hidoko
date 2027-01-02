@@ -86,7 +86,7 @@ export const ja: Translation<typeof en> = {
 		noteUrl: "note の URL",
 		importAction: "取り込む",
 		// 編集している間に、AI かほかの端末が書き換えていたとき
-		conflict: "この記事は、ほかで書き換えられています",
+		conflict: "ほかで書き換えられています",
 		conflictLead: "新しいほうを読み込むと、自分の変更は消えます。",
 		keepMine: "自分の文章を残す",
 		keepTheirs: "新しいほうを読み込む",
@@ -94,6 +94,15 @@ export const ja: Translation<typeof en> = {
 
 	// スライド
 	talk: {
+		// 題の下の切り替え
+		slides: "スライド",
+		storyboard: "絵コンテ",
+		// AI が作る文章。話す中身の案と、話したことの記録
+		plot: "プロット",
+		materials: "材料",
+		// 絵コンテの上と、章の名前の横に出す。話すことの長さから出した時間と、持ち時間
+		time: "約 {minutes} 分",
+		timeOf: "約 {minutes} 分 / {planned} 分",
 		play: "再生",
 		presenter: "発表者ビュー",
 		// 押すと、リンクを知っている人が見られるようになり、URL が出る
@@ -162,6 +171,9 @@ export const ja: Translation<typeof en> = {
 		// 書きかけのスライドの下に薄く出す、キーの一覧
 		keys: "n: ノート ・ o: 一覧 ・ p: 発表者ビュー ・ f: 全画面",
 		// 発表者ビュー
+		// 持ち時間に対して、話が遅れているか進んでいるとき。{time} は 01:20 の形
+		late: "{time} 遅れ",
+		early: "{time} 早い",
 		resetTimer: "r: タイマーをリセット",
 		upNext: "次",
 		end: "終わり",

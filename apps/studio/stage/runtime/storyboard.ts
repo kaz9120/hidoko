@@ -1,6 +1,7 @@
 import type { TalkDef } from "./types";
 
 type Board = {
+	minutes?: number | null;
 	scenes: { id: string; title: string; notes: string[] }[];
 } | null;
 
@@ -9,6 +10,7 @@ export function withStoryboard(talk: TalkDef, board: Board): TalkDef {
 	if (!board) return talk;
 	return {
 		...talk,
+		minutes: talk.minutes ?? board.minutes ?? undefined,
 		scenes: talk.scenes.map((s) => {
 			const b = board.scenes.find((x) => x.id === s.id);
 			return b

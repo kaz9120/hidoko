@@ -5,7 +5,7 @@ import { DeckError, withShots } from "./capture";
 import { type DeckFile, STORYBOARD, sourceProblems } from "./compile";
 import { deckFiles, draftUrl } from "./deck";
 import { THEME_ROOT } from "./resolve";
-import { compareBoard, parseStoryboard } from "./storyboard";
+import { compareBoard, parseStoryboard, talkSeconds } from "./storyboard";
 
 /** 開く前に分かる間違い。テーマのときは、テーマの中でのパスで返す */
 export const deckProblems = (files: DeckFile[], { kind }: Pick<Work, "kind">) =>
@@ -37,14 +37,21 @@ export async function checkTalk(env: Env, store: Store, work: Work) {
 			};
 			const found = shots.errors.length + layout.length;
 			if (isTheme) return { ok: found === 0, ...seen };
-			const board = files.find((f) => f.path === STORYBOARD);
+			const file = files.find((f) => f.path === STORYBOARD);
+			const board = file && parseStoryboard(file.body ?? "");
 			const storyboard = board
-				? compareBoard(parseStoryboard(board.body ?? ""), shots.talk.scenes)
+				? compareBoard(board, shots.talk.scenes)
 				: ["storyboard.md is missing."];
+			const notes = board?.scenes.flatMap((s) => s.notes) ?? [];
+			const seconds = notes.reduce((n, note) => n + talkSeconds(note), 0);
 			return {
 				ok: found + storyboard.length === 0,
 				...seen,
 				storyboard,
+				minutes: {
+					notes: Math.round(seconds / 6) / 10,
+					planned: board?.minutes ?? null,
+				},
 			};
 		});
 	} catch (err) {

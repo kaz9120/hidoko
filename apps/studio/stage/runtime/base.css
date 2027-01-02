@@ -303,6 +303,15 @@ body:is([data-mode='shot'], [data-mode='sheet']) *::after {
 .overview-item.current > div:first-child {
   outline-color: #f47d3a;
 }
+/* ---- 先に読んでおくための、見えない舞台 ---- */
+.warmup {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* ---- 発表者ビュー ---- */
 .presenter {
   position: fixed;
@@ -322,6 +331,13 @@ body:is([data-mode='shot'], [data-mode='sheet']) *::after {
 }
 .presenter-timer {
   font: 700 36px ui-monospace, monospace;
+}
+.presenter-planned {
+  margin-left: -12px;
+  opacity: 0.55;
+}
+.presenter-pace {
+  color: #f47d3a;
 }
 .presenter-help {
   margin-left: auto;
