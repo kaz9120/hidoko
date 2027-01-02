@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/kaz9120/hidoko/compare/studio-v1.5.0...studio-v1.5.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **studio:** プランの違いを容量だけにする ([#506](https://github.com/kaz9120/hidoko/issues/506)) ([1593055](https://github.com/kaz9120/hidoko/commit/159305528353abf415e58b07bfe4b8dca690e4fd))
+
 ## [1.5.0](https://github.com/kaz9120/hidoko/compare/studio-v1.4.0...studio-v1.5.0) (2027-01-02)
 
 
