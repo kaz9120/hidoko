@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.29.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.28.0...quiz-v1.29.0) (2027-01-02)
+
+
+### Features
+
+* **quiz:** おまかせに復習を混ぜ、一度解いた問題は思い出してから選ぶ形にする ([#531](https://github.com/kaz9120/hidoko/issues/531)) ([7ca594d](https://github.com/kaz9120/hidoko/commit/7ca594d029d9d2e2c8e5d26c2ae50d87288a1133))
+
 ## [1.28.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.27.0...quiz-v1.28.0) (2027-01-02)
 
 
