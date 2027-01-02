@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.29.2](https://github.com/kaz9120/hidoko/compare/quiz-v1.29.1...quiz-v1.29.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **quiz:** 同じ日に何度正解しても、復習の予定では 1 回だけ数える ([#533](https://github.com/kaz9120/hidoko/issues/533)) ([a59bd60](https://github.com/kaz9120/hidoko/commit/a59bd60ad03b19df60036322c50a342cf56a51f5))
+
 ## [1.29.1](https://github.com/kaz9120/hidoko/compare/quiz-v1.29.0...quiz-v1.29.1) (2027-01-02)
 
 
