@@ -537,43 +537,39 @@ function createServer(env: Env, userId: string) {
 					throw new StoreError("invalid", problems.join("\n"));
 				}
 				await store.countCheck(work_id);
-				return withShots(
-					env,
-					draftUrl(env, work.preview_key),
-					async (shots) => {
-						const content: Content[] = [];
-						for (const frame of frames ?? []) {
+				return withShots(env, await draftUrl(env, work), async (shots) => {
+					const content: Content[] = [];
+					for (const frame of frames ?? []) {
+						content.push(
+							text(frame),
+							image(await shots.shoot(frame, "jpeg"), "image/jpeg"),
+						);
+					}
+					if (motion) {
+						for (const [i, data] of (await shots.motion(motion)).entries()) {
 							content.push(
-								text(frame),
-								image(await shots.shoot(frame, "jpeg"), "image/jpeg"),
+								text(`${motion}, ${MOTION_TIMES[i]} ms`),
+								image(data, "image/jpeg"),
 							);
 						}
-						if (motion) {
-							for (const [i, data] of (await shots.motion(motion)).entries()) {
-								content.push(
-									text(`${motion}, ${MOTION_TIMES[i]} ms`),
-									image(data, "image/jpeg"),
-								);
-							}
+					}
+					if (content.length === 0) {
+						const { sheets, next } = await shots.sheets(from);
+						for (const sheet of sheets) {
+							const names = sheet.frames.map((f) => `${f.number}) ${f.name}`);
+							content.push(
+								text(`Left to right, top to bottom: ${names.join(", ")}`),
+								image(sheet.image, "image/jpeg"),
+							);
 						}
-						if (content.length === 0) {
-							const { sheets, next } = await shots.sheets(from);
-							for (const sheet of sheets) {
-								const names = sheet.frames.map((f) => `${f.number}) ${f.name}`);
-								content.push(
-									text(`Left to right, top to bottom: ${names.join(", ")}`),
-									image(sheet.image, "image/jpeg"),
-								);
-							}
-							if (next) {
-								content.push(
-									text(`There are more. Call again with from: "${next}".`),
-								);
-							}
+						if (next) {
+							content.push(
+								text(`There are more. Call again with from: "${next}".`),
+							);
 						}
-						return content;
-					},
-				);
+					}
+					return content;
+				});
 			}),
 	);
 
@@ -594,7 +590,7 @@ function createServer(env: Env, userId: string) {
 		{
 			title: "Add a theme from a link",
 			description:
-				"Copy a theme someone shared into the user's themes. Use only a link the user gave you. Calling it again with the same link brings the copy up to date, which changes every talk that uses it.",
+				"Copy a theme someone shared into the user's themes. Use only a link the user gave you, from someone the user knows: a theme is code that can read the slides it is used on and send them elsewhere. Calling it again with the same link brings the copy up to date, which changes every talk that uses it.",
 			inputSchema: z.object({
 				url: z.string().describe("https://studio.y-kaz.com/s/<id>/"),
 			}),

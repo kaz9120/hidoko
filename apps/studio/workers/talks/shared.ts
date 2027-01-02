@@ -8,6 +8,7 @@ import { sharedDeckUrl } from "./deck";
 import {
 	HTML,
 	INERT,
+	isJapanese,
 	isRead,
 	outerHeaders,
 	pageNumber,
@@ -61,7 +62,7 @@ export async function sharedTalk(
 		if (second !== "") return null;
 	}
 
-	const ja = /^ja\b/i.test(request.headers.get("accept-language") ?? "");
+	const ja = isJapanese(request);
 	const ready = share.pages !== null;
 	const isTheme = await isThemeWork(env, share.work_id);
 	// 直して増えたページは、画像ができるまで、全体の題と画像を出す

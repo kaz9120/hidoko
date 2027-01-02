@@ -1,14 +1,14 @@
 // テーマ。スライドは指すだけで、ほかの人のものはリンクから写して使う。
 // もとの持ち主が直しても消しても、写した人のスライドが変わらないことを守る。
 
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import type { SharedTheme, ThemeItem, WorkDetail } from "../api";
 import { cleanUp, Store } from "../store";
 import { checkTalk } from "../talks/check";
-import { sourceProblems } from "../talks/compile";
+import { reachable, sourceProblems } from "../talks/compile";
 import { deckFiles } from "../talks/deck";
 import { shareOf } from "../talks/share";
-import { themesOf } from "../themes";
+import { addTheme, themesOf } from "../themes";
 import { createWork } from "../works";
 import { DECK, ORIGIN, TestApp } from "./harness";
 
@@ -138,6 +138,77 @@ describe("自分のテーマ", () => {
 		expect(app.edited).toEqual([talk.id]);
 	});
 
+	test("題を変えただけでは、使っているスライドの画像を作り直さない", async () => {
+		const sea = await createWork(annStore, "theme", "海");
+		const talk = await createWork(annStore, "talk", "波の話", sea.id);
+		await ann.send("POST", `/api/works/${talk.id}/share`, {
+			title: "波の話",
+			description: "",
+			date: null,
+		});
+		app.edited.length = 0;
+		await annStore.update(sea.id, { title: "大海原" });
+		expect(app.edited).toEqual([]);
+	});
+
+	test("テーマでない作品を渡すと、作りかけのスライドを残さない", async () => {
+		const article = await createWork(annStore, "article", "1");
+		await expect(createWork(annStore, "talk", "2", article.id)).rejects.toThrow(
+			"theme",
+		);
+		expect(await annStore.list()).toHaveLength(1);
+	});
+
+	test("消すのと選ぶのが重なっても、ないテーマを指すスライドは残らない", async () => {
+		for (let i = 0; i < 20; i++) {
+			const sea = await createWork(annStore, "theme", "海");
+			const talk = await createWork(annStore, "talk", "1");
+			await Promise.allSettled([
+				annStore.remove(sea.id),
+				annStore.update(talk.id, { theme_id: sea.id }),
+			]);
+			const { theme_id } = await annStore.get(talk.id);
+			expect((await annStore.get(theme_id ?? "")).kind).toBe("theme");
+		}
+	});
+
+	test("同時に別の項目を変えても、前の値に戻さない", async () => {
+		for (let i = 0; i < 20; i++) {
+			const sea = await createWork(annStore, "theme", "海");
+			await Promise.all([
+				annStore.update(sea.id, { title: "空" }),
+				annStore.update(sea.id, { no_sharing: 1 }),
+			]);
+			expect(await annStore.get(sea.id)).toMatchObject({
+				title: "空",
+				no_sharing: 1,
+			});
+		}
+	});
+
+	test("テーマとスライドは、互いのファイルを読めない", async () => {
+		const sea = await createWork(annStore, "theme", "海");
+		const talk = await createWork(annStore, "talk", "1", sea.id);
+		await annStore.write(talk.id, "secret.json", '"内緒"');
+		await annStore.write(
+			sea.id,
+			"theme.tsx",
+			'import x from "../secret.json"; export default { name: x };',
+		);
+		const files = await deckFiles(app.env, talk.id);
+		expect(sourceProblems(files).join()).toContain("../secret.json");
+		expect(reachable(files).map((f) => f.path)).not.toContain("secret.json");
+
+		const own = { path: "talk.tsx", body: null, asset: null, error: null };
+		expect(
+			sourceProblems([
+				{ ...own, js: 'require("./@theme/theme")' },
+				{ ...own, path: "@theme/theme.tsx", js: "" },
+			]).join(),
+		).toContain("./@theme/theme");
+		await expect(annStore.write(talk.id, "@theme/a.css", "")).rejects.toThrow();
+	});
+
 	test("足りない変数を、ブラウザを使わずに知らせる", async () => {
 		const sea = await createWork(annStore, "theme", "海");
 		await annStore.write(
@@ -209,6 +280,39 @@ describe("リンクから足す", () => {
 		expect(await css(bobStore, mine)).toBe(".stage { --fg: green; }");
 	});
 
+	test("もとの題や、渡していないメモが変わっても知らせない", async () => {
+		const { id, share } = await shared();
+		await added(bob, share);
+		await annStore.update(id, { title: "大海原" });
+		await annStore.write(id, "memo.md", "書き直した");
+		expect((await themes(bob)).map((t) => t.outdated)).toEqual([false]);
+	});
+
+	test("途中で落ちたら、空のテーマを残さない", async () => {
+		const { share } = await shared();
+		await themesOf(bobStore);
+		app.db.run(
+			"CREATE TRIGGER broken BEFORE INSERT ON files BEGIN SELECT RAISE(ABORT, 'x'); END",
+		);
+		const quiet = spyOn(console, "error").mockImplementation(() => {});
+		expect((await add(bob, share)).status).toBe(500);
+		quiet.mockRestore();
+		app.db.run("DROP TRIGGER broken");
+		expect(await themes(bob)).toHaveLength(1);
+	});
+
+	test("新しくするのと手を入れるのが重なっても、書いたものを上書きしない", async () => {
+		for (let i = 0; i < 20; i++) {
+			const { share } = await shared();
+			const mine = await added(bob, share);
+			await Promise.all([
+				addTheme(app.env, bobStore, share),
+				bobStore.write(mine, "theme.css", ".stage { --fg: green; }"),
+			]);
+			expect(await css(bobStore, mine)).toBe(".stage { --fg: green; }");
+		}
+	});
+
 	test("作った人が足しても増えない", async () => {
 		const { id, share } = await shared();
 		expect(await added(ann, share)).toBe(id);
@@ -265,6 +369,19 @@ describe("リンクから足す", () => {
 		);
 		expect((await add(bob, share)).status).toBe(507);
 		expect(await themes(bob)).toHaveLength(1);
+	});
+
+	test("容量がいっぱいでも、大きくならない更新は通す", async () => {
+		const { id, share } = await shared();
+		const mine = await added(bob, share);
+		app.db.run("UPDATE members SET plan = 'free' WHERE user_id = 'bob'");
+		const talk = await createWork(bobStore, "talk", "1", mine);
+		app.db.run(
+			"INSERT INTO files (work_id, path, asset, size, updated_at) VALUES (?, 'a.png', 'a/full', ?, 1)",
+			[talk.id, 500 * 1024 * 1024],
+		);
+		await annStore.write(id, "assets/wave.svg", "<svg/>");
+		expect((await add(bob, share)).status).toBe(200);
 	});
 });
 

@@ -1,5 +1,7 @@
 // 作品の中のファイルの種類は、名前だけで決める。
 
+import { THEME_ROOT } from "./talks/resolve";
+
 const ASSET_TYPES: Record<string, string> = {
 	png: "image/png",
 	jpg: "image/jpeg",
@@ -36,6 +38,9 @@ export function pathProblem(path: string): string | null {
 	}
 	if (path.split("/").some((p) => p === "" || p === "." || p === "..")) {
 		return "Use a relative path without empty parts, '.' or '..'.";
+	}
+	if (path.startsWith(THEME_ROOT)) {
+		return `"${THEME_ROOT}" is where the theme of a talk goes. Use another folder.`;
 	}
 	if (!isText(path) && !assetType(path)) {
 		return `Unsupported file type. Text: ${[...TEXT].join(", ")}. Images and video: ${Object.keys(ASSET_TYPES).join(", ")}.`;

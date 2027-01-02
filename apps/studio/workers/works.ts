@@ -1,5 +1,5 @@
 import { ARTICLE } from "./notes/import";
-import type { Store, Work } from "./store";
+import { type Store, StoreError, type Work } from "./store";
 import { starterFiles } from "./talks/starter";
 import { defaultThemeId, writeTheme } from "./themes";
 
@@ -13,7 +13,9 @@ export async function createWork(
 	const theme =
 		kind === "talk" ? (themeId ?? (await defaultThemeId(store))) : null;
 	// 使えないテーマなら、作品を作る前に断る
-	if (theme) await store.get(theme);
+	if (theme && (await store.get(theme)).kind !== "theme") {
+		throw new StoreError("invalid", "theme_id must be the id of a theme.");
+	}
 	const work = await store.create(kind, title);
 	if (kind === "theme") await writeTheme(store, work.id);
 	else {

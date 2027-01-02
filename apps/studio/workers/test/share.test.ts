@@ -345,7 +345,7 @@ describe("直したときの反映", () => {
 		expect(await (await inside("deck.js")).text()).toContain("talk.tsx");
 		// 開いてみて動かなかったとき、枠の外が頼む
 		expect(await (await inside("?last")).text()).toContain(
-			"deck.js?lang=ja&#38;last",
+			"deck.js?lang=en&#38;last",
 		);
 		expect(await (await inside("deck.js?last")).text()).toBe("last deck.js");
 	});

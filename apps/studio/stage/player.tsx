@@ -25,6 +25,11 @@ declare global {
 	}
 }
 
+// 通信の決まり（CSP）では WebRTC を止められない。作品とテーマのコードを動かす前に、なくしておく
+for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection"]) {
+	Reflect.deleteProperty(window, name);
+}
+
 type Module = { exports: Record<string, unknown> };
 
 const asDefault = (value: unknown) => ({ __esModule: true, default: value });

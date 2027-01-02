@@ -25,8 +25,12 @@ export function useTalkPreview(
 	const [broken, setBroken] = useState(false);
 	const windows = useRef(new Map<number, HTMLIFrameElement>());
 	const at = useRef<string | null>(null);
+	// URL は 1 時間ごとに変わる。開いているものは動き続けるので、中身が変わるまで開き直さない
+	const latestUrl = useRef(url);
+	latestUrl.current = url;
 
 	useEffect(() => {
+		const url = latestUrl.current;
 		setBroken(false);
 		setFrames((old) => [
 			...old.filter((f) => f.shown && f.version !== version),
@@ -38,7 +42,7 @@ export function useTalkPreview(
 				shown: false,
 			},
 		]);
-	}, [url, version]);
+	}, [version]);
 
 	// 再生や発表者ビューの窓で送ったら、ここも付いていく
 	const sync = useRef<ReturnType<typeof syncWindows> | null>(null);

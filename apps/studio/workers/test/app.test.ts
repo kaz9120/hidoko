@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -9,6 +9,9 @@ import {
 import type { PlanDetail, TextFile, WorkDetail, WorkItem } from "../api";
 import { PLANS } from "../plans";
 import { cleanUp, Store } from "../store";
+import { keepInside } from "../talks/capture";
+import { draftUrl } from "../talks/deck";
+import { createWork } from "../works";
 import { DECK, ORIGIN, TestApp } from "./harness";
 
 let app: TestApp;
@@ -265,6 +268,57 @@ describe("スライド", () => {
 			expect([url, (await open(url)).status]).toEqual([url, 404]);
 		}
 	});
+});
+
+test("枠の中に見せる URL は短い間だけ使え、再生の URL を含まない", async () => {
+	const { id } = await createWork(new Store(app.env, "ann"), "talk", "題");
+	const { preview_key } = await new Store(app.env, "ann").get(id);
+	const url = await draftUrl(app.env, { id, preview_key });
+	const open = async (to: string) => (await app.fetch(to)).status;
+	expect(url).not.toContain(preview_key);
+	expect(await open(url)).toBe(200);
+	expect(await open(`${DECK}/p/${preview_key}/`)).toBe(404);
+	expect(await open(url.replace(/\w(?=\/$)/, "x"))).toBe(404);
+	const later = Date.now() + 2 * 60 * 60_000;
+	const clock = spyOn(Date, "now").mockReturnValue(later);
+	expect(await open(url)).toBe(404);
+	// 期限だけを延ばしても使えない
+	expect(
+		await open(url.replace(/\.(\d+)\./, (_, h) => `.${Number(h) + 9}.`)),
+	).toBe(404);
+	clock.mockRestore();
+});
+
+test("撮影のブラウザは、スライドが使うものだけを読み、ほかのページへ移らない", async () => {
+	type Handler = (request: unknown) => void;
+	let handler: Handler = () => {};
+	const page = {
+		setRequestInterception: async () => {},
+		on: (_: string, next: Handler) => {
+			handler = next;
+		},
+	};
+	const deck = `${DECK}/p/key/`;
+	await keepInside(page as never, app.env, deck);
+	const passes = (url: string, navigation = false) => {
+		let passed = false;
+		handler({
+			url: () => url,
+			isNavigationRequest: () => navigation,
+			continue: async () => {
+				passed = true;
+			},
+			abort: async () => {},
+		});
+		return passed;
+	};
+	expect(passes(`${deck}?shot=all`, true)).toBe(true);
+	expect(passes(`${deck}deck.js`)).toBe(true);
+	expect(passes("https://fonts.gstatic.com/a.woff2")).toBe(true);
+	expect(passes("https://evil.example/?text=x", true)).toBe(false);
+	expect(passes("https://evil.example/?text=x")).toBe(false);
+	expect(passes("https://fonts.gstatic.com/a", true)).toBe(false);
+	expect(passes(`${ORIGIN}/api/works`)).toBe(false);
 });
 
 test("画面の URL を直接開いても、画面を返す", async () => {
@@ -572,7 +626,7 @@ test("テーマを足す前の作品は、表を作り直しても残る", () =>
 			('g', 'kaz', 'guide', 'Guides', '[]', NULL, NULL, NULL, 'key2', 4, 5, 0)`);
 	const before = db.query("SELECT * FROM works ORDER BY id").all();
 	migrate("0004_themes.sql");
-	const added = { theme_id: null, source_id: null, source_at: null };
+	const added = { theme_id: null, source_id: null };
 	expect(db.query("SELECT * FROM works ORDER BY id").all()).toEqual(
 		before.map((row) => ({ ...(row as object), ...added, no_sharing: 0 })),
 	);

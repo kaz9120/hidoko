@@ -91,7 +91,7 @@ export const en = {
 		inUse: "Some slides use this theme, so it can't be deleted",
 		add: "Add to my themes",
 		addLead:
-			"The code in this theme will run in your slides. Only add themes from people you know.",
+			"The code in a theme can read the slides that use it and send them elsewhere. Only add themes from people you know.",
 		openMine: "Open theme",
 		gone: "This theme is no longer shared",
 	},

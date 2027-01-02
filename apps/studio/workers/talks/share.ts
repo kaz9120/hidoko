@@ -51,20 +51,21 @@ export async function share(
 	if (work.kind !== "talk" && work.kind !== "theme") {
 		throw new StoreError("invalid", "Only slides and themes can be shared.");
 	}
-	// リンクから足したものは、もとのリンクを渡してもらう
-	if (work.no_sharing || work.source_id) {
-		throw new StoreError("invalid", "This theme can't be shared.");
-	}
 	const problems = sourceProblems(await sharedFiles(env, workId));
 	if (problems.length > 0) {
 		throw new StoreError("invalid", problems.join("\n"));
 	}
-	await env.DB.prepare(
-		`INSERT INTO shares (work_id, id, active, title, description) VALUES (?, ?, 1, ?, ?)
-		ON CONFLICT (work_id) DO UPDATE SET active = 1, title = excluded.title, description = excluded.description`,
+	// リンクから足したものは、もとのリンクを渡してもらう。
+	// 禁止と同時に頼まれても共有が残らないように、確かめるのと書くのを 1 つの文にする
+	const shared = await env.DB.prepare(
+		`INSERT INTO shares (work_id, id, active, title, description)
+		SELECT id, ?, 1, ?, ? FROM works WHERE id = ? AND no_sharing = 0 AND source_id IS NULL
+		ON CONFLICT (work_id) DO UPDATE SET active = 1, title = excluded.title, description = excluded.description
+		RETURNING id`,
 	)
-		.bind(workId, randomToken().slice(0, 22), input.title, input.description)
-		.run();
+		.bind(randomToken().slice(0, 22), input.title, input.description, workId)
+		.first();
+	if (!shared) throw new StoreError("invalid", "This theme can't be shared.");
 	if (input.date && input.date !== work.date) {
 		await store.update(workId, { date: input.date });
 	}

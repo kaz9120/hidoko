@@ -105,11 +105,12 @@ async function detail(env: Env, store: Store, id: string): Promise<WorkDetail> {
 	const files = await store.files(id);
 	const isTheme = work.kind === "theme";
 	const isTalk = work.kind === "talk" || isTheme;
-	const [article, shared, used, outdated] = await Promise.all([
+	const [article, shared, used, outdated, draft] = await Promise.all([
 		work.kind === "article" ? store.find(id, ARTICLE) : null,
 		isTalk ? shareOf(env, id) : null,
 		work.theme_id ? store.get(work.theme_id) : null,
 		work.source_id ? store.outdatedThemes() : null,
+		draftUrl(env, work),
 	]);
 	// テーマを直したときも、スライドを映し直し、共有の画像を作り直す
 	const updatedAt = Math.max(work.updated_at, used?.updated_at ?? 0);
@@ -133,7 +134,7 @@ async function detail(env: Env, store: Store, id: string): Promise<WorkDetail> {
 		talk: isTalk
 			? {
 					playUrl: playUrl(env, work.preview_key),
-					draftUrl: draftUrl(env, work.preview_key),
+					draftUrl: draft,
 					shared: shared && {
 						url: shareUrl(env, shared.id),
 						// 直す前の画像と PDF が残っている間も、まだとする
@@ -171,7 +172,13 @@ const UpdateBody = z.object({
 	theme_id: z.string().optional(),
 });
 const ViewBody = z.object({
-	state: z.string().max(200).nullable(),
+	// 枠の中のコードが送ってくる値で、AI にそのまま渡る。スライドの名前の形だけを通す
+	state: z
+		.string()
+		.max(80)
+		.regex(/^[\p{L}\p{N}_-]+\/\d+$/u)
+		.nullable()
+		.catch(null),
 	touched: z.boolean(),
 });
 const ShareBody = z.object({
@@ -278,12 +285,14 @@ const ROUTES: Record<string, Handler> = {
 			store.outdatedThemes(),
 		]);
 		return {
-			themes: themes.map((t) => ({
-				id: t.id,
-				title: t.title,
-				sheetUrl: sheetUrl(draftUrl(env, t.preview_key), t.updated_at),
-				outdated: outdated.has(t.id),
-			})),
+			themes: await Promise.all(
+				themes.map(async (t) => ({
+					id: t.id,
+					title: t.title,
+					sheetUrl: sheetUrl(await draftUrl(env, t), t.updated_at),
+					outdated: outdated.has(t.id),
+				})),
+			),
 		};
 	},
 	// :id は、共有のリンクの ID

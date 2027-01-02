@@ -111,6 +111,9 @@ const BUILT_IN = new Set([
 	"motion/react",
 	"virtual:storyboard",
 	"@hokuchi/stage",
+]);
+/** テーマを選ぶようになる前のスライドが使っている */
+const OLD_THEMES = new Set([
 	"@hokuchi/stage/themes/hokuchi",
 	"@hokuchi/stage/themes/hokuchi-light",
 ]);
@@ -164,7 +167,7 @@ export function sourceProblems(files: DeckFile[]): string[] {
 				if (!resolveImport(file.path, spec, (p) => paths.has(p))) {
 					problems.push(`${file.path}: can't find "${spec}".`);
 				}
-			} else if (!BUILT_IN.has(spec)) {
+			} else if (!BUILT_IN.has(spec) && !OLD_THEMES.has(spec)) {
 				problems.push(
 					`${file.path}: "${spec}" can't be imported. Available: ${[...BUILT_IN].join(", ")}, and files in this work.`,
 				);

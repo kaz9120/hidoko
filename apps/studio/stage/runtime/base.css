@@ -1,5 +1,5 @@
 /* テーマが定義する変数。theme.css で .stage に付ける。
-   workers/themes.ts が、足りないものを検査する
+   workers/themes/index.ts が、足りないものを検査する
    --stage-bg  ステージの背景 (background の値)
    --fg / --fg-sub / --muted        文字
    --accent / --accent-strong       強調・線・塗り

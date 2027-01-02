@@ -27,30 +27,26 @@ export async function checkTalk(env: Env, store: Store, work: Work) {
 	if (problems.length > 0) return { ok: false, problems };
 	await store.countCheck(work.id);
 	try {
-		return await withShots(
-			env,
-			draftUrl(env, work.preview_key),
-			async (shots) => {
-				const layout = await shots.issues();
-				const states = shots.talk.scenes.reduce((n, s) => n + s.steps, 0);
-				const seen = {
-					states,
-					runtimeErrors: shots.errors,
-					layout: layout.map((i) => `${i.frame} ${i.kind}: ${i.text}`),
-				};
-				const found = shots.errors.length + layout.length;
-				if (isTheme) return { ok: found === 0, ...seen };
-				const board = files.find((f) => f.path === STORYBOARD);
-				const storyboard = board
-					? compareBoard(parseStoryboard(board.body ?? ""), shots.talk.scenes)
-					: ["storyboard.md is missing."];
-				return {
-					ok: found + storyboard.length === 0,
-					...seen,
-					storyboard,
-				};
-			},
-		);
+		return await withShots(env, await draftUrl(env, work), async (shots) => {
+			const layout = await shots.issues();
+			const states = shots.talk.scenes.reduce((n, s) => n + s.steps, 0);
+			const seen = {
+				states,
+				runtimeErrors: shots.errors,
+				layout: layout.map((i) => `${i.frame} ${i.kind}: ${i.text}`),
+			};
+			const found = shots.errors.length + layout.length;
+			if (isTheme) return { ok: found === 0, ...seen };
+			const board = files.find((f) => f.path === STORYBOARD);
+			const storyboard = board
+				? compareBoard(parseStoryboard(board.body ?? ""), shots.talk.scenes)
+				: ["storyboard.md is missing."];
+			return {
+				ok: found + storyboard.length === 0,
+				...seen,
+				storyboard,
+			};
+		});
 	} catch (err) {
 		if (err instanceof DeckError) return { ok: false, problems: [err.message] };
 		throw err;

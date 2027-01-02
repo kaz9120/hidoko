@@ -1,10 +1,11 @@
 // 作品のコードと画像の取り出しと、その URL。
 
-import type { Kind } from "../store";
+import type { Kind, Work } from "../store";
 import { type Lang, sampleFiles } from "../themes/sample";
 import type { Env } from "../types";
 import { type DeckFile, reachable } from "./compile";
 import { THEME_ROOT } from "./resolve";
+import { ticket } from "./ticket";
 
 /** 閉じ込めて配るもの（deck-site.ts）の根 */
 export const deckRoot = (env: Env) => `${env.PUBLIC_ORIGIN}/_deck`;
@@ -12,9 +13,11 @@ export const deckRoot = (env: Env) => `${env.PUBLIC_ORIGIN}/_deck`;
 export const assetUrl = (env: Env) => (key: string) =>
 	`${deckRoot(env)}/a/${key.replace(/^a\//, "")}`;
 
-/** 書きかけのスライドの中身。画面に埋め込むのと、撮影に使う */
-export const draftUrl = (env: Env, previewKey: string) =>
-	`${deckRoot(env)}/p/${previewKey}/`;
+/** 書きかけのスライドの中身。画面に埋め込むのと、撮影に使う。しばらくすると使えなくなる */
+export const draftUrl = async (
+	env: Env,
+	work: Pick<Work, "id" | "preview_key">,
+) => `${deckRoot(env)}/p/${await ticket(work)}/`;
 
 /** 共有したスライドの中身。共有ページに埋め込むのと、外に渡す画像と PDF の撮影に使う */
 export const sharedDeckUrl = (env: Env, shareId: string) =>

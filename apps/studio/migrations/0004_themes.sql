@@ -18,10 +18,8 @@ CREATE TABLE works_new (
   checks INTEGER NOT NULL DEFAULT 0,
   -- スライドが使うテーマ。同じ人の作品を指す
   theme_id TEXT,
-  -- リンクから足したテーマの、もとの共有の ID と、写したときのもとの更新日時。
-  -- 手を入れると空にして、その人自身のテーマとして扱う
+  -- リンクから足したテーマの、もとの共有の ID。手を入れると空にして、その人自身のテーマとして扱う
   source_id TEXT,
-  source_at INTEGER,
   -- 1 なら共有させない。ロゴや書体を、ほかの人に渡せないテーマに付ける
   no_sharing INTEGER NOT NULL DEFAULT 0
 );
