@@ -48,12 +48,7 @@ async function startQuiz(
 	if (questions.length === 0) return "empty";
 	const startedAt = Date.now();
 	sessionStore.set({
-		...createSession(
-			request,
-			questions,
-			startedAt,
-			progressStore.get().records,
-		),
+		...createSession(request, questions, startedAt),
 		before: startOf(startedAt),
 	});
 	return "started";
