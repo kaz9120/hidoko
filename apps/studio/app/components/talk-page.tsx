@@ -74,7 +74,7 @@ export function TalkPage({ work, reload }: WorkProps) {
 			} else if (shortcut === "search") openSearch();
 		},
 	});
-	const { scene, info } = deck;
+	const { page, info } = deck;
 	/** 絵コンテで選んだ状態。スライドがまだない所も選べる */
 	const [selected, setSelected] = useState<string | null>(null);
 	useViewing(work.id, tab === "storyboard" ? selected : deck.state);
@@ -91,8 +91,9 @@ export function TalkPage({ work, reload }: WorkProps) {
 		if (to === "storyboard") setSelected(deck.state);
 		setTab(to);
 	};
+	const hasSteps = page !== null && page.last > page.first;
 	// 見ているスライドの頭から始める
-	const start = scene && `${scene.id}/0`;
+	const start = page && `${page.id}/${page.first}`;
 	const play = (from: string | null) => (e: MouseEvent) => {
 		const newTab = e.metaKey || e.ctrlKey || e.shiftKey;
 		// iPhone のように画面いっぱいにできない端末では、別のタブで開く
@@ -186,21 +187,22 @@ export function TalkPage({ work, reload }: WorkProps) {
 						tab === "slides" ? "slide" : tab === "overview" ? "list" : "hidden"
 					}
 				>
-					{storyboard && scene && (
+					{storyboard && page && (
 						<ol className="flex flex-col gap-1">
-							{Array.from({ length: scene.steps }, (_, step) => {
-								const state = `${scene.id}/${step}`;
+							{Array.from({ length: page.last - page.first + 1 }, (_, i) => {
+								const step = page.first + i;
+								const state = `${page.id}/${step}`;
 								const note = noteOf(storyboard.body, state);
 								return (
 									note !== null && (
 										<li
 											aria-current={
-												(scene.steps > 1 && step === scene.step) || undefined
+												(hasSteps && step === page.step) || undefined
 											}
 											className="group flex items-start gap-3"
 											key={state}
 										>
-											{scene.steps > 1 && (
+											{hasSteps && (
 												<button
 													className="mt-1 h-8 w-6 shrink-0 rounded-sm text-fg-subtle text-sm tabular-nums outline-none hover:text-fg-strong focus-visible:outline-2 focus-visible:outline-focus group-aria-[current]:text-brand"
 													onClick={() => deck.move(state)}

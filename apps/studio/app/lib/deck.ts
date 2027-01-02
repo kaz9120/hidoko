@@ -2,6 +2,7 @@
 // 窓は、どれもここに合わせて動く。
 
 import { useEffect, useRef, useState } from "react";
+import { pageAt, pagesOf } from "../../stage/pages";
 import type { TalkInfo } from "../../stage/runtime/app";
 import type { PageCommand } from "../../stage/runtime/page";
 import { type Shortcut, shortcutOf } from "../../stage/shortcuts";
@@ -96,7 +97,7 @@ export function useDeck({ talk, version, active, onShortcut }: Options) {
 			if (message.type === "stage:press") pressInFrame(message.shortcut);
 			else if (message.type === "stage:scroll") top.current = message.top;
 			else if (message.type === "stage:pick") {
-				openScene(scenes.current.findIndex((s) => s.id === message.scene));
+				openPage(Number(message.page));
 				press("close");
 			}
 		},
@@ -121,7 +122,8 @@ export function useDeck({ talk, version, active, onShortcut }: Options) {
 	function move(to: string, { cut = false, from, alone }: How = {}) {
 		if (to === at.current) return;
 		at.current = to;
-		near.current = placeOf(scenes.current, to)?.scene ?? near.current;
+		const place = placeOf(scenes.current, to);
+		if (place) near.current = pageAt(pagesOf(scenes.current), place);
 		setState(to);
 		const command: PageCommand = { type: "page:at", state: to, cut };
 		stage.send(command);
@@ -137,10 +139,12 @@ export function useDeck({ talk, version, active, onShortcut }: Options) {
 		const scene = place && scenes.current[place.scene];
 		if (scene) move(`${scene.id}/${place.step}`, how);
 	};
-	/** そのスライドの、全部が出そろった姿を見せる。縮小版と同じ絵になる */
-	const openScene = (scene: number, how?: How) => {
-		const last = (scenes.current[scene]?.steps ?? 1) - 1;
-		moveTo({ scene, step: last }, { cut: true, ...how });
+	/** その 1 枚の、全部が出そろった姿を見せる。縮小版と同じ絵になる */
+	const openPage = (index: number, how?: How) => {
+		const page = pagesOf(scenes.current)[index];
+		if (page) {
+			moveTo({ scene: page.scene, step: page.last }, { cut: true, ...how });
+		}
 	};
 
 	/**
@@ -149,32 +153,35 @@ export function useDeck({ talk, version, active, onShortcut }: Options) {
 	 */
 	function settle(next: Scenes) {
 		scenes.current = next;
-		near.current = Math.min(near.current, next.length - 1);
+		const pages = pagesOf(next);
+		near.current = Math.min(near.current, pages.length - 1);
 		if (at.current && !placeOf(next, at.current)) {
-			return openScene(near.current, { alone: true });
+			return openPage(near.current, { alone: true });
 		}
 		// 状態の数が減っていたら、最後の状態に合わせる
 		const place = placeOf(next, at.current) ?? { scene: 0, step: 0 };
-		near.current = place.scene;
+		near.current = pageAt(pages, place);
 		at.current = `${next[place.scene]?.id}/${place.step}`;
 		setState(at.current);
 	}
 
 	function press(shortcut: Shortcut) {
+		const pages = pagesOf(scenes.current);
+		const page = near.current;
 		const now = placeOf(scenes.current, at.current) ?? {
-			scene: near.current,
+			scene: pages[page]?.scene ?? 0,
 			step: 0,
 		};
-		if (scenes.current.length > 0) {
-			const last = scenes.current.length - 1;
+		if (pages.length > 0) {
+			const last = pages.length - 1;
 			const jumps: Partial<Record<Shortcut, number>> = {
-				nextSlide: Math.min(now.scene + 1, last),
-				previousSlide: Math.max(now.scene - 1, 0),
+				nextSlide: Math.min(page + 1, last),
+				previousSlide: Math.max(page - 1, 0),
 				first: 0,
 				last,
 			};
 			const jump = jumps[shortcut];
-			if (jump !== undefined) return openScene(jump);
+			if (jump !== undefined) return openPage(jump);
 			if (shortcut === "next" || shortcut === "previous") {
 				const by = shortcut === "next" ? 1 : -1;
 				return moveTo(neighbor(scenes.current, now, by));
@@ -205,6 +212,9 @@ export function useDeck({ talk, version, active, onShortcut }: Options) {
 
 	const { shown, broken } = stage;
 	const place = shown && placeOf(shown.scenes, state);
+	const pages = shown ? pagesOf(shown.scenes) : [];
+	const index = place ? pageAt(pages, place) : -1;
+	const page = pages[index];
 	// 読み直したときに戻れるように、URL に残す。はじめのスライドでは付けない。続けて書き換えると
 	// 断るブラウザがあるので、止まるのを待つ
 	const isStart = !place || (place.scene === 0 && place.step === 0);
@@ -230,9 +240,17 @@ export function useDeck({ talk, version, active, onShortcut }: Options) {
 		move,
 		/** scene/step */
 		state,
-		/** いま見ているスライド */
-		scene: place ? { ...shown.scenes[place.scene], ...place } : null,
-		count: shown?.scenes.length ?? 0,
+		/** いま見ている 1 枚。number は 1 から数える */
+		page:
+			place && page
+				? {
+						...page,
+						number: index + 1,
+						id: shown.scenes[place.scene]?.id ?? "",
+						step: place.step,
+					}
+				: null,
+		count: pages.length,
 		canGo: (by: 1 | -1) =>
 			!!place && !!shown && neighbor(shown.scenes, place, by) !== null,
 		has: (to: string) => {

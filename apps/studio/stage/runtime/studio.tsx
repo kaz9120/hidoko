@@ -3,6 +3,7 @@
 
 import { MotionConfig, MotionGlobalConfig } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type Page, pageAt, pagesOf } from "../pages";
 import { type Shortcut, shortcutOf } from "../shortcuts";
 import { H, W } from "./config";
 import { onLink } from "./framed";
@@ -63,7 +64,7 @@ export function Cover({ talk }: { talk: TalkDef }) {
 	const scale = useFit(() => ({ w: innerWidth, h: innerHeight }), W, H);
 	return (
 		<Scaled scale={scale}>
-			<StaticFrame talk={talk} index={0} step={talk.scenes[0].steps - 1} />
+			<StaticFrame talk={talk} index={0} step={pagesOf(talk.scenes)[0].last} />
 		</Scaled>
 	);
 }
@@ -95,6 +96,8 @@ export function Strip({ talk }: { talk: TalkDef }) {
 	const { pos } = useNav(talk);
 	const [layout, setLayout] = useState(() => layoutOf(innerWidth, innerHeight));
 	const list = useRef<HTMLDivElement>(null);
+	const pages = pagesOf(talk.scenes);
+	const current = pageAt(pages, pos);
 	usePresses();
 
 	useEffect(() => {
@@ -111,7 +114,7 @@ export function Strip({ talk }: { talk: TalkDef }) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: 並べ方が変わったときも、いまのスライドを見せる
 	useLayoutEffect(() => {
 		const box = list.current;
-		const item = box?.children[pos.scene] as HTMLElement | undefined;
+		const item = box?.children[current] as HTMLElement | undefined;
 		if (!box || !item) return;
 		const top = Number(new URLSearchParams(location.search).get("top"));
 		if (first.current && top > 0) box.scrollTop = top;
@@ -121,7 +124,7 @@ export function Strip({ talk }: { talk: TalkDef }) {
 		if (box.contains(document.activeElement)) {
 			item.focus({ preventScroll: true });
 		}
-	}, [pos.scene, layout.kind]);
+	}, [current, layout.kind]);
 
 	return (
 		<div
@@ -137,18 +140,18 @@ export function Strip({ talk }: { talk: TalkDef }) {
 					: undefined
 			}
 		>
-			{talk.scenes.map((scene, i) => (
+			{pages.map((page, i) => (
 				<button
-					aria-current={i === pos.scene || undefined}
-					aria-label={`${i + 1}. ${scene.title ?? scene.id}`}
+					aria-current={i === current || undefined}
+					aria-label={`${i + 1}. ${talk.scenes[page.scene].title ?? talk.scenes[page.scene].id}`}
 					className="strip-item"
-					key={scene.id}
-					onClick={() => tellPage({ type: "stage:pick", scene: scene.id })}
-					tabIndex={i === pos.scene ? 0 : -1}
+					key={`${talk.scenes[page.scene].id}/${page.last}`}
+					onClick={() => tellPage({ type: "stage:pick", page: i })}
+					tabIndex={i === current ? 0 : -1}
 					type="button"
 				>
 					<span className="strip-number">{i + 1}</span>
-					<Thumbnail index={i} talk={talk} width={layout.width} />
+					<Thumbnail page={page} talk={talk} width={layout.width} />
 				</button>
 			))}
 		</div>
@@ -158,11 +161,11 @@ export function Strip({ talk }: { talk: TalkDef }) {
 /** 近くまで送られたときに描く。枚数が多くても、開くのを待たせない */
 function Thumbnail({
 	talk,
-	index,
+	page,
 	width,
 }: {
 	talk: TalkDef;
-	index: number;
+	page: Page;
 	width: number;
 }) {
 	const box = useRef<HTMLDivElement>(null);
@@ -185,11 +188,7 @@ function Thumbnail({
 		>
 			{near && (
 				<Scaled scale={width / W}>
-					<StaticFrame
-						index={index}
-						step={talk.scenes[index].steps - 1}
-						talk={talk}
-					/>
+					<StaticFrame index={page.scene} step={page.last} talk={talk} />
 				</Scaled>
 			)}
 		</div>

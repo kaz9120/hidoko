@@ -22,8 +22,8 @@ export type StageMessage =
 	| { type: "stage:error" }
 	/** 作品の画面の枠の中で押されたキー。どこへ移るかは、枠の外が決める */
 	| { type: "stage:press"; shortcut: Shortcut }
-	/** 縮小版の並びで選んだスライド */
-	| { type: "stage:pick"; scene: string }
+	/** 縮小版の並びで選んだのが何枚目か。0 から数える */
+	| { type: "stage:pick"; page: number }
 	/** 縮小版の並びを、どこまで送ったか */
 	| { type: "stage:scroll"; top: number };
 

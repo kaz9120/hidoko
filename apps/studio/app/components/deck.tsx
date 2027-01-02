@@ -31,7 +31,7 @@ export function DeckView({
 	children,
 }: DeckViewProps) {
 	const { player } = useCopy();
-	const { scene, count, canGo, press } = deck;
+	const { page, count, canGo, press } = deck;
 	const aside = view === "slide" ? "" : "hidden";
 	const list = view === "list";
 	return (
@@ -71,7 +71,7 @@ export function DeckView({
 						<ChevronLeft aria-hidden />
 					</IconButton>
 					<output className="min-w-16 text-center text-fg-muted text-sm tabular-nums">
-						{scene && `${scene.scene + 1} / ${count}`}
+						{page && `${page.number} / ${count}`}
 					</output>
 					<IconButton
 						disabled={!canGo(1)}

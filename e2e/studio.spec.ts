@@ -265,7 +265,8 @@ async function flip(
 	const opened = page.waitForEvent("popup");
 	await show.locator("body").press("p");
 	const presenter = await opened;
-	await page.evaluate(() => document.exitFullscreen());
+	// 窓を開いたときに画面いっぱいを解くかは、ブラウザの版で違う
+	await page.evaluate(() => document.exitFullscreen().catch(() => {}));
 	await expect.poll(isFull).toBe(false);
 	await show.locator("body").press("f");
 	await expect.poll(isFull).toBe(true);
