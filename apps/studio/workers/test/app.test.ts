@@ -377,12 +377,15 @@ test("手引きは一覧に出ず、AI には場所を教える", async () => {
 	await mcp.call("write_file", {
 		work_id: guides.work_id,
 		path: "voice.md",
-		content: "短く書く",
+		content: "# 声（毎回読む）\n\n短く書く",
 	});
+	expect((await mcp.json("list_works")).guides.files).toEqual([
+		{ path: "voice.md", about: "声（毎回読む）" },
+	]);
 	const ann = await app.device("ann");
 	const res = await ann.request("/api/guides");
 	const { files } = (await res.json()) as { files: TextFile[] };
-	expect(files.map((f) => f.body)).toEqual(["短く書く"]);
+	expect(files.map((f) => f.body)).toEqual(["# 声（毎回読む）\n\n短く書く"]);
 });
 
 test("利用者がいま見ているところを、AI が知る", async () => {

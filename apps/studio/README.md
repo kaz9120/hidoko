@@ -2,7 +2,7 @@
 
 つないだ AI アシスタントと、記事やスライドを作る場所。画面での名前は「ブランドスタジオ」（英語は Brand Studio）。本番は https://studio.y-kaz.com/ で、公開したスライドは https://slides.y-kaz.com/ に出る。
 
-AI はアプリに組み込んでいない。Claude などを MCP でつなぎ、書くのは AI、読んで直して公開するのは人、と分ける。書き方の手順は plugin の skill（[plugins/brand-studio](../../plugins/brand-studio)）で配る。
+AI はアプリに組み込んでいない。Claude などを MCP でつなぎ、書くのは AI、読んで直して公開するのは人、と分ける。作る手順は plugin の skill で配り、声や好みは利用者ごとの手引きに置く。どこに何を書くかは [plugins/brand-studio](../../plugins/brand-studio) にある。
 
 もとの名前は「Hokuchi」（kaz9120/hokuchi）。Worker、D1、R2、保存キーの `hidoko-hokuchi` と、作品のコードが読み込む `@hokuchi/stage`（個人のテーマの `hokuchi` を含む）は、変えるとデータの引っ越しや公開済みの作品の書き換えが要るので、そのまま残す。
 
@@ -24,7 +24,7 @@ INSERT INTO members (user_id) VALUES ('<hidoko-id の利用者の id>');
 |---|---|
 | 記事 | `article.md` と `assets/`。note で公開したものは `source.json` に note の元のデータも残す |
 | スライド | `talk.tsx`、`scenes/`、`storyboard.md`（絵コンテとノート）、CSS、`assets/` |
-| 手引き | 文体やブランドなど、書き手ごとに違うこと。1 人に 1 つで、AI が書く前に読む |
+| 手引き | 文体やブランドなど、書き手ごとに違うこと。1 人に 1 つで、AI が書く前に読む。1 行目に、いつ読むものかを書く |
 
 - 上書きしたファイルと消したファイルは、前の版が残る。MCP の `list_versions` で戻せる。
 - 画面と AI が同時に書いても、黙って上書きしない。保存のときに、読んだ時点の版を確かめる。
