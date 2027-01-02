@@ -1,4 +1,5 @@
-// 記事の Markdown を読む。扱うのは、記事で使う書き方だけ（workers/notes/markdown.ts が出すもの）。
+// 作品の Markdown を読む。扱うのは、記事で使う書き方（workers/notes/markdown.ts が出すもの）と、
+// 構成の案や材料で使う表。
 
 export type Block =
 	| { kind: "heading"; level: number; text: string }
@@ -6,6 +7,7 @@ export type Block =
 	| { kind: "code"; text: string }
 	| { kind: "quote"; blocks: Block[] }
 	| { kind: "list"; ordered: boolean; items: string[] }
+	| { kind: "table"; head: string[]; rows: string[][] }
 	| {
 			kind: "image";
 			alt: string;
@@ -21,7 +23,18 @@ const CAPTION = /^\*([^*].*)\*\s*$/;
 const BARE_URL = /^https?:\/\/\S+$/;
 const LIST = /^(?:- |\d+\. )/;
 const HR = /^---+\s*$/;
+/** 表の 2 行目。列を区切る線 */
+const TABLE_RULE = /^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 const STARTS_BLOCK = /^(?:#{1,6} |>|```|---+\s*$|- |\d+\. |<!--)/;
+
+/** 表の 1 行をセルに分ける。セルの中の縦棒は「\|」と書いてある */
+const cellsOf = (line: string) =>
+	line
+		.trim()
+		.replace(/^\|/, "")
+		.replace(/(?<!\\)\|$/, "")
+		.split(/(?<!\\)\|/)
+		.map((cell) => cell.trim().replace(/\\\|/g, "|"));
 
 export function parseMarkdown(markdown: string): Block[] {
 	return parseLines(markdown.replace(/\r\n?/g, "\n").split("\n"));
@@ -37,6 +50,12 @@ function parseLines(lines: string[]): Block[] {
 		while (i < lines.length && test(at(i))) i++;
 		return lines.slice(from, i);
 	};
+	/** n 行目から表が始まるか。縦棒だけの文を表にしないよう、列の数も見る */
+	const startsTable = (n: number) =>
+		at(n).includes("|") &&
+		at(n + 1).includes("|") &&
+		TABLE_RULE.test(at(n + 1)) &&
+		cellsOf(at(n)).length === cellsOf(at(n + 1)).length;
 	while (i < lines.length) {
 		const line = at(i);
 		if (line.trim() === "") {
@@ -93,6 +112,19 @@ function parseLines(lines: string[]): Block[] {
 			blocks.push({ kind: "list", ordered, items });
 			continue;
 		}
+		if (startsTable(i)) {
+			const head = cellsOf(line);
+			i += 2;
+			const rows = take((l) => l.includes("|") && !STARTS_BLOCK.test(l)).map(
+				// セルの数が見出しと違う行も、列をそろえる
+				(l) => {
+					const cells = cellsOf(l);
+					return head.map((_, n) => cells[n] ?? "");
+				},
+			);
+			blocks.push({ kind: "table", head, rows });
+			continue;
+		}
 		const image = IMAGE.exec(line);
 		if (image) {
 			i++;
@@ -117,6 +149,7 @@ function parseLines(lines: string[]): Block[] {
 		const rest = take(
 			(l) =>
 				l.trim() !== "" &&
+				!startsTable(i) &&
 				!STARTS_BLOCK.test(l) &&
 				!IMAGE.test(l) &&
 				!BARE_URL.test(l.trim()),
