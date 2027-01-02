@@ -19,7 +19,10 @@ export type { Account, IdentityService, LoginEnv } from "./types";
 // __Host- を付けると、y-kaz.com の他のサブドメインには送られず、そちらから上書きもできない
 const SESSION_COOKIE = "__Host-session";
 const LOGIN_COOKIE = "__Host-login";
-const LOGIN_SECONDS = 10 * 60;
+// メールを待つ新規登録やパスワードの再設定を挟んでも、続きから戻れる長さにする
+const LOGIN_SECONDS = 60 * 60;
+/** cookie は 4,096 バイトまで。長すぎる戻り先は捨てる */
+const MAX_RETURN_TO = 2000;
 
 /** アカウントのサイトがログインのたびに読みに来る公開の文書。しばらく使い回してよい */
 export const CLIENT_DOCUMENT = `GET ${CLIENT_PATH}`;
@@ -57,28 +60,57 @@ export function isSameOrigin(request: Request, env: LoginEnv): boolean {
 	return request.headers.get("origin") === env.PUBLIC_ORIGIN;
 }
 
+/** cookie は書き換えられるので、読めない値でも落とさない */
+const decodePath = (value: string) => {
+	try {
+		return decodeURIComponent(value);
+	} catch {
+		return null;
+	}
+};
+
+/** このサイトの中のパスだけを通す。ほかのサイトへ送られる書き方なら null */
+function sitePath(value: string | null | undefined): string | null {
+	if (!value?.startsWith("/")) return null;
+	const base = "https://self.invalid";
+	try {
+		const url = new URL(value, base);
+		const path = url.pathname + url.search;
+		// "/.//evil.example" は "//evil.example" になり、ブラウザがほかのサイトとして読む
+		return url.origin === base &&
+			!path.startsWith("//") &&
+			encodeURIComponent(path).length <= MAX_RETURN_TO
+			? path
+			: null;
+	} catch {
+		return null;
+	}
+}
+
 interface Options {
 	/** アカウントのサイトに名乗る、アプリの名前 */
 	clientName: string;
-	/** ログインを終えて戻る先のパス。`lang` は /auth/login に付けた言語 */
+	/** `return_to` がないときに戻る先のパス。`lang` は /auth/login に付けた言語 */
 	returnPath: (lang: "ja" | "en") => string;
 }
 
 export function loginRoutes({ clientName, returnPath }: Options) {
-	/** GET /auth/login — アカウントのサイトへ送る */
+	/** GET /auth/login — アカウントのサイトへ送る。`return_to` のパスに戻る */
 	async function login(request: Request, env: LoginEnv): Promise<Response> {
 		const state = randomToken();
 		const verifier = randomToken();
 		// 戻ってきたときに、始めた画面と同じ言語で開く
-		const lang = new URL(request.url).searchParams.get("lang");
-		const locale = lang === "en" ? "en" : "ja";
+		const params = new URL(request.url).searchParams;
+		const path =
+			sitePath(params.get("return_to")) ??
+			returnPath(params.get("lang") === "en" ? "en" : "ja");
 		return new Response(null, {
 			status: 302,
 			headers: {
 				Location: await authorizeUrl(env, state, verifier),
 				"Set-Cookie": cookie(
 					LOGIN_COOKIE,
-					`${state}.${verifier}.${locale}`,
+					`${state}.${verifier}.${encodeURIComponent(path)}`,
 					LOGIN_SECONDS,
 				),
 			},
@@ -90,9 +122,10 @@ export function loginRoutes({ clientName, returnPath }: Options) {
 		const params = new URL(request.url).searchParams;
 		const headers = new Headers();
 		headers.append("Set-Cookie", cookie(LOGIN_COOKIE, "", 0));
-		const [state, verifier, lang] =
-			readCookie(request, LOGIN_COOKIE)?.split(".") ?? [];
-		const path = returnPath(lang === "en" ? "en" : "ja");
+		const [, state, verifier, returnTo = ""] =
+			readCookie(request, LOGIN_COOKIE)?.match(/^([^.]+)\.([^.]+)\.(.+)$/) ??
+			[];
+		const path = sitePath(decodePath(returnTo)) ?? returnPath("ja");
 		const back = (result: string) => {
 			headers.set("Location", `${env.PUBLIC_ORIGIN}${path}#${result}`);
 			return new Response(null, { status: 302, headers });

@@ -27,12 +27,17 @@ export async function signIn(page: Page) {
 }
 
 /** 新しいアカウントを作り、メールのリンクを開くところまで進める */
-export async function signUp(page: Page): Promise<Account> {
+export async function signUp(
+	page: Page,
+	open: () => Promise<unknown> = () =>
+		page.goto(`${ORIGINS["hidoko-id"]}/signup`),
+): Promise<Account> {
 	const account = {
 		email: `${crypto.randomUUID()}@example.com`,
 		password: "correct horse 1",
 	};
-	await page.goto(`${ORIGINS["hidoko-id"]}/signup`);
+	await open();
+	await page.waitForURL(/\/signup/);
 	await started(page);
 	await page
 		.getByRole("textbox", { name: "メールアドレス" })

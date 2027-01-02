@@ -38,6 +38,40 @@ test("ログインして記事を書き、開き直しても残る", async ({ pa
 	await expect(page.getByRole("link", { name })).toBeVisible();
 });
 
+test("ログインが切れても、書きかけを持ったまま元の画面に戻る", async ({
+	page,
+	context,
+}) => {
+	const logIn = async () => {
+		await fillSignIn(page);
+		await page.getByRole("button", { name: "許可する" }).click();
+	};
+	await signIn(page);
+	await page.getByRole("button", { name: "新しい記事" }).first().click();
+	const body = page.getByRole("textbox", { name: "本文" });
+	await body.fill("書きかけの文");
+	const url = page.url();
+
+	await context.clearCookies();
+	const expired = page.getByRole("alertdialog", {
+		name: "ログインが切れました",
+	});
+	await expect(expired).toBeVisible();
+	await expired.getByRole("link", { name: "ログイン" }).click();
+	await logIn();
+	await page.waitForURL(url);
+	await expect(body).toHaveValue("書きかけの文");
+	await page.getByRole("button", { name: "保存" }).click();
+	await expect(page.getByText("保存しました")).toBeVisible();
+
+	// ログインしていない人がリンクを開くと、そのままログインへ進み、終わるとそのページが出る
+	await context.clearCookies();
+	await page.goto(`${url}?a=1`);
+	await logIn();
+	await page.waitForURL(`${url}?a=1`);
+	await expect(body).toHaveValue("書きかけの文");
+});
+
 /** 読めてはいけないものを試し、結果を画面に書くスライド */
 const PRYING = `import { defineScene } from "@hokuchi/stage";
 const attempt = (name, run) => {

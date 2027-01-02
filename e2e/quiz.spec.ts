@@ -122,3 +122,32 @@ test("ログインする前に解いた成績が、別の端末にも出る。�
 	await openStats(page);
 	await expectTotal(page, `${correct * 10}%`);
 });
+
+test("途中で新しく登録しても始めた画面に戻り、切れたあとは開いていた画面に戻る", async ({
+	page,
+	context,
+}) => {
+	const allow = () => page.getByRole("button", { name: "許可する" }).click();
+	await page.goto(`${ORIGINS.quiz}/account`);
+	await page.getByRole("link", { name: "ログインする" }).click();
+	const account = await signUp(page, () =>
+		page.getByRole("link", { name: "アカウントを作成" }).click(),
+	);
+	// メールのリンクから続けたので、URL には戻り先が残っていない
+	expect(page.url()).not.toContain("return_to");
+	await fillSignIn(page, account);
+	await allow();
+	await page.waitForURL(`${ORIGINS.quiz}/account`);
+	await expect(main(page)).toContainText(account.email);
+
+	await context.clearCookies();
+	await openStats(page);
+	await page.getByRole("link", { name: "ログイン", exact: true }).click();
+	await fillSignIn(page, account);
+	await allow();
+	await page.waitForURL(/\/stats\/?$/);
+	await expect(page.getByText("ログインしました")).toBeVisible();
+	await expect(
+		page.getByRole("link", { name: "アカウント", exact: true }),
+	).toBeVisible();
+});

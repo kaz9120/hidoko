@@ -8,6 +8,23 @@ interface Draft {
 	base: number;
 }
 
+const keyOf = (workId: string) => `hidoko-hokuchi:draft:${workId}`;
+/** 開いている書きかけ */
+const unsaved = new Map<string, Draft>();
+
+/** ログインの画面へ移る前に、書きかけを残す。このタブの中だけに置き、戻ってきたら消す */
+export function keepDrafts(): void {
+	for (const [workId, draft] of unsaved) {
+		sessionStorage.setItem(keyOf(workId), JSON.stringify(draft));
+	}
+	unsaved.clear();
+}
+
+export function keptDraft(workId: string): Draft | null {
+	const json = sessionStorage.getItem(keyOf(workId));
+	return json && JSON.parse(json);
+}
+
 /**
  * サーバーの文章の上に、まだ保存していない変更を重ねる。変えていない間は、AI が書き換えた
  * ものがそのまま出る。
@@ -17,19 +34,27 @@ export function useDraft(
 	file: TextFile,
 	reload: () => Promise<void>,
 ) {
-	const [draft, setDraft] = useState<Draft | null>(null);
+	const [draft, setDraft] = useState(() => keptDraft(workId));
 	const [saving, setSaving] = useState(false);
 	const [conflict, setConflict] = useState(false);
 	const current = draft?.path === file.path ? draft : null;
 	const body = current?.body ?? file.body;
 	const dirty = current !== null && current.body !== file.body;
 
+	useEffect(() => sessionStorage.removeItem(keyOf(workId)), [workId]);
+
 	useEffect(() => {
-		if (!dirty) return;
-		const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+		if (!dirty || !current) return;
+		unsaved.set(workId, current);
+		const warn = (e: BeforeUnloadEvent) => {
+			if (unsaved.has(workId)) e.preventDefault();
+		};
 		window.addEventListener("beforeunload", warn);
-		return () => window.removeEventListener("beforeunload", warn);
-	}, [dirty]);
+		return () => {
+			unsaved.delete(workId);
+			window.removeEventListener("beforeunload", warn);
+		};
+	}, [workId, dirty, current]);
 
 	// 元に戻したら変更はないものとして、AI の書き換えが出るようにする
 	const setBody = (next: string) =>

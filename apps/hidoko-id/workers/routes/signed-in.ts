@@ -1,4 +1,8 @@
-import { resolveRedirect } from "../return-to";
+import {
+	forgetReturnTo,
+	rememberedReturnTo,
+	resolveRedirect,
+} from "../return-to";
 import { createSession } from "../session";
 import type { Env } from "../types";
 import { loadMeOf } from "./account";
@@ -14,7 +18,10 @@ export async function signedIn(
 	userId: string,
 	returnTo: unknown,
 ): Promise<Response> {
-	const redirectTo = resolveRedirect(env, returnTo);
+	const redirectTo = resolveRedirect(
+		env,
+		returnTo || rememberedReturnTo(request),
+	);
 	const showsAccount = redirectTo === "/" || redirectTo.startsWith("/account");
 	const [{ cookie }, me] = await Promise.all([
 		createSession(env, userId, request),
@@ -22,6 +29,11 @@ export async function signedIn(
 	]);
 	return jsonOk(
 		{ redirectTo, ...(me ? { me } : {}) },
-		{ headers: { "Set-Cookie": cookie } },
+		{
+			headers: [
+				["Set-Cookie", cookie],
+				["Set-Cookie", forgetReturnTo(request)],
+			],
+		},
 	);
 }

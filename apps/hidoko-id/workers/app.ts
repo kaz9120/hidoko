@@ -8,6 +8,7 @@ import { purgeExpired } from "./cleanup";
 import { AUTHORIZE_PATH, oauthServer, TOKEN_PATH } from "./oauth/server";
 import { needsMe, pageAsset, pageRedirect, withInitialMe } from "./pages";
 import { allowTokenClient } from "./rate-limit";
+import { forgetReturnTo } from "./return-to";
 import { methodsFor } from "./routes";
 import { handleMe } from "./routes/account";
 import { baseUrlOf, jsonError } from "./routes/helpers";
@@ -67,7 +68,12 @@ async function route(
 	if (!isRead) return Response.redirect(url.href, 303);
 
 	const to = pageRedirect(request);
-	if (to) return Response.redirect(new URL(to, url).href, 302);
+	if (to) {
+		const headers = new Headers({ Location: new URL(to, url).href });
+		// トップから入り直した人を、途中でやめたアプリのログインへ送らない。
+		if (path === "/") headers.set("Set-Cookie", forgetReturnTo(request));
+		return new Response(null, { status: 302, headers });
+	}
 
 	// HTML はリクエストごとに nonce を差し込むので、304 を返させない。
 	const headers = new Headers(request.headers);

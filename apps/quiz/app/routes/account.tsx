@@ -7,8 +7,7 @@ import {
 	LogOutIcon,
 	RefreshCwIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useState } from "react";
 import {
 	Button,
 	buttonVariants,
@@ -25,10 +24,11 @@ import {
 	toast,
 } from "takibi-design-system";
 import { formatTime } from "~/lib/exam";
-import { useCopy, useLocale, useLocalePath } from "~/lib/locale";
+import { useCopy, useLocale } from "~/lib/locale";
 import { pageMeta, SITE_URL } from "~/lib/site";
 import { useHydrated } from "~/lib/store";
-import { connect, pendingCount, signOut, sync, syncStore } from "~/lib/sync";
+import { pendingCount, signOut, sync, syncStore } from "~/lib/sync";
+import { useConnect } from "~/lib/use-connect";
 
 export const meta = pageMeta((copy) => copy.account);
 
@@ -61,37 +61,6 @@ function Page({ children }: { children: React.ReactNode }) {
 			{children}
 		</div>
 	);
-}
-
-/** 開いたときにログインを確かめ、ログインから戻ってきたら結果を知らせる */
-function useConnect() {
-	const { account: text } = useCopy();
-	const path = useLocalePath();
-	const [connecting, setConnecting] = useState(true);
-	const { hash } = useLocation();
-	const navigate = useNavigate();
-	// biome-ignore lint/correctness/useExhaustiveDependencies: 開いたときに 1 回だけ確かめる
-	useEffect(() => {
-		const result = hash.slice(1);
-		if (hash) navigate(path("/account"), { replace: true });
-		if (result === "login-failed") {
-			toast.add({ title: text.loginFailed, description: text.loginFailedHint });
-		}
-		connect()
-			.then((account) => {
-				if (account && result === "logged-in") {
-					toast.add({ title: text.loggedIn });
-				}
-			})
-			.catch(() => {
-				toast.add({
-					title: text.checkFailed,
-					description: text.checkFailedHint,
-				});
-			})
-			.finally(() => setConnecting(false));
-	}, []);
-	return connecting;
 }
 
 const LoginButton = ({ children }: { children: string }) => (

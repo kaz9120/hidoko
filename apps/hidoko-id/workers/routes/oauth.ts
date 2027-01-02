@@ -18,7 +18,7 @@ import {
 	SCOPES,
 } from "../oauth/server";
 import { allowClient, tooManyRequests } from "../rate-limit";
-import { isAllowedReturnTo } from "../return-to";
+import { isAllowedReturnTo, rememberReturnTo } from "../return-to";
 import { loadSession, readSessionToken, type SessionUser } from "../session";
 import type { Env } from "../types";
 import { requireUser } from "./account";
@@ -109,8 +109,15 @@ export async function handleAuthorize(
 	const user = await loadSession(env, readSessionToken(request));
 	if (!user) {
 		const signin = new URL("/signin", url);
-		signin.searchParams.set("return_to", url.pathname + url.search);
-		return Response.redirect(signin.href, 302);
+		const here = url.pathname + url.search;
+		signin.searchParams.set("return_to", here);
+		return new Response(null, {
+			status: 302,
+			headers: {
+				Location: signin.href,
+				"Set-Cookie": rememberReturnTo(request, here),
+			},
+		});
 	}
 	if (!(await allowClient(env, request))) return tooManyRequests();
 	const outcome = await evaluate(env, request, url.search.slice(1), user);

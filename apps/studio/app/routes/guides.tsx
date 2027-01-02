@@ -5,7 +5,7 @@ import { ToggleGroup, ToggleGroupItem } from "takibi-design-system";
 import { Message } from "~/components/message";
 import { SaveButton, TextEditor } from "~/components/text-editor";
 import { errorText, type TextFile, useResource } from "~/lib/api";
-import { useDraft } from "~/lib/draft";
+import { keptDraft, useDraft } from "~/lib/draft";
 import { useCopy } from "~/lib/locale";
 import { pageMeta } from "~/lib/page-meta";
 
@@ -38,7 +38,7 @@ function Editor({
 	reload: () => Promise<void>;
 }) {
 	const { guides } = useCopy();
-	const [path, setPath] = useState<string | null>(null);
+	const [path, setPath] = useState(() => keptDraft(id)?.path);
 	const file = files.find((f) => f.path === path) ?? files[0] ?? FIRST;
 	const draft = useDraft(id, file, reload);
 	return (

@@ -64,6 +64,21 @@ describe("ログイン", () => {
 		);
 	});
 
+	test.each([
+		["/report/abc.d?a=1&b=%2F", "/report/abc.d?a=1&b=%2F"],
+		["https://evil.example/", "/account"],
+		["//evil.example/", "/account"],
+		["/\\evil.example/", "/account"],
+		["/.//evil.example/", "/account"],
+		["javascript:alert(1)", "/account"],
+		[`/${"a".repeat(3000)}`, "/account"],
+	])("%s から始めたら %s に戻る", async (returnTo, expected) => {
+		const query = new URLSearchParams({ return_to: returnTo });
+		expect(await device.login(A, {}, `/auth/login?${query}`)).toBe(
+			`${ORIGIN}${expected}#logged-in`,
+		);
+	});
+
 	test("公開している文書の戻り先は、送り出すときの戻り先と同じ", async () => {
 		const res = await device.request("/oauth/client.json");
 		expect(res.headers.get("cache-control")).toBe("public, max-age=3600");
