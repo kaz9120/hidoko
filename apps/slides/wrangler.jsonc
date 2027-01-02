@@ -3,6 +3,7 @@
 	"name": "hidoko-slides",
 	"compatibility_date": "2026-05-06",
 	"main": "./workers/app.ts",
+	"routes": [{ "pattern": "slides.y-kaz.com", "custom_domain": true }],
 	// 本番の入口は独自ドメインだけにする。workers.dev は PR のプレビューにだけ使う
 	"workers_dev": false,
 	"preview_urls": true,

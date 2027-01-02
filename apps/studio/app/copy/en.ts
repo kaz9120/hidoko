@@ -134,13 +134,7 @@ export const en = {
 		notes: "Notes",
 	},
 
-	slidesSite: {
-		description:
-			"Slides by Kazumasa Yamamoto, an engineer who loves campfires.",
-		owner: "Kazumasa Yamamoto",
-		empty: "No slides yet",
-		notFound: "Page not found",
-		home: "All slides",
+	talkText: {
 		speaker: "Speaker",
 		event: "Event",
 		date: "Date",

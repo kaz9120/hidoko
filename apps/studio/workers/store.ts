@@ -843,7 +843,7 @@ export async function cleanUp(env: Env): Promise<void> {
 
 /**
  * 置き換えた画像と消した画像のうち、日数のたったものを消す。上限のない人の分は残す。
- * 共有と公開のために写した版は、写した時点の画像を読み続けるので、それも残す。
+ * 共有のために写した版は、写した時点の画像を読み続けるので、それも残す。
  * 途中で落ちても次の週にやり直せるように、R2 から消してから、版を消す
  */
 async function removeOldAssets(env: Env): Promise<void> {
@@ -851,7 +851,7 @@ async function removeOldAssets(env: Env): Promise<void> {
 		`SELECT id, asset FROM versions WHERE asset IS NOT NULL AND saved_at < ?
 			AND work_id IN (SELECT works.id FROM works JOIN members USING (user_id) WHERE plan != 'unlimited')
 			AND NOT EXISTS (SELECT 1 FROM (
-				SELECT work_id, snapshot_at FROM shares UNION ALL SELECT work_id, snapshot_at FROM releases
+				SELECT work_id, snapshot_at FROM shares
 				UNION ALL SELECT theme_id, snapshot_at FROM shares JOIN works ON works.id = work_id) live
 				WHERE live.work_id = versions.work_id AND snapshot_at - ${SNAPSHOT_SLACK} <= saved_at)
 		LIMIT 5000`,

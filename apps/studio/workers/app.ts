@@ -1,5 +1,4 @@
 // studio.y-kaz.com の Worker。画面と API と MCP を受け持つ。
-// slides.y-kaz.com も同じ Worker に届くので、最初にサイトで分ける。
 
 import {
 	authenticate,
@@ -16,7 +15,6 @@ import { isRead, stagePart } from "./talks/http";
 import { playTalk } from "./talks/play";
 import { shareById, shareUrl } from "./talks/share";
 import { sharedTalk } from "./talks/shared";
-import { slidesSite } from "./talks/site";
 import type { Env } from "./types";
 
 export { LoginSession } from "login";
@@ -31,15 +29,6 @@ const LOGIN = loginRoutes({
 
 const error = (status: number, code: string) =>
 	Response.json({ error: code }, { status });
-
-/** slides.y-kaz.com への要求か。手元では、パスで分けている */
-const isSlides = (env: Env, url: URL) => {
-	const { host, pathname } = new URL(env.SLIDES_ORIGIN);
-	return (
-		url.host === host &&
-		url.pathname.startsWith(`${pathname.replace(/\/$/, "")}/`)
-	);
-};
 
 /** /s/<id>/。ログインは要らない */
 async function shared(
@@ -128,8 +117,6 @@ async function route(
 	ctx: ExecutionContext,
 ): Promise<Response> {
 	const url = new URL(request.url);
-	if (isSlides(env, url)) return slidesSite(request, env);
-
 	const { pathname } = url;
 	if (pathname.startsWith("/_deck/")) {
 		return deckSite(request, env, pathname.slice(7));

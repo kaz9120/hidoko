@@ -1,8 +1,8 @@
-// slides.y-kaz.com の URL と、作品の保存の限度。公開した URL は外から貼られるので、変えない。
+// 作品の保存の限度と、画面の API。
 
 import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { cleanUp, MAX_TEXT, Store } from "../store";
-import { ORIGIN, SLIDES, TestApp } from "./harness";
+import { ORIGIN, TestApp } from "./harness";
 
 const PNG = Uint8Array.of(137, 80, 78, 71);
 
@@ -11,139 +11,6 @@ let store: Store;
 beforeEach(() => {
 	app = new TestApp();
 	store = new Store(app.env, "ann");
-});
-
-const get = (path: string, init?: RequestInit) =>
-	app.fetch(`${SLIDES}${path}`, init);
-
-/** 前の仕組みで公開し、いまは共有もしているスライド */
-async function published() {
-	const { id } = await store.create("talk", "焚き火");
-	const prefix = `r/${id}/v1`;
-	for (const [name, contentType] of [
-		["deck.js", "text/javascript; charset=utf-8"],
-		["talk.md", "text/markdown; charset=utf-8"],
-		["1.png", "image/png"],
-		["2.png", "image/png"],
-		["slides.pdf", "application/pdf"],
-	] as const) {
-		await app.env.FILES.put(`${prefix}/${name}`, name, {
-			httpMetadata: { contentType },
-		});
-	}
-	app.db.run(
-		`INSERT INTO releases (work_id, slug, listed, version, title, description, date, pages, published_at, snapshot_at)
-		VALUES (?, 'fire', 1, 'v1', '焚き火の話', '火を起こす', '2026-09-29', 2, 1, 1)`,
-		[id],
-	);
-	app.db.run(
-		`INSERT INTO shares (work_id, id, active, title, description, files, pages, snapshot_at)
-		VALUES (?, 'share-id', 1, '焚き火の話', '火を起こす', ?, 2, 1)`,
-		[id, prefix],
-	);
-	return id;
-}
-
-describe("slides.y-kaz.com", () => {
-	beforeEach(async () => {
-		await published();
-	});
-
-	test.each([
-		["/fire/", "text/html; charset=utf-8"],
-		["/fire/2/", "text/html; charset=utf-8"],
-		["/fire/deck.js", "text/javascript; charset=utf-8"],
-		["/fire/talk.md", "text/markdown; charset=utf-8"],
-		["/fire/fire.pdf", "application/pdf"],
-		["/fire/og.png", "image/png"],
-		["/fire/2/og.png", "image/png"],
-		["/robots.txt", "text/plain"],
-		["/sitemap.xml", "application/xml"],
-	])("%s を開ける", async (path, type) => {
-		const res = await get(path);
-		expect(res.status).toBe(200);
-		expect(res.headers.get("content-type")).toBe(type);
-		expect(res.headers.get("x-content-type-options")).toBe("nosniff");
-	});
-
-	test("リンクの画像は、そのページのもの", async () => {
-		expect(await (await get("/fire/og.png")).text()).toBe("1.png");
-		expect(await (await get("/fire/2/og.png")).text()).toBe("2.png");
-		const html = await (await get("/fire/2/")).text();
-		expect(html).toContain(`${SLIDES}/fire/2/og.png`);
-		expect(html).toContain("(2 / 2)");
-	});
-
-	test.each([
-		["/fire", "/fire/"],
-		["/fire/2", "/fire/2/"],
-		["/fire/9/", "/fire/"],
-	])("%s は %s へ送る", async (path, to) => {
-		const res = await get(path);
-		expect(res.status).toBe(302);
-		expect(res.headers.get("location")).toBe(SLIDES + to);
-	});
-
-	test.each([
-		"/none/",
-		"/fire/none",
-		"/fire/0/",
-		"/fire/2/none",
-		"/fire/2/og.png/",
-		"/fire/other.pdf",
-		"/_a/none",
-		"/_stage/secret.js",
-	])("%s は 404", async (path) => {
-		expect((await get(path)).status).toBe(404);
-	});
-
-	test("再生機は、今の版の番号が付いているときだけ使い回させる", async () => {
-		const cacheOf = async (v: string) =>
-			(await get(`/_stage/player.js?v=${v}`)).headers.get("cache-control");
-		expect(await cacheOf("v1")).toContain("immutable");
-		expect(await cacheOf("v0")).toBe("no-store");
-	});
-
-	test("読むだけで、書き込みは受け付けない", async () => {
-		for (const method of ["POST", "PUT", "DELETE"]) {
-			expect((await get("/fire/", { method })).status).toBe(405);
-		}
-	});
-
-	test("書きかけは、いまの置き場へ送る", async () => {
-		const res = await get("/p/key/?presenter");
-		expect(res.status).toBe(302);
-		expect(res.headers.get("location")).toBe(`${ORIGIN}/p/key/?presenter`);
-	});
-
-	test("一覧とサイトマップに載せる", async () => {
-		expect(await (await get("/")).text()).toContain("焚き火の話");
-		expect(await (await get("/sitemap.xml")).text()).toContain("/fire/");
-	});
-});
-
-test("共有をやめると slides からも消え、もう一度共有すると同じ URL で戻る", async () => {
-	const id = await published();
-	await store.write(id, "talk.tsx", "export default {};");
-	const ann = await app.device("ann");
-	await ann.send("DELETE", `/api/works/${id}/share`);
-	for (const path of ["/fire/", "/fire/deck.js", "/fire/fire.pdf"]) {
-		expect([path, (await get(path)).status]).toEqual([path, 404]);
-	}
-	expect(await (await get("/")).text()).not.toContain("焚き火の話");
-	await ann.send("POST", `/api/works/${id}/share`, {
-		title: "焚き火の話",
-		description: "",
-		date: null,
-	});
-	expect((await get("/fire/deck.js")).status).toBe(200);
-});
-
-test("作品を消すと、公開したものも開けなくなり、置き場からも消える", async () => {
-	const id = await published();
-	await store.remove(id);
-	expect((await get("/fire/")).status).toBe(404);
-	expect([...app.bucket.objects.keys()]).toEqual([]);
 });
 
 describe("保存の限度", () => {

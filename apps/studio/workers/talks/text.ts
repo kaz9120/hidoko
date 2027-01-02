@@ -1,7 +1,7 @@
 import { getCopy } from "../../app/copy";
 import type { TalkInfo } from "../../stage/runtime/app";
 
-const label = getCopy("ja").slidesSite;
+const label = getCopy("ja").talkText;
 
 /**
  * 発表の全文（Markdown）。シーンごとに、画面に出た文字と話したことを並べる。
