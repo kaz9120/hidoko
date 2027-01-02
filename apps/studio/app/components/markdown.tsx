@@ -99,6 +99,47 @@ function BlockView({ block, assets }: { block: Block; assets: Assets }) {
 				<ul className="flex list-disc flex-col gap-1 pl-6">{items}</ul>
 			);
 		}
+		case "table":
+			return (
+				// 幅の足りない画面では、表だけを横に動かす
+				<div className="overflow-x-auto">
+					<table className="w-full border-collapse text-left text-sm leading-relaxed">
+						<thead>
+							<tr className="border-line-strong border-b">
+								{block.head.map((cell, i) => (
+									<th
+										// biome-ignore lint/suspicious/noArrayIndexKey: 並びが変わると中身も変わる
+										key={i}
+										className="whitespace-nowrap py-2 pr-4 font-semibold text-fg-strong"
+										scope="col"
+									>
+										<Inline text={cell} />
+									</th>
+								))}
+							</tr>
+						</thead>
+						<tbody>
+							{block.rows.map((row, i) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: 並びが変わると中身も変わる
+								<tr key={i} className="border-line-subtle border-b">
+									{row.map((cell, j) => (
+										<td
+											// biome-ignore lint/suspicious/noArrayIndexKey: 並びが変わると中身も変わる
+											key={j}
+											// 短い値（時間や数）は折り返さず、文は読める幅を残す
+											className={`py-3 pr-4 align-top ${
+												cell.length <= 8 ? "whitespace-nowrap" : "min-w-36"
+											}`}
+										>
+											<Inline text={cell} />
+										</td>
+									))}
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			);
 		case "image": {
 			const src = assets[block.src] ?? block.src;
 			return (

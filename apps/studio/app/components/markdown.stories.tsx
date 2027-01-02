@@ -42,3 +42,17 @@ https://example.com/previous
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {};
+
+export const Table: StoryObj<typeof meta> = {
+	args: {
+		text: `## 流れ
+
+| 時間 | 話すこと | 見せるもの |
+|---|---|---|
+| 2 分 | 1. 7 年止まっていた**焚き火**を、3 日でおこせた | 最初の火の写真 |
+| 10 分 | 2. 火のしくみ。燃えるもの、空気、熱の 3 つだけを、同じ焚き火で順に見せる | 図鑑の p23、p30 をもとにした図 |
+| 3 分 | 3. 最初の週末にやること | やること 3 つ |
+
+表のあとの文。`,
+	},
+};
