@@ -1,19 +1,19 @@
-// プランごとの上限。金額と並びは画面（app/routes/plan.tsx）が出す。
-
 const MB = 1024 * 1024;
 
-export interface Limits {
-	/** 本人が置いた画像と動画の合計（バイト）。null は上限なし */
-	storage: number | null;
-	/** AI がスライドを検査、撮影する回数。1 か月あたり。ブラウザを動かす費用がかかる */
-	checks: number | null;
-}
-
-/** unlimited は作者のためのもので、画面の選択肢には出さない */
+/**
+ * プランごとの、本人が置いた画像と動画の合計の上限（バイト）。null は上限なし。
+ * unlimited は作者のためのもので、画面の選択肢には出さない。金額は画面の文言が持つ
+ */
 export const PLANS = {
-	free: { storage: 500 * MB, checks: 100 },
-	plus: { storage: 10 * 1024 * MB, checks: 1000 },
-	unlimited: { storage: null, checks: null },
-} satisfies Record<string, Limits>;
+	free: 500 * MB,
+	plus: 10 * 1024 * MB,
+	unlimited: null,
+} satisfies Record<string, number | null>;
 
 export type Plan = keyof typeof PLANS;
+
+/**
+ * 1 人が 1 か月にスライドを検査、撮影できる回数。プランとは関係なく、つないだ AI が
+ * 止まらなくなったときに、ブラウザを動かす費用を抑えるためのもの
+ */
+export const MAX_CHECKS = 2000;

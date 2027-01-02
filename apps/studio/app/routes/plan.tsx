@@ -25,7 +25,6 @@ const size = (bytes: number) => {
 		? `${Math.ceil(mb).toLocaleString("en")} MB`
 		: `${Number((mb / 1024).toFixed(1))} GB`;
 };
-const count = (n: number) => n.toLocaleString("en");
 
 export default function PlanPage() {
 	const copy = useCopy();
@@ -44,23 +43,29 @@ export function PlanView({
 	detail: PlanDetail;
 }) {
 	const { plan: text } = useCopy();
-	const mine = limits[plan];
+	const limit = limits[plan];
 	return (
 		<div className="flex max-w-prose flex-col gap-10">
 			<section className="flex flex-col gap-6">
 				<h1 className="font-semibold text-2xl text-fg-strong">{text[plan]}</h1>
-				<Usage
-					format={size}
-					label={text.storage}
-					limit={mine.storage}
-					used={used.storage}
-				/>
-				<Usage
-					format={count}
-					label={text.checks}
-					limit={mine.checks}
-					used={used.checks}
-				/>
+				{/* 上限がなければ、使った量だけを見せる */}
+				{limit === null ? (
+					<p className="flex items-baseline justify-between gap-3">
+						<span>{text.storage}</span>
+						<span className="text-fg-strong tabular-nums">{size(used)}</span>
+					</p>
+				) : (
+					<Meter
+						label={text.storage}
+						max={limit}
+						segments={10}
+						value={Math.min(used, limit)}
+						valueText={fill(text.used, {
+							used: size(used),
+							limit: size(limit),
+						})}
+					/>
+				)}
 			</section>
 			{plan !== "unlimited" && (
 				<section aria-label={text.page} className="grid gap-4 sm:grid-cols-2">
@@ -80,51 +85,12 @@ export function PlanView({
 								<p className="font-semibold text-fg-strong text-xl">
 									{name === "free" ? text.freePrice : text.plusPrice}
 								</p>
-								<ul className="flex flex-col gap-1 text-sm">
-									<li>{size(limits[name].storage ?? 0)}</li>
-									<li>
-										{fill(text.checksLimit, {
-											count: count(limits[name].checks ?? 0),
-										})}
-									</li>
-								</ul>
+								<p>{size(limits[name] ?? 0)}</p>
 							</CardContent>
 						</Card>
 					))}
 				</section>
 			)}
 		</div>
-	);
-}
-
-/** 上限がなければ、使った量だけを見せる */
-function Usage({
-	label,
-	used,
-	limit,
-	format,
-}: {
-	label: string;
-	used: number;
-	limit: number | null;
-	format: (n: number) => string;
-}) {
-	const { plan: text } = useCopy();
-	if (limit === null) {
-		return (
-			<p className="flex items-baseline justify-between gap-3">
-				<span>{label}</span>
-				<span className="text-fg-strong tabular-nums">{format(used)}</span>
-			</p>
-		);
-	}
-	return (
-		<Meter
-			label={label}
-			max={limit}
-			segments={10}
-			value={Math.min(used, limit)}
-			valueText={fill(text.used, { used: format(used), limit: format(limit) })}
-		/>
 	);
 }
