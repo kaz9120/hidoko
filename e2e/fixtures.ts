@@ -21,8 +21,15 @@ const expired = new Set<string>();
 /** ログインの印を付けずに、または切れた印で頼んで、断られた。画面はこれを見てログインへ案内する */
 const isSignedOut = async (res: Response) => {
 	if (res.status() !== 401) return false;
+	// localhost の cookie はポートを分けないので、ほかのアプリのログインの印も一緒に届く
+	const name = res.url().startsWith(`${ORIGINS["hidoko-id"]}/`)
+		? "hidoko_session"
+		: "__Host-session";
 	const cookie = (await res.request().headerValue("cookie")) ?? "";
-	const token = /session=([^;]*)/.exec(cookie)?.[1];
+	const token = cookie
+		.split("; ")
+		.find((pair) => pair.startsWith(`${name}=`))
+		?.slice(name.length + 1);
 	return token === undefined || expired.has(token);
 };
 
