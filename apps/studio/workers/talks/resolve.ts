@@ -1,5 +1,8 @@
 // import の行き先の決め方。Worker の検査と、ブラウザで動かす部品（stage/player.tsx）が同じものを使う。
 
+/** CSS の中で、作品のファイルを指している url() */
+export const CSS_URL = /url\(\s*(['"]?)(\.[^'")]+)\1\s*\)/g;
+
 /** `from` から見た相対パスを、作品の中のパスにする。外に出るなら null */
 export function resolvePath(from: string, spec: string): string | null {
 	const parts = from.split("/").slice(0, -1);

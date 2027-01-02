@@ -1,15 +1,23 @@
-// 書いた記事が残ること。
+// 書いた記事が残ることと、共有したスライドのコードが閉じ込められていること。
 
+import type { Page } from "@playwright/test";
 import { fillSignIn } from "./account";
 import { check } from "./check";
 import { expect, ORIGINS, test } from "./fixtures";
 
-test("ログインして記事を書き、開き直しても残る", async ({ page }) => {
-	const name = `薪の割り方 ${crypto.randomUUID()}`;
+async function signIn(page: Page) {
 	await page.goto(ORIGINS.studio);
 	await page.getByRole("link", { name: "ログイン" }).click();
 	await fillSignIn(page);
 	await page.getByRole("button", { name: "許可する" }).click();
+	await expect(
+		page.getByRole("button", { name: "新しい記事" }).first(),
+	).toBeVisible();
+}
+
+test("ログインして記事を書き、開き直しても残る", async ({ page }) => {
+	const name = `薪の割り方 ${crypto.randomUUID()}`;
+	await signIn(page);
 
 	await page.getByRole("button", { name: "新しい記事" }).first().click();
 	const title = page.getByRole("textbox", { name: "タイトル" });
@@ -28,4 +36,62 @@ test("ログインして記事を書き、開き直しても残る", async ({ pa
 
 	await page.goto(ORIGINS.studio);
 	await expect(page.getByRole("link", { name })).toBeVisible();
+});
+
+/** 読めてはいけないものを試し、結果を画面に書くスライド */
+const PRYING = `import { defineScene } from "@hokuchi/stage";
+const attempt = (name, run) => {
+	try { run(); return name + " に届いた"; } catch { return name + " は届かない"; }
+};
+const results = [
+	attempt("cookie", () => document.cookie),
+	attempt("保存した値", () => localStorage.length),
+	attempt("外側の画面", () => window.parent.document.title),
+	attempt("データベース", () => indexedDB.open("x")),
+];
+export default defineScene({
+	id: "cover",
+	steps: 2,
+	Component: () => <p style={{ fontSize: 40 }}>{self.origin} {results.join("、")}</p>,
+});
+`;
+
+test("共有したスライドは誰でも開け、そのコードは見る人のログインに触れられない", async ({
+	page,
+	newDevice,
+}) => {
+	await signIn(page);
+	const id = await page.evaluate(async (code) => {
+		const call = async (method: string, path: string, body?: string) => {
+			const res = await fetch(`/api/works${path}`, { method, body });
+			if (!res.ok) throw new Error(`${method} ${path}: ${res.status}`);
+			return res;
+		};
+		const talk = JSON.stringify({ kind: "talk", title: "焚き火の話" });
+		const { id } = await (await call("POST", "", talk)).json();
+		const file = `/${id}/file?path=scenes/cover.tsx&base=0`;
+		await call("DELETE", file);
+		await call("PUT", file, code);
+		return id as string;
+	}, PRYING);
+
+	await page.goto(`${ORIGINS.studio}/works/${id}`);
+	await page.getByRole("button", { name: "共有", exact: true }).click();
+	const open = page.getByRole("link", { name: "開く", exact: true });
+	const url = (await open.getAttribute("href")) ?? "";
+
+	// 書いた本人（ログイン中）と、ログインしていない人
+	const guest = await (await newDevice()).newPage();
+	for (const viewer of [page, guest]) {
+		await viewer.goto(url);
+		await expect(viewer.getByText("1 / 2")).toBeVisible();
+		await expect(
+			viewer.frameLocator("#stage").locator(".pan:not([aria-hidden=true])"),
+		).toHaveText(
+			"null cookie は届かない、保存した値 は届かない、外側の画面 は届かない、データベース は届かない",
+		);
+		await viewer.getByRole("button", { name: "次へ" }).click();
+		await expect(viewer.getByText("2 / 2")).toBeVisible();
+		await expect(viewer).toHaveURL(`${url}2/`);
+	}
 });

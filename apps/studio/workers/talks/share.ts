@@ -7,7 +7,7 @@ import { deletePrefix, type Store, StoreError } from "../store";
 import type { Env } from "../types";
 import { DeckError, frameNames, withShots } from "./capture";
 import { deckScript, sourceProblems } from "./compile";
-import { assetUrl, deckFiles, previewUrl } from "./deck";
+import { assetUrl, draftUrl, sharedFiles } from "./deck";
 import { talkText } from "./text";
 
 export interface Share {
@@ -51,7 +51,7 @@ export async function share(
 	if (work.kind !== "talk") {
 		throw new StoreError("invalid", "Only slides can be shared.");
 	}
-	const problems = sourceProblems(await deckFiles(env, workId));
+	const problems = sourceProblems(await sharedFiles(env, workId));
 	if (problems.length > 0) {
 		throw new StoreError("invalid", problems.join("\n"));
 	}
@@ -79,6 +79,8 @@ export async function stopSharing(env: Env, store: Store, workId: string) {
 		.run();
 	await deletePrefix(env.FILES, `s/${workId}/`);
 }
+
+const text = (value: unknown) => (typeof value === "string" ? value : "");
 
 const MINUTE = 60_000;
 /** 直し終わったとみなすまで待つ時間 */
@@ -111,7 +113,7 @@ export class ReleaseFiles extends DurableObject<Env> {
 		const work =
 			workId &&
 			(await env.DB.prepare(
-				`SELECT works.id, works.date, preview_key, shares.id AS share_id
+				`SELECT works.id, works.date, preview_key, shares.id AS share_id, shares.title, shares.description
 				FROM works JOIN shares ON work_id = works.id WHERE works.id = ? AND active = 1`,
 			)
 				.bind(workId)
@@ -120,10 +122,12 @@ export class ReleaseFiles extends DurableObject<Env> {
 					date: string | null;
 					preview_key: string;
 					share_id: string;
+					title: string;
+					description: string;
 				}>());
 		if (!work) return;
 		const snapshotAt = Date.now();
-		const files = await deckFiles(env, work.id);
+		const files = await sharedFiles(env, work.id);
 		// 書いている途中のもの。直ると、また呼ばれる
 		if (sourceProblems(files).length > 0) return;
 
@@ -133,8 +137,13 @@ export class ReleaseFiles extends DurableObject<Env> {
 				httpMetadata: { contentType: type },
 			});
 		try {
-			await withShots(env, previewUrl(env, work.preview_key), async (shots) => {
-				const { talk } = shots;
+			await withShots(env, draftUrl(env, work.preview_key), async (shots) => {
+				// 書いた人のコードの値なので、文字とは限らない。題がなければ前のものを使う
+				const talk = {
+					...shots.talk,
+					title: text(shots.talk.title) || work.title,
+					description: text(shots.talk.description),
+				};
 				await put(
 					"talk.md",
 					talkText(talk, shareUrl(env, work.share_id), await shots.texts()),

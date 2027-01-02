@@ -2,7 +2,7 @@ import type { Store } from "../store";
 import type { Env } from "../types";
 import { DeckError, withShots } from "./capture";
 import { STORYBOARD, sourceProblems } from "./compile";
-import { deckFiles, previewUrl } from "./deck";
+import { deckFiles, draftUrl } from "./deck";
 import { compareBoard, parseStoryboard } from "./storyboard";
 
 /** スライドの検査。ブラウザで開く前に分かる間違いがあれば、そこで返す */
@@ -18,7 +18,7 @@ export async function checkTalk(
 	try {
 		return await withShots(
 			env,
-			previewUrl(env, work.preview_key),
+			draftUrl(env, work.preview_key),
 			async (shots) => {
 				const layout = await shots.issues();
 				const board = files.find((f) => f.path === STORYBOARD);

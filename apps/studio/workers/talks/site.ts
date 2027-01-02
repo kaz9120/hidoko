@@ -91,7 +91,8 @@ export async function slidesSite(
 		return (await stagePart(env, request, second)) ?? notFound();
 	}
 	// 書きかけのスライドは、前はここにあった
-	if (first === "p") return redirect(`${env.STAGE_ORIGIN}${path}`, "no-store");
+	if (first === "p")
+		return redirect(`${env.PUBLIC_ORIGIN}${path}${url.search}`, "no-store");
 	return (await released(request, env, parts, page, stage)) ?? notFound();
 }
 

@@ -5,7 +5,7 @@ import * as motion from "motion/react";
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
 import type { Deck } from "../workers/talks/compile";
-import { resolveImport, resolvePath } from "../workers/talks/resolve";
+import { CSS_URL, resolveImport, resolvePath } from "../workers/talks/resolve";
 import * as stage from "./index";
 import { mount } from "./runtime/app";
 import { tellPage } from "./runtime/page";
@@ -28,7 +28,7 @@ function addStyle(deck: Deck, path: string) {
 	const style = document.createElement("style");
 	style.dataset.path = path;
 	style.textContent = (deck.texts[path] ?? "").replace(
-		/url\(\s*(['"]?)(\.[^'")]+)\1\s*\)/g,
+		CSS_URL,
 		(whole, _quote, spec: string) => {
 			const target = resolvePath(path, spec);
 			const url = target === null ? undefined : deck.assets[target];

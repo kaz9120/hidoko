@@ -14,11 +14,6 @@ export interface Env extends LoginEnv {
 	/** いま開いている作品。1 人につき 1 つ */
 	VIEWING: DurableObjectNamespace<Viewing>;
 	RL_CLIENT: RateLimit;
-	/**
-	 * スライドを動かすサイト。作品のコードは、ログインの cookie が届かないここだけで動かす。
-	 * 手元ではパスを付けて、同じサーバーで代える
-	 */
-	STAGE_ORIGIN: string;
 	/** 作者のスライドを並べるサイト */
 	SLIDES_ORIGIN: string;
 	CF_VERSION_METADATA: { id: string };

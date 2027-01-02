@@ -8,7 +8,8 @@ import app, { LoginSession, Viewing } from "../app";
 import type { Env } from "../types";
 
 export const ORIGIN = "https://studio.example.test";
-export const STAGE = "https://stage.example.test";
+/** 書いた人のコードを閉じ込めて配るところ */
+export const DECK = `${ORIGIN}/_deck`;
 export const SLIDES = "https://slides.example.test";
 export const ID_ORIGIN = "https://id.example.test";
 
@@ -180,7 +181,6 @@ export class TestApp {
 		RL_CLIENT: { limit: async () => ({ success: !this.limited }) },
 		CF_VERSION_METADATA: { id: "v1" },
 		PUBLIC_ORIGIN: ORIGIN,
-		STAGE_ORIGIN: STAGE,
 		SLIDES_ORIGIN: SLIDES,
 		ID_ORIGIN,
 		OAUTH_CLIENT_ID: "",

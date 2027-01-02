@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { TalkInfo } from "../../stage/runtime/app";
-import type { StageMessage } from "../../stage/runtime/page";
+import type { PageCommand, StageMessage } from "../../stage/runtime/page";
+import { syncWindows } from "../../stage/sync";
 
 /** 動かない版になってから、その理由を見せるまで。AI が書いている途中の版は見せない */
 const PATIENCE = 30_000;
@@ -14,7 +15,10 @@ interface Frame {
 	shown: boolean;
 }
 
-export function useTalkPreview(url: string, version: number) {
+export function useTalkPreview(
+	{ draftUrl: url, playUrl }: { draftUrl: string; playUrl: string },
+	version: number,
+) {
 	const [frames, setFrames] = useState<Frame[]>([]);
 	const [state, setState] = useState<string | null>(null);
 	/** いまの版が動かない */
@@ -36,6 +40,19 @@ export function useTalkPreview(url: string, version: number) {
 		]);
 	}, [url, version]);
 
+	// 再生や発表者ビューの窓で送ったら、ここも付いていく
+	const sync = useRef<ReturnType<typeof syncWindows> | null>(null);
+	useEffect(() => {
+		const windowsNow = windows.current;
+		sync.current = syncWindows(playUrl, (to) => {
+			const command: PageCommand = { type: "page:at", state: to };
+			for (const frame of windowsNow.values()) {
+				frame.contentWindow?.postMessage(command, "*");
+			}
+		});
+		return () => sync.current?.close();
+	}, [playUrl]);
+
 	useEffect(() => {
 		const show = (v: number) =>
 			setFrames((old) =>
@@ -47,10 +64,11 @@ export function useTalkPreview(url: string, version: number) {
 			);
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const onMessage = (e: MessageEvent<StageMessage | undefined>) => {
-			const from = [...windows.current].find(
+			const sender = [...windows.current].find(
 				([, frame]) => frame.contentWindow === e.source,
-			)?.[0];
-			if (from === undefined || !e.data) return;
+			);
+			if (!sender || !e.data) return;
+			const [from, frame] = sender;
 			const message = e.data;
 			if (message.type === "stage:talk") {
 				setFrames((old) =>
@@ -62,6 +80,12 @@ export function useTalkPreview(url: string, version: number) {
 				show(from);
 				at.current = message.state;
 				setState(message.state);
+				sync.current?.tell(message.state);
+			} else if (message.type === "stage:fullscreen") {
+				if (document.fullscreenElement) document.exitFullscreen();
+				else frame.requestFullscreen().catch(() => {});
+			} else if (message.type === "stage:presenter") {
+				openPresenter(playUrl, at.current);
 			} else if (message.type === "stage:error" && from === version) {
 				setBroken(true);
 				clearTimeout(timer);
@@ -73,7 +97,7 @@ export function useTalkPreview(url: string, version: number) {
 			clearTimeout(timer);
 			window.removeEventListener("message", onMessage);
 		};
-	}, [version]);
+	}, [version, playUrl]);
 
 	return {
 		frames,
@@ -83,6 +107,14 @@ export function useTalkPreview(url: string, version: number) {
 		info: broken ? null : (frames.find((f) => f.shown)?.info ?? null),
 	};
 }
+
+/** 発表者ビューを、いま見ている所から開く */
+export const openPresenter = (playUrl: string, state: string | null) =>
+	window.open(
+		`${playUrl}?presenter${state ? `#/${encodeURI(state)}` : ""}`,
+		"stage-presenter",
+		"width=1440,height=900",
+	);
 
 interface TalkPreviewProps {
 	preview: ReturnType<typeof useTalkPreview>;
@@ -97,6 +129,8 @@ export function TalkPreview({ preview, title }: TalkPreviewProps) {
 			{frames.map((f) => (
 				<iframe
 					allow="fullscreen"
+					// 中は書いた人のコード。返すときにも同じように閉じ込めている
+					sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
 					// 裏で開いている間も描かせておきたいので、消さずに透かす
 					className={`absolute inset-0 size-full ${f.shown || first ? "" : "pointer-events-none opacity-0"}`}
 					inert={!f.shown && !first}

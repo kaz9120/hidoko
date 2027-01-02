@@ -49,8 +49,9 @@ INSERT INTO members (user_id) VALUES ('<hidoko-id の利用者の id>');
 
 ## スライド
 
-スライドは React のコードで、書いた人の JavaScript がそのまま動く。ログインの cookie が届かないように、必ず `stage.y-kaz.com` で動かし、画面には iframe で埋め込む。1 つの Worker がホスト名でサイトを分ける（[workers/app.ts](workers/app.ts)）。
+スライドは React のコードで、書いた人の JavaScript がそのまま動く。アプリと同じ `studio.y-kaz.com` で動かすので、`/_deck/` から返すものにはすべて CSP の `sandbox` を付け、ブラウザに別のサイトとして扱わせる（[workers/talks/deck-site.ts](workers/talks/deck-site.ts)）。ログインの cookie、保存した値、API、外側の画面には触れられない。`allow-same-origin` は、何があっても足さない。足すと、共有されたスライドを開いただけで、見た人の作品を読み書きされる。この決まりは [share.test.ts](workers/test/share.test.ts) がすべての URL で、[e2e/studio.spec.ts](../../e2e/studio.spec.ts) が本物のブラウザで確かめる。
 
+- 閉じ込めた中からは、ほかの窓とも話せない。全画面、URL、発表者ビューとの同期は、枠の外が受け持つ（[stage/play.ts](stage/play.ts)）。
 - 保存のときに、ファイルごとに JavaScript へ変える（[workers/talks/compile.ts](workers/talks/compile.ts)）。ブラウザの中で [stage/player.tsx](stage/player.tsx) がつなぐ。
 - 部品、テーマ、再生は [stage](stage) にある。使い方は AI に渡す文書（[workers/talks/reference.txt](workers/talks/reference.txt)）にまとめてあるので、部品を変えたら直す。
 - 検査と撮影は Browser Run で行う（[workers/talks/capture.ts](workers/talks/capture.ts)）。
@@ -60,9 +61,10 @@ INSERT INTO members (user_id) VALUES ('<hidoko-id の利用者の id>');
 
 Google スライドの「リンクを知っている全員」と同じ。作品ごとに、推測できない `https://studio.y-kaz.com/s/<ID>/` を 1 つ出す。検索には出さず、利用者ごとの一覧も作らない。やめてもう一度共有すると、同じ URL に戻る。いまはスライドだけで、記事は共有できない。
 
-- 見せるのは書きかけそのもので、直すとすぐに変わる（開いている人には、開き直したときに）。書いている途中で動かないときは、前に動いた版を見せる。
+- 見せるのは書きかけそのもので、直すとすぐに変わる（開いている人には、開き直したときに）。`talk.tsx` からたどれないファイルは出さない。
+- 書いている途中で動かないときは、前に動いた版を見せる。そのため、消した中身も、次に作り直すまでは画像や PDF に残る。すぐに消したいときは、共有をやめる。
 - リンクの画像、全文（`talk.md`）、PDF は撮影が要るので、直し終わって 5 分、直し続けていても 30 分で裏で作り直す（[workers/talks/share.ts](workers/talks/share.ts)）。
-- 書いた人のコードは、見る人から見ると他人のコードなので、`stage.y-kaz.com` の sandbox の iframe に閉じ込める（[workers/talks/stage-site.ts](workers/talks/stage-site.ts)）。題、操作の帯、全文のコピーは、枠の外の `studio.y-kaz.com` が持つ（[workers/talks/shared.ts](workers/talks/shared.ts)、[stage/frame.ts](stage/frame.ts)）。枠の中から届く知らせは、数と決まった言葉だけを信じる。
+- 題、操作の帯、全文のコピーは、スライドを閉じ込めた枠の外が持つ（[workers/talks/shared.ts](workers/talks/shared.ts)、[stage/frame.ts](stage/frame.ts)）。枠の中から届く知らせは、数と決まった言葉だけを信じる。
 
 `slides.y-kaz.com` は、作者のスライドを並べるサイトで、Studio の機能ではない。前の仕組みで公開した中身（`releases`）をそのまま出していて、このあと別の Worker に分ける。
 
@@ -89,7 +91,7 @@ cd ../studio && bunx wrangler d1 migrations apply hidoko-hokuchi --local
 bun run dev:worker                # 別の端末で。http://localhost:8790
 ```
 
-ログインできたら、上の SQL を `bunx wrangler d1 execute hidoko-hokuchi --local --command` で流し、自分を `members` に足す。スライドは `http://localhost:8790/__stage/` の下で動く。
+ログインできたら、上の SQL を `bunx wrangler d1 execute hidoko-hokuchi --local --command` で流し、自分を `members` に足す。
 
 ## 開発
 

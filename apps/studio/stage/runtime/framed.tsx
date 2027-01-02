@@ -1,11 +1,11 @@
 // 共有したページの枠の中。スライドだけを映し、操作の帯は枠の外（stage/frame.ts）が持つ。
-// 別のサイトとして動くので、外とは知らせを送り合うことだけができる。
+// 別のサイトとして扱われるので、外とは知らせを送り合うことだけができる。
 
 import { MotionConfig } from "motion/react";
 import { type MouseEvent, useEffect, useState } from "react";
 import { H, W } from "./config";
 import { progress, useFit, useKeys, useNav, usePointer } from "./nav";
-import { type PageCommand, tellPage } from "./page";
+import { onCommand, tellPage } from "./page";
 import { LiveStage, Overview, Scaled } from "./player";
 import type { TalkDef } from "./types";
 
@@ -30,20 +30,17 @@ export function FramedPlayer({ talk }: { talk: TalkDef }) {
 		[overview],
 	);
 
-	const commands: Record<PageCommand["type"], () => void> = {
+	const commands: Record<string, () => void> = {
 		"page:next": next,
 		"page:previous": prev,
 		"page:overview": () => setOverview((v) => !v),
 		"page:close": () => setOverview(false),
 	};
-	useEffect(() => {
-		const onMessage = (e: MessageEvent<PageCommand | undefined>) => {
-			if (e.source !== window.parent || !e.data) return;
-			if (Object.hasOwn(commands, e.data.type)) commands[e.data.type]();
-		};
-		addEventListener("message", onMessage);
-		return () => removeEventListener("message", onMessage);
-	});
+	useEffect(() =>
+		onCommand(({ type }) => {
+			if (Object.hasOwn(commands, type)) commands[type]();
+		}),
+	);
 
 	useKeys({
 		next,

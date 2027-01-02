@@ -146,7 +146,33 @@ output { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums
 }
 `;
 
-/** 共有したスライドを見るページ。スライドは枠の中の別のサイトで動く。操作は stage/frame.ts */
+// 枠の中は、返すとき（deck-site.ts）にも同じように閉じ込めている
+const SANDBOX = `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" allow="fullscreen"`;
+
+/** 書きかけを再生するページ。操作の帯はなく、枠だけを映す。動かすのは stage/play.ts */
+export const playPage = (options: {
+	title: string;
+	config: FrameConfig;
+	script: string;
+}) => `<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<meta name="robots" content="noindex" />
+<title>${html(options.title)}</title>
+<style>html, body { height: 100%; margin: 0; background: #13110e; } iframe { display: block; width: 100%; height: 100%; border: 0; }</style>
+${jsonScript(FRAME_ID, options.config)}
+<script defer src="${html(options.script)}"></script>
+</head>
+<body>
+<iframe id="stage" title="${html(options.title)}" ${SANDBOX}></iframe>
+</body>
+</html>
+`;
+
+/** 共有したスライドを見るページ。スライドは枠の中で動く。操作は stage/frame.ts */
 export const framePage = (options: {
 	lang: string;
 	copy: Copy["player"];
@@ -175,7 +201,7 @@ ${jsonScript(FRAME_ID, options.config)}
 <script defer src="${html(options.script)}"></script>
 </head>
 <body>
-<iframe id="stage" title="${html(options.title)}" src="${html(options.config.src)}${options.config.page > 1 ? `${options.config.page}/` : ""}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" allow="fullscreen" allowfullscreen></iframe>
+<iframe id="stage" title="${html(options.title)}" ${SANDBOX}></iframe>
 <div class="bar">
 ${button("previous", " disabled")}
 <output id="at"></output>

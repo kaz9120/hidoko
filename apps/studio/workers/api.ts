@@ -10,7 +10,7 @@ import {
 	StoreError,
 	type Work,
 } from "./store";
-import { assetUrl, previewUrl } from "./talks/deck";
+import { assetUrl, draftUrl, playUrl } from "./talks/deck";
 import { share, shareOf, shareUrl, stopSharing } from "./talks/share";
 import type { Env } from "./types";
 import { viewingOf } from "./viewing";
@@ -40,7 +40,9 @@ export interface WorkDetail extends WorkItem {
 	/** 記事の本文 */
 	article: TextFile | null;
 	talk: {
-		previewUrl: string;
+		/** 書きかけを再生するページと、画面に埋め込む中身 */
+		playUrl: string;
+		draftUrl: string;
 		shared: {
 			url: string;
 			/** リンクの画像と PDF を作り終えたか */
@@ -89,10 +91,12 @@ async function detail(env: Env, store: Store, id: string): Promise<WorkDetail> {
 				: null,
 		talk: isTalk
 			? {
-					previewUrl: previewUrl(env, work.preview_key),
+					playUrl: playUrl(env, work.preview_key),
+					draftUrl: draftUrl(env, work.preview_key),
 					shared: shared && {
 						url: shareUrl(env, shared.id),
-						ready: shared.pages !== null,
+						// 直す前の画像と PDF が残っている間も、まだとする
+						ready: (shared.snapshot_at ?? 0) >= work.updated_at,
 					},
 				}
 			: null,

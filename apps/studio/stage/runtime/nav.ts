@@ -1,7 +1,7 @@
-// 再生位置。URL のハッシュ (#/<scene-id>/<step>) と、同じトークを開いた別ウィンドウ (発表者ビュー) と同期する
+// 再生位置。URL のハッシュ (#/<scene-id>/<step>) に持ち、枠の中では外の画面とも合わせる
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CONFIG } from "./config";
-import { tellPage } from "./page";
+import { embedded, onCommand, tellPage } from "./page";
 import type { TalkDef } from "./types";
 
 export type Pos = { scene: number; step: number; dir: 1 | -1 };
@@ -15,9 +15,20 @@ function initial(talk: TalkDef): Pos {
 			left -= s.steps;
 		}
 	}
-	const [, id, step] = location.hash.split("/");
-	const i = talk.scenes.findIndex((s) => s.id === decodeURIComponent(id ?? ""));
-	if (i < 0) return { scene: 0, step: 0, dir: 1 };
+	return (
+		at(talk, decodeURIComponent(location.hash.slice(2))) ?? {
+			scene: 0,
+			step: 0,
+			dir: 1,
+		}
+	);
+}
+
+/** `<scene-id>/<step>` の位置。そのシーンがなければ null */
+function at(talk: TalkDef, state: string): Pos | null {
+	const [id, step] = state.split("/");
+	const i = talk.scenes.findIndex((s) => s.id === id);
+	if (i < 0) return null;
 	return { scene: i, step: clampStep(talk, i, Number(step) || 0), dir: 1 };
 }
 
@@ -53,44 +64,34 @@ export function progress(talk: TalkDef, p: Pos) {
 
 export function useNav(talk: TalkDef) {
 	const [pos, setPos] = useState<Pos>(() => initial(talk));
-	const chan = useRef<BroadcastChannel | null>(null);
-	const remote = useRef<string>("");
 
-	useEffect(() => {
-		const c = new BroadcastChannel(`stage:${location.pathname}`);
-		c.onmessage = (e) => {
-			const { scene, step } = e.data as Pos;
-			remote.current = `${scene}/${step}`;
-			setPos((p) =>
-				p.scene === scene && p.step === step
-					? p
-					: {
-							scene,
-							step,
-							dir:
-								scene < p.scene || (scene === p.scene && step < p.step)
-									? -1
-									: 1,
-						},
-			);
-		};
-		chan.current = c;
-		return () => c.close();
-	}, []);
+	useEffect(
+		() =>
+			onCommand((command) => {
+				if (command.type !== "page:at") return;
+				const to = at(talk, String(command.state));
+				if (!to) return;
+				setPos((p) => {
+					const ahead = to.scene - p.scene || to.step - p.step;
+					return ahead === 0 ? p : { ...to, dir: ahead < 0 ? -1 : 1 };
+				});
+			}),
+		[talk],
+	);
 
 	useEffect(() => {
 		const { done } = progress(talk, pos);
 		const state = `${talk.scenes[pos.scene].id}/${pos.step}`;
-		const url = CONFIG.root
-			? `${CONFIG.root}${done > 1 ? `${done}/` : ""}`
-			: `${location.search}#/${state}`;
 		tellPage({ type: "stage:at", state });
-		// 共有したページでは、枠の外が URL を変える
-		if (CONFIG.view !== "framed") history.replaceState(null, "", url);
-		const key = `${pos.scene}/${pos.step}`;
-		if (remote.current !== key)
-			chan.current?.postMessage({ scene: pos.scene, step: pos.step });
-		remote.current = "";
+		// 枠の中では、外が URL を変える
+		if (embedded) return;
+		history.replaceState(
+			null,
+			"",
+			CONFIG.root
+				? `${CONFIG.root}${done > 1 ? `${done}/` : ""}`
+				: `${location.search}#/${state}`,
+		);
 	}, [pos, talk]);
 
 	const next = useCallback(() => setPos((p) => nextPos(talk, p) ?? p), [talk]);

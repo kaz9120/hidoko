@@ -1,5 +1,5 @@
 // studio.y-kaz.com の Worker。画面と API と MCP を受け持つ。
-// stage.y-kaz.com と slides.y-kaz.com も同じ Worker に届くので、最初にサイトで分ける。
+// slides.y-kaz.com も同じ Worker に届くので、最初にサイトで分ける。
 
 import {
 	authenticate,
@@ -11,11 +11,12 @@ import { getCopy } from "../app/copy";
 import { api, bytesOf } from "./api";
 import { isMcpPath, mcpServer } from "./mcp";
 import { cleanUp, MAX_ASSET, receiveUpload, Store, StoreError } from "./store";
+import { deckSite } from "./talks/deck-site";
 import { isRead, stagePart } from "./talks/http";
+import { playTalk } from "./talks/play";
 import { shareById, shareUrl } from "./talks/share";
 import { sharedTalk } from "./talks/shared";
 import { slidesSite } from "./talks/site";
-import { stageSite } from "./talks/stage-site";
 import type { Env } from "./types";
 
 export { LoginSession } from "login";
@@ -30,16 +31,16 @@ const LOGIN = loginRoutes({
 const error = (status: number, code: string) =>
 	Response.json({ error: code }, { status });
 
-/** そのサイトの中のパス。別のサイトなら null */
-const pathIn = (site: string, url: URL) => {
-	const { host, pathname } = new URL(site);
-	const base = pathname.replace(/\/$/, "");
-	return url.host === host && url.pathname.startsWith(`${base}/`)
-		? url.pathname.slice(base.length)
-		: null;
+/** slides.y-kaz.com への要求か。手元では、パスで分けている */
+const isSlides = (env: Env, url: URL) => {
+	const { host, pathname } = new URL(env.SLIDES_ORIGIN);
+	return (
+		url.host === host &&
+		url.pathname.startsWith(`${pathname.replace(/\/$/, "")}/`)
+	);
 };
 
-/** /s/<id>/ と、そこで動かす部品。ログインは要らない */
+/** /s/<id>/。ログインは要らない */
 async function shared(
 	request: Request,
 	env: Env,
@@ -49,12 +50,7 @@ async function shared(
 	const share = id ? await shareById(env, id) : null;
 	const res =
 		share && rest.length > 0
-			? await sharedTalk(request, env, share, rest.join("/"), {
-					root: shareUrl(env, share.id),
-					stage: `${env.PUBLIC_ORIGIN}/_stage`,
-					siteName: getCopy("en").site.name,
-					listed: false,
-				})
+			? await sharedTalk(request, env, share, rest.join("/"))
 			: share && Response.redirect(shareUrl(env, share.id), 302);
 	return res ?? missing(request, env);
 }
@@ -125,11 +121,17 @@ async function route(
 	ctx: ExecutionContext,
 ): Promise<Response> {
 	const url = new URL(request.url);
-	const stagePath = pathIn(env.STAGE_ORIGIN, url);
-	if (stagePath) return stageSite(request, env, stagePath);
-	if (pathIn(env.SLIDES_ORIGIN, url)) return slidesSite(request, env);
+	if (isSlides(env, url)) return slidesSite(request, env);
 
 	const { pathname } = url;
+	if (pathname.startsWith("/_deck/")) {
+		return deckSite(request, env, pathname.slice(7));
+	}
+	if (pathname.startsWith("/p/")) {
+		return (
+			(await playTalk(request, env, pathname.slice(3))) ?? missing(request, env)
+		);
+	}
 	if (pathname.startsWith("/s/")) return shared(request, env, pathname);
 	if (pathname.startsWith("/_stage/") && isRead(request)) {
 		const part = await stagePart(env, request, pathname.slice(8));

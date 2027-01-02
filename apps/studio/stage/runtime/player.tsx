@@ -3,7 +3,7 @@
 import { MotionConfig, motion } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { copy } from "../copy";
-import { H, panT, W } from "./config";
+import { H, PLAY, panT, W } from "./config";
 import {
 	nextPos,
 	type Pos,
@@ -13,6 +13,7 @@ import {
 	useNav,
 	usePointer,
 } from "./nav";
+import { tellPage } from "./page";
 import { SceneView, Stage, StaticFrame, World, worldPos } from "./scene";
 import type { TalkDef } from "./types";
 
@@ -161,16 +162,8 @@ export function Player({ talk }: { talk: TalkDef }) {
 			g: () => setOverview((v) => !v),
 			Escape: () => setOverview(false),
 			n: () => setReader((v) => !v),
-			p: () =>
-				open(
-					`${location.pathname}?presenter${location.hash}`,
-					"stage-presenter",
-					"width=1440,height=900",
-				),
-			f: () =>
-				document.fullscreenElement
-					? document.exitFullscreen()
-					: document.documentElement.requestFullscreen(),
+			p: () => tellPage({ type: "stage:presenter" }),
+			f: () => tellPage({ type: "stage:fullscreen" }),
 		},
 	});
 
@@ -219,9 +212,7 @@ export function Player({ talk }: { talk: TalkDef }) {
 						</h1>
 					</div>
 				)}
-				{!reader && window.parent === window && (
-					<div className="live-hint">{copy.keys}</div>
-				)}
+				{!reader && PLAY && <div className="live-hint">{copy.keys}</div>}
 				{overview && (
 					<Overview
 						talk={talk}

@@ -9,7 +9,7 @@ import {
 import type { PlanDetail, TextFile, WorkDetail, WorkItem } from "../api";
 import { PLANS } from "../plans";
 import { cleanUp, Store } from "../store";
-import { ORIGIN, STAGE, TestApp } from "./harness";
+import { DECK, ORIGIN, TestApp } from "./harness";
 
 let app: TestApp;
 beforeEach(() => {
@@ -242,24 +242,27 @@ describe("画像", () => {
 });
 
 describe("スライド", () => {
-	const page = async (path: string) => {
-		const res = await app.fetch(`${STAGE}${path}`);
+	const open = async (url = "") => {
+		const res = await app.fetch(url);
 		return { status: res.status, text: await res.text(), headers: res.headers };
 	};
 
 	test("書きかけは、本人が持つ URL でだけ開ける", async () => {
 		const { get } = await create("talk");
-		const url = new URL((await get()).talk?.previewUrl ?? "");
-		expect((await page(url.pathname)).status).toBe(200);
-		const deck = await page(`${url.pathname}deck.js`);
-		expect(deck.text).toContain("scenes/cover.tsx");
-		expect((await page("/p/unknown/")).status).toBe(404);
-	});
-
-	test("コードを動かすサイトは、ログインも作品の API も持たない", async () => {
-		await create("talk");
-		for (const path of ["/api/works", "/api/me", "/auth/login", "/mcp"]) {
-			expect([path, (await page(path)).status]).toEqual([path, 404]);
+		const talk = (await get()).talk;
+		const page = await open(talk?.playUrl);
+		expect(page.status).toBe(200);
+		expect(page.text).toContain(talk?.draftUrl ?? "-");
+		expect((await open(talk?.draftUrl)).status).toBe(200);
+		expect((await open(`${talk?.draftUrl}deck.js`)).text).toContain(
+			"scenes/cover.tsx",
+		);
+		for (const url of [
+			`${ORIGIN}/p/unknown/`,
+			`${talk?.playUrl}more/`,
+			`${DECK}/p/unknown/`,
+		]) {
+			expect([url, (await open(url)).status]).toEqual([url, 404]);
 		}
 	});
 });

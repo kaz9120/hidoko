@@ -24,7 +24,11 @@ import {
 	MenuTrigger,
 	toast,
 } from "takibi-design-system";
-import { TalkPreview, useTalkPreview } from "~/components/talk-preview";
+import {
+	openPresenter,
+	TalkPreview,
+	useTalkPreview,
+} from "~/components/talk-preview";
 import {
 	pickImages,
 	RemoveDialog,
@@ -42,7 +46,7 @@ export function TalkPage({ work, reload }: WorkProps) {
 	const { talk: text, article } = copy;
 	const talk = work.talk as NonNullable<typeof work.talk>;
 	const { shared } = talk;
-	const preview = useTalkPreview(talk.previewUrl, work.updatedAt);
+	const preview = useTalkPreview(talk, work.updatedAt);
 	const { info } = preview;
 	useViewing(work.id, preview.state);
 	const [removing, setRemoving] = useState(false);
@@ -76,7 +80,7 @@ export function TalkPage({ work, reload }: WorkProps) {
 			<div className="flex flex-wrap items-center gap-2">
 				<a
 					className={buttonVariants({ variant: "secondary" })}
-					href={talk.previewUrl}
+					href={talk.playUrl}
 					rel="noreferrer"
 					target="_blank"
 				>
@@ -103,9 +107,7 @@ export function TalkPage({ work, reload }: WorkProps) {
 						</MenuTrigger>
 						<MenuContent align="end">
 							<MenuItem
-								onClick={() =>
-									window.open(`${talk.previewUrl}?presenter`, "_blank")
-								}
+								onClick={() => openPresenter(talk.playUrl, preview.state)}
 							>
 								<Presentation aria-hidden />
 								{text.presenter}

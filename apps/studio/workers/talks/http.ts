@@ -54,8 +54,7 @@ export async function stored(
 		...(object.httpMetadata?.contentType === "image/svg+xml"
 			? {
 					// SVG は単独で開くとスクリプトを動かせるので、閉じ込めておく
-					"Content-Security-Policy":
-						"default-src 'none'; style-src 'unsafe-inline'; sandbox",
+					"Content-Security-Policy": INERT,
 				}
 			: {}),
 		...extra,
@@ -67,6 +66,23 @@ export async function stored(
 	}
 	return respond(object.body, type, cache, headers);
 }
+
+/** 中身を、このサイトの一部として動かさない */
+export const INERT = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+
+/** 枠の外側のページで動かしてよいもの。枠の中には、閉じ込めた作品（deck-site.ts）だけを映す */
+export const framePolicy = (env: Env) =>
+	[
+		"default-src 'none'",
+		`script-src ${env.PUBLIC_ORIGIN}/_stage/frame.js`,
+		"style-src 'unsafe-inline'",
+		"img-src data:",
+		"connect-src 'self'",
+		`frame-src ${env.PUBLIC_ORIGIN}/_deck/`,
+		"base-uri 'none'",
+		"form-action 'none'",
+		"frame-ancestors 'none'",
+	].join("; ");
 
 /** 動かす部品（stage/ をまとめたもの） */
 export async function stagePart(

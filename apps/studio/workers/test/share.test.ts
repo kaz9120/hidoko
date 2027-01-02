@@ -1,10 +1,13 @@
 // スライドの共有。URL は外へ渡るので変えず、中で動くのは書いた人のコードなので閉じ込める。
 
 import { beforeEach, describe, expect, spyOn, test } from "bun:test";
+import type { WorkDetail } from "../api";
 import { Store } from "../store";
 import * as capture from "../talks/capture";
 import { ReleaseFiles } from "../talks/share";
-import { ORIGIN, STAGE, TestApp } from "./harness";
+import { DECK, ORIGIN, TestApp } from "./harness";
+
+const PNG = Uint8Array.of(137, 80, 78, 71);
 
 let app: TestApp;
 let store: Store;
@@ -37,7 +40,7 @@ const open = async (path = "", init?: RequestInit) =>
 	app.fetch(`${(await shared())?.url}${path}`, init);
 /** 枠の中で動くほう */
 const inside = async (path = "", init?: RequestInit) =>
-	app.fetch(`${(await shared())?.url.replace(ORIGIN, STAGE)}${path}`, init);
+	app.fetch(`${(await shared())?.url.replace(ORIGIN, DECK)}${path}`, init);
 
 /** 画像、全文、PDF ができた状態にする */
 async function ready(pages = 2) {
@@ -78,10 +81,10 @@ describe("共有の URL", () => {
 		expect(await shared()).toBeNull();
 		for (const u of [url, `${url}2/`, `${url}og.png`]) {
 			expect((await app.fetch(u)).status).toBe(404);
-			expect((await app.fetch(u.replace(ORIGIN, STAGE))).status).toBe(404);
+			expect((await app.fetch(u.replace(ORIGIN, DECK))).status).toBe(404);
 		}
 		expect(
-			(await app.fetch(`${url.replace(ORIGIN, STAGE)}deck.js`)).status,
+			(await app.fetch(`${url.replace(ORIGIN, DECK)}deck.js`)).status,
 		).toBe(404);
 		await share();
 		expect((await shared())?.url).toBe(url);
@@ -120,14 +123,13 @@ describe("共有の URL", () => {
 		},
 	);
 
-	test("最後の / がなければ足し、ないページは最初へ送る", async () => {
+	test("最後の / がなければ足す", async () => {
 		await share();
 		await ready();
 		const url = (await shared())?.url ?? "";
 		for (const [from, to] of [
 			[url.slice(0, -1), url],
 			[`${url}2`, `${url}2/`],
-			[`${url}9/`, url],
 		] as const) {
 			const res = await app.fetch(from);
 			expect([res.status, res.headers.get("location")]).toEqual([302, to]);
@@ -143,6 +145,16 @@ describe("共有の URL", () => {
 		expect(html).toContain(`content="${url}2/og.png"`);
 		expect(html).toContain("焚き火の話 (2 / 2)");
 		expect(await (await open("2/og.png")).text()).toBe("last 2.png");
+	});
+
+	test("画像ができる前に増えたページも開け、全体の題と画像を出す", async () => {
+		await share();
+		await ready();
+		const res = await open("9/");
+		expect(res.status).toBe(200);
+		const html = await res.text();
+		expect(html).toContain(`content="${(await shared())?.url}og.png"`);
+		expect(html).not.toContain("9 / 2");
 	});
 
 	test("読む人の言語に合わせる", async () => {
@@ -162,21 +174,82 @@ describe("共有の URL", () => {
 });
 
 describe("閉じ込め", () => {
-	test("書いた人のコードは、別のサイトの枠の中だけで動かす", async () => {
-		await share();
-		const policy = (await open()).headers.get("content-security-policy") ?? "";
-		expect(policy).toContain(`script-src ${ORIGIN}/_stage/frame.js;`);
-		expect(policy).toContain(`frame-src ${STAGE};`);
-		expect(policy).toContain("frame-ancestors 'none'");
-		const html = await (await open()).text();
-		expect(html).toMatch(
-			/<iframe [^>]*sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"/,
-		);
+	/** 閉じ込めて配るところの、すべての種類の URL */
+	async function everything() {
+		const ann = await app.device("ann");
+		const { talk } = (await (
+			await ann.request(`/api/works/${id}`)
+		).json()) as WorkDetail;
+		await store.write(id, "assets/a.svg", "<svg/>");
+		await store.putAsset(id, "assets/a.png", PNG);
+		const { assets } = (await (
+			await ann.request(`/api/works/${id}`)
+		).json()) as WorkDetail;
+		const share = talk?.shared?.url.replace(ORIGIN, DECK) ?? "";
+		return [
+			share,
+			`${share}2/`,
+			`${share}?last`,
+			`${share}deck.js`,
+			`${share}deck.js?last`,
+			talk?.draftUrl ?? "",
+			`${talk?.draftUrl}?presenter`,
+			`${talk?.draftUrl}deck.js`,
+			...Object.values(assets),
+		];
+	}
 
-		const deck = (await inside()).headers.get("content-security-policy") ?? "";
-		expect(deck).toMatch(/; sandbox allow-scripts[^;]*$/);
-		expect(deck).not.toContain("allow-same-origin");
-		expect(deck).toContain(`frame-ancestors ${STAGE} ${ORIGIN};`);
+	test("書いた人のコードと画像は、何を返すときも、アプリと別のサイトとして扱わせる", async () => {
+		await share();
+		await ready();
+		const urls = await everything();
+		expect(urls).toHaveLength(10);
+		for (const url of [...urls, `${DECK}/none`, `${DECK}/s/none/`]) {
+			for (const method of ["GET", "HEAD", "POST"]) {
+				const res = await app.fetch(url, { method });
+				const policy = res.headers.get("content-security-policy") ?? "";
+				const sandbox = policy
+					.split(";")
+					.map((d) => d.trim())
+					.filter((d) => d.startsWith("sandbox"));
+				expect([url, method, sandbox.length]).toEqual([url, method, 1]);
+				expect(sandbox[0]).not.toMatch(/same-origin|top-navigation|forms/);
+				expect(res.headers.getSetCookie()).toEqual([]);
+			}
+		}
+		for (const url of urls) expect((await app.fetch(url)).status).toBe(200);
+	});
+
+	test("閉じ込めた所から読めるのは、作品の置き場所と動かす部品だけ", async () => {
+		await share();
+		const policy = (await inside()).headers.get("content-security-policy");
+		const sources = (policy ?? "")
+			.split(/[ ;]+/)
+			.filter((s) => s.startsWith(ORIGIN));
+		expect(new Set(sources)).toEqual(
+			new Set([`${DECK}/`, `${DECK}/a/`, `${ORIGIN}/_stage/`, ORIGIN]),
+		);
+		expect(policy).toContain(`frame-ancestors ${ORIGIN};`);
+		expect(policy).not.toMatch(/'self'|unsafe-eval|script-src[^;]*unsafe/);
+	});
+
+	test("外側のページには、書いた人のコードを入れない", async () => {
+		await share();
+		const detail = (await (
+			await ann.request(`/api/works/${id}`)
+		).json()) as WorkDetail;
+		for (const url of [detail.talk?.shared?.url, detail.talk?.playUrl]) {
+			const res = await app.fetch(url ?? "");
+			const policy = res.headers.get("content-security-policy") ?? "";
+			expect(policy).toContain(`script-src ${ORIGIN}/_stage/frame.js;`);
+			expect(policy).toContain(`frame-src ${DECK}/;`);
+			expect(policy).toContain("frame-ancestors 'none'");
+			const html = await res.text();
+			expect(html).not.toContain("deck.js");
+			expect(html).toMatch(
+				/<iframe [^>]*sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"/,
+			);
+		}
 	});
 
 	test("中身だけを直接開いた人は、共有のページへ送る", async () => {
@@ -200,9 +273,9 @@ describe("閉じ込め", () => {
 		expect(pdf.headers.get("content-disposition")).toMatch(
 			/^attachment; filename="slides\.pdf"; filename\*=UTF-8''[\w%.-]+\.pdf$/,
 		);
-		expect((await open("talk.md")).headers.get("content-security-policy")).toBe(
-			"default-src 'none'; sandbox",
-		);
+		expect(
+			(await open("talk.md")).headers.get("content-security-policy"),
+		).toMatch(/^default-src 'none';.* sandbox$/);
 	});
 
 	test("読むだけで、書き込みは受け付けない", async () => {
@@ -215,13 +288,24 @@ describe("閉じ込め", () => {
 });
 
 describe("直したときの反映", () => {
-	test("直すとすぐに変わり、覚え書きは出さない", async () => {
+	test("直すとすぐに変わり、使っていないファイルは出さない", async () => {
 		await share();
-		await store.write(id, "scenes/extra.tsx", "export default 1;");
+		await store.write(
+			id,
+			"talk.tsx",
+			"import './talk.css'; import a from './scenes/a'; export default { a };",
+		);
+		await store.write(id, "scenes/a.tsx", "export default 1;");
+		await store.write(id, "talk.css", "p { background: url('./bg.png') }");
+		await store.putAsset(id, "bg.png", PNG);
 		await store.write(id, "materials.md", "外に出さない話");
+		await store.write(id, "notes.txt", "使っていない控え");
+		await store.write(id, "draft.tsx", "export default '下書き';");
 		const deck = await (await inside("deck.js")).text();
-		expect(deck).toContain("extra.tsx");
-		expect(deck).not.toContain("外に出さない話");
+		for (const used of ["scenes/a.tsx", "talk.css", "bg.png"]) {
+			expect(deck).toContain(`"${used}"`);
+		}
+		expect(deck).not.toMatch(/外に出さない話|使っていない控え|下書き/);
 	});
 
 	test("書きかけで動かないときは、前に動いた版を見せる", async () => {
@@ -300,6 +384,30 @@ describe("画像と PDF を作る", () => {
 		const keys = [...app.bucket.objects.keys()];
 		expect(keys).toHaveLength(5);
 		expect(keys.some((k) => k.startsWith(`s/${id}/v1/`))).toBe(false);
+	});
+
+	test("直したあと、作り直すまでは、まだとする", async () => {
+		await share();
+		const isReady = async () => (await shared())?.ready;
+		expect(await isReady()).toBe(false);
+		const spy = browser((use) => use(shots("題")));
+		await maker().files.alarm();
+		expect(await isReady()).toBe(true);
+		await Bun.sleep(2);
+		await store.write(id, "talk.tsx", "export default { a: 1 };");
+		expect(await isReady()).toBe(false);
+		await Bun.sleep(2);
+		await maker().files.alarm();
+		spy.mockRestore();
+		expect(await isReady()).toBe(true);
+	});
+
+	test("題が文字でなければ、前の題を使う", async () => {
+		await share();
+		const spy = browser((use) => use(shots(undefined as never)));
+		await maker().files.alarm();
+		spy.mockRestore();
+		expect(await (await open()).text()).toContain("<title>焚き火の話<");
 	});
 
 	test("動かないコードなら、やり直さずに前のものを残す", async () => {

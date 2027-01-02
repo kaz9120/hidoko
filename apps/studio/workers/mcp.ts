@@ -12,7 +12,7 @@ import { MAX_TEXT, Store, StoreError, type Work } from "./store";
 import { DeckError, MOTION_TIMES, withShots } from "./talks/capture";
 import { checkTalk } from "./talks/check";
 import { sourceProblems } from "./talks/compile";
-import { assetUrl, deckFiles, previewUrl } from "./talks/deck";
+import { assetUrl, deckFiles, draftUrl, playUrl } from "./talks/deck";
 import reference from "./talks/reference.txt";
 import { shareOf, shareUrl } from "./talks/share";
 import type { Env } from "./types";
@@ -193,7 +193,7 @@ function createServer(env: Env, userId: string) {
 					...(await viewing(work_id)),
 					cover: work.cover,
 					...(work.kind === "talk"
-						? { previewUrl: previewUrl(env, work.preview_key) }
+						? { previewUrl: playUrl(env, work.preview_key) }
 						: {}),
 					...(shared ? { sharedUrl: shareUrl(env, shared.id) } : {}),
 					files: files.map((f) => ({
@@ -505,7 +505,7 @@ function createServer(env: Env, userId: string) {
 				await store.countCheck(work_id);
 				return withShots(
 					env,
-					previewUrl(env, work.preview_key),
+					draftUrl(env, work.preview_key),
 					async (shots) => {
 						const content: Content[] = [];
 						for (const frame of frames ?? []) {

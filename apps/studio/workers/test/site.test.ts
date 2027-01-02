@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { cleanUp, MAX_TEXT, Store } from "../store";
-import { ORIGIN, SLIDES, STAGE, TestApp } from "./harness";
+import { ORIGIN, SLIDES, TestApp } from "./harness";
 
 const PNG = Uint8Array.of(137, 80, 78, 71);
 
@@ -111,9 +111,9 @@ describe("slides.y-kaz.com", () => {
 	});
 
 	test("書きかけは、いまの置き場へ送る", async () => {
-		const res = await get("/p/key/");
+		const res = await get("/p/key/?presenter");
 		expect(res.status).toBe(302);
-		expect(res.headers.get("location")).toBe(`${STAGE}/p/key/`);
+		expect(res.headers.get("location")).toBe(`${ORIGIN}/p/key/?presenter`);
 	});
 
 	test("一覧とサイトマップに載せる", async () => {
