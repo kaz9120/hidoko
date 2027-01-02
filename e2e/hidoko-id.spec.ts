@@ -23,6 +23,8 @@ test("ログインの画面は、JavaScript が動き出してもボタンとリ
 
 	await page.goto(url);
 	await started(page);
+	// 飾りの火の粉も読み終わるまで待つ
+	await page.evaluate(() => customElements.whenDefined("takibi-embers").then());
 	await expect(
 		page.getByRole("button", { name: "パスキーでログイン" }),
 	).toBeVisible();
