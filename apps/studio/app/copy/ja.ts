@@ -167,8 +167,6 @@ export const ja: Translation<typeof en> = {
 	plan: {
 		page: "プラン",
 		storage: "容量",
-		// AI がスライドを検査、撮影した回数
-		checks: "今月の AI によるスライド確認",
 		used: "{used} / {limit}",
 		free: "フリー",
 		plus: "プラス",
@@ -176,7 +174,6 @@ export const ja: Translation<typeof en> = {
 		unlimited: "無制限",
 		freePrice: "0 円",
 		plusPrice: "月 500 円",
-		checksLimit: "AI によるスライド確認 月 {count} 回",
 		current: "利用中",
 		// まだ申し込めないプランに出す
 		soon: "準備中",

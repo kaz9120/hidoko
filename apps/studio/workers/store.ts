@@ -2,7 +2,7 @@
 
 import { randomToken, sha256 } from "login";
 import { assetType, isCode, isSvg, pathProblem } from "./paths";
-import { type Limits, PLANS, type Plan } from "./plans";
+import { MAX_CHECKS, PLANS, type Plan } from "./plans";
 import { compile } from "./talks/compile";
 import type { Env } from "./types";
 
@@ -93,7 +93,8 @@ export class Store {
 		return row?.plan ?? null;
 	}
 
-	private async limits(): Promise<Limits> {
+	/** 容量の上限（バイト）。null は上限なし */
+	private async limit(): Promise<number | null> {
 		return PLANS[(await this.plan()) ?? "free"];
 	}
 
@@ -119,18 +120,8 @@ export class Store {
 	}
 
 	async usage() {
-		const [plan, storage, row] = await Promise.all([
-			this.plan(),
-			this.storageUsed(),
-			this.db
-				.prepare("SELECT count FROM checks WHERE user_id = ? AND month = ?")
-				.bind(this.userId, thisMonth())
-				.first<{ count: number }>(),
-		]);
-		return {
-			plan: plan ?? "free",
-			used: { storage, checks: row?.count ?? 0 },
-		};
+		const [plan, used] = await Promise.all([this.plan(), this.storageUsed()]);
+		return { plan: plan ?? "free", used };
 	}
 
 	/** 画像を置く前に、容量が足りるかを確かめる。小さくする置き換えは、いっぱいでも通す */
@@ -139,7 +130,7 @@ export class Store {
 		path: string,
 		size: number,
 	): Promise<void> {
-		const { storage } = await this.limits();
+		const storage = await this.limit();
 		if (storage === null) return;
 		const [used, others] = await Promise.all([
 			this.storageUsed(),
@@ -155,7 +146,7 @@ export class Store {
 
 	/** 文字は容量に数えず、ふつうは届かない上限だけを置く */
 	private async checkText(adding: number): Promise<void> {
-		if (adding <= 0 || (await this.limits()).storage === null) return;
+		if (adding <= 0 || (await this.limit()) === null) return;
 		const row = await this.db
 			.prepare(
 				`SELECT SUM(size) AS used FROM files JOIN works ON works.id = files.work_id
@@ -173,19 +164,18 @@ export class Store {
 
 	/** スライドを検査、撮影する前に 1 回と数える。今月の分を使い切っていれば断る */
 	async countCheck(): Promise<void> {
-		const { checks } = await this.limits();
 		const row = await this.db
 			.prepare(
 				`INSERT INTO checks (user_id, month, count) VALUES (?1, ?2, 1)
 				ON CONFLICT (user_id, month) DO UPDATE SET count = count + 1
-				WHERE ?3 IS NULL OR count < ?3 RETURNING count`,
+				WHERE count < ?3 RETURNING count`,
 			)
-			.bind(this.userId, thisMonth(), checks)
+			.bind(this.userId, thisMonth(), MAX_CHECKS)
 			.first();
 		if (row) return;
 		throw new StoreError(
 			"over_plan",
-			`The user has used all ${checks} slide checks for this month. The user can still look at the slides on the work's page.`,
+			"There were too many slide checks this month. The user can still look at the slides on the work's page.",
 		);
 	}
 
