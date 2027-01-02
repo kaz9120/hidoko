@@ -15,15 +15,20 @@ export { expect, MEMBER, ORIGINS };
 
 const isLocal = (url: string) => new URL(url).hostname === "localhost";
 
+/** アプリのログインの cookie */
+const APP_SESSION = "__Host-session";
 /** 検査の中で切れたことにした、ログインの cookie */
 const expired = new Set<string>();
 
 /** ログインの印を付けずに、または切れた印で頼んで、断られた。画面はこれを見てログインへ案内する */
 const isSignedOut = async (res: Response) => {
 	if (res.status() !== 401) return false;
+	// 手元では全アプリが localhost なので、ほかのアプリのログインの cookie も一緒に付いてくる
+	const isId = new URL(res.url()).origin === ORIGINS["hidoko-id"];
+	const name = `${isId ? "hidoko_session" : APP_SESSION}=`;
 	const cookie = (await res.request().headerValue("cookie")) ?? "";
-	const token = /session=([^;]*)/.exec(cookie)?.[1];
-	return token === undefined || expired.has(token);
+	const session = cookie.split("; ").find((part) => part.startsWith(name));
+	return !session || expired.has(session.slice(name.length));
 };
 
 /**
@@ -32,7 +37,7 @@ const isSignedOut = async (res: Response) => {
  */
 export async function expireLogin(page: Page) {
 	for (const { name, value } of await page.context().cookies(page.url())) {
-		if (name === "__Host-session") expired.add(value);
+		if (name === APP_SESSION) expired.add(value);
 	}
 	await page.evaluate(() => fetch("/api/signout", { method: "POST" }));
 	await page.context().clearCookies();
