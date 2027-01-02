@@ -65,6 +65,7 @@
 	"vars": {
 		"PUBLIC_ORIGIN": "https://studio.y-kaz.com",
 		"SLIDES_ORIGIN": "https://slides.y-kaz.com",
+		"EMBED_ORIGIN": "https://slides.y-kaz.com",
 		"ID_ORIGIN": "https://id.y-kaz.com",
 		"OAUTH_CLIENT_ID": ""
 	},

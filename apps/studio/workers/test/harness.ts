@@ -182,6 +182,7 @@ export class TestApp {
 		CF_VERSION_METADATA: { id: "v1" },
 		PUBLIC_ORIGIN: ORIGIN,
 		SLIDES_ORIGIN: SLIDES,
+		EMBED_ORIGIN: SLIDES,
 		ID_ORIGIN,
 		OAUTH_CLIENT_ID: "",
 	} as unknown as Env;

@@ -83,7 +83,7 @@ Google スライドの「リンクを知っている全員」と同じ。作品�
 - リンクの画像、全文（`talk.md`）、PDF は撮影が要るので、直し終わって 5 分、直し続けていても 30 分で裏で作り直す（[workers/talks/share.ts](workers/talks/share.ts)）。
 - 題、操作の帯、全文のコピーは、スライドを閉じ込めた枠の外が持つ（[workers/talks/shared.ts](workers/talks/shared.ts)、[stage/frame.ts](stage/frame.ts)）。枠の中から届く知らせは、数と決まった言葉だけを信じる。
 
-`slides.y-kaz.com` は、作者のスライドを並べるサイトで、Studio の機能ではない。前の仕組みで公開した中身（`releases`）をそのまま出していて、このあと別の Worker に分ける。
+`slides.y-kaz.com` は、作者のスライドを並べるサイトで、Studio の機能ではない。[apps/slides](../slides) に分けた。共有したスライドを自分の URL で見せるために、同じアカウントの Worker だけが呼べる窓口（[workers/talks/embed.ts](workers/talks/embed.ts)）を使う。スライドの枠を映してよいほかのサイトは、`EMBED_ORIGIN` の 1 つだけ。ドメインをつなぎ替えるまでは、前の仕組みで公開した中身（`releases`）をこの Worker が出している。
 
 ## MCP
 

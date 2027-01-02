@@ -21,27 +21,38 @@ import {
 import { framePage } from "./pages";
 import { type Share, shareUrl } from "./share";
 
+/** ほかのサイトの URL で見せるときの、そのサイト */
+export interface Site {
+	/** 作品の URL の根。"/" で終わる */
+	root: string;
+	name: string;
+}
+
 const isThemeWork = async (env: Env, workId: string) =>
 	(await env.DB.prepare("SELECT 1 FROM works WHERE id = ? AND kind = 'theme'")
 		.bind(workId)
 		.first()) !== null;
 
-/** rest は /s/<id>/ のあと。ないものは null */
+/** rest は /s/<id>/ のあと。ないものは null。site があれば、検索にも出す */
 export async function sharedTalk(
 	request: Request,
 	env: Env,
 	share: Share,
 	rest: string,
+	site?: Site,
 ): Promise<Response | null> {
 	if (!isRead(request)) return readOnly();
 	const [first = "", second, ...more] = rest.split("/");
 	if (more.length > 0) return null;
-	const root = shareUrl(env, share.id);
+	const root = site?.root ?? shareUrl(env, share.id);
+	const hidden: Record<string, string> = site
+		? {}
+		: { "X-Robots-Tag": "noindex" };
 	const file = (name: string, extra: Record<string, string> = {}) =>
 		share.files
 			? stored(env, request, `${share.files}/${name}`, SHORT, {
 					"Content-Security-Policy": INERT,
-					"X-Robots-Tag": "noindex",
+					...hidden,
 					...extra,
 				})
 			: null;
@@ -89,7 +100,7 @@ export async function sharedTalk(
 			// 足す前に確かめる画面へ。足すのは、その画面のボタンを押したとき
 			add: isTheme ? `${env.PUBLIC_ORIGIN}/themes/add/${share.id}` : undefined,
 			meta: {
-				siteName: getCopy("en").site.name,
+				siteName: site?.name ?? getCopy("en").site.name,
 				title: known
 					? `${share.title} (${number} / ${share.pages})`
 					: share.title,
@@ -97,7 +108,8 @@ export async function sharedTalk(
 				url: here,
 				image: ready ? `${here}og.png` : undefined,
 				canonical: root,
-				noindex: true,
+				// ページごとの URL は、全体の URL にまとめる
+				noindex: !site || number !== null,
 				textUrl: ready && !isTheme ? `${root}talk.md` : undefined,
 			},
 		}),
@@ -106,7 +118,7 @@ export async function sharedTalk(
 		{
 			...outerHeaders(env),
 			Vary: "Accept-Language",
-			"X-Robots-Tag": "noindex",
+			...hidden,
 		},
 	);
 }

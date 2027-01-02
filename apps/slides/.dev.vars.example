@@ -1,0 +1,3 @@
+# 手元のブランドスタジオにつなぐための設定。README の「手元で動かす」を見る。
+ORIGIN=http://localhost:8794
+STUDIO_ORIGIN=http://localhost:8790

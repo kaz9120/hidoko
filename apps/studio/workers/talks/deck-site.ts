@@ -47,7 +47,7 @@ const deckPolicy = (env: Env, popups: boolean) => {
 		`connect-src ${assets}`,
 		"base-uri 'none'",
 		"form-action 'none'",
-		`frame-ancestors ${env.PUBLIC_ORIGIN}`,
+		`frame-ancestors ${env.PUBLIC_ORIGIN} ${env.EMBED_ORIGIN}`,
 		`sandbox allow-scripts${popups ? " allow-popups allow-popups-to-escape-sandbox" : ""}`,
 	].join("; ");
 };

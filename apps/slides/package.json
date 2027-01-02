@@ -1,0 +1,18 @@
+{
+	"name": "slides",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "wrangler deploy --dry-run --outdir build",
+		"dev:worker": "wrangler dev --port 8794 --inspector-port 9333",
+		"deploy": "wrangler deploy",
+		"test": "bun test",
+		"typecheck": "tsc -b"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "^4.20260501.0",
+		"@types/bun": "^1.4.4",
+		"wrangler": "^4.98.0"
+	}
+}

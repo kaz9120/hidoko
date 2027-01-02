@@ -16,5 +16,7 @@ export interface Env extends LoginEnv {
 	RL_CLIENT: RateLimit;
 	/** 作者のスライドを並べるサイト */
 	SLIDES_ORIGIN: string;
+	/** 共有したスライドを映してよい、ほかのサイト（apps/slides） */
+	EMBED_ORIGIN: string;
 	CF_VERSION_METADATA: { id: string };
 }

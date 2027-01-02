@@ -20,6 +20,7 @@ import { slidesSite } from "./talks/site";
 import type { Env } from "./types";
 
 export { LoginSession } from "login";
+export { Sharing } from "./talks/embed";
 export { ReleaseFiles } from "./talks/share";
 export { Viewing } from "./viewing";
 

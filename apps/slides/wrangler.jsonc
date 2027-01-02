@@ -1,0 +1,24 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "hidoko-slides",
+	"compatibility_date": "2026-05-06",
+	"main": "./workers/app.ts",
+	// 本番の入口は独自ドメインだけにする。workers.dev は PR のプレビューにだけ使う
+	"workers_dev": false,
+	"preview_urls": true,
+	// プレビューは下の binding を引き継がない。一覧は空になる
+	"previews": {},
+	"services": [
+		// 共有したスライドの中身は、ブランドスタジオが持つ
+		{
+			"binding": "STUDIO",
+			"service": "hidoko-hokuchi",
+			"entrypoint": "Sharing"
+		}
+	],
+	"vars": {
+		"ORIGIN": "https://slides.y-kaz.com",
+		"STUDIO_ORIGIN": "https://studio.y-kaz.com"
+	},
+	"observability": { "enabled": true }
+}
