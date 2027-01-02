@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.29.1](https://github.com/kaz9120/hidoko/compare/quiz-v1.29.0...quiz-v1.29.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **quiz:** おまかせに復習を混ぜるのと、選択肢を伏せるのをやめる ([#534](https://github.com/kaz9120/hidoko/issues/534)) ([7be4de5](https://github.com/kaz9120/hidoko/commit/7be4de51c5ff8077fa40346a5c2bc304f2637640))
+
 ## [1.29.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.28.0...quiz-v1.29.0) (2027-01-02)
 
 
