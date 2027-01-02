@@ -552,6 +552,7 @@ describe("サインイン後の戻り先", () => {
 		[`${APP_ORIGIN}.evil.example/`, "/"],
 		["//evil.example/", "/"],
 		["/\\evil.example/", "/"],
+		["/.//evil.example/", "/"],
 		["javascript:alert(1)", "/"],
 	])("%s は %s へ送る", async (returnTo, expected) => {
 		const res = await owner.signin(EMAIL, PASSWORD, returnTo);

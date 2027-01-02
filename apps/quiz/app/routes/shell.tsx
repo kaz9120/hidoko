@@ -7,6 +7,7 @@ import { NamedIcon } from "~/components/named-icon";
 import { TabBar } from "~/components/tab-bar";
 import { ThemeToggle } from "~/components/theme-toggle";
 import { useCopy, useLocale, useLocalePath } from "~/lib/locale";
+import { useConnect } from "~/lib/use-connect";
 import packageJson from "../../package.json";
 
 /** スクロールせずに 1 画面に収める画面。下のリンク集を出さず、高さをすべて中身に使う */
@@ -59,8 +60,15 @@ export default function Shell() {
 				</footer>
 			)}
 			<TabBar current={current} />
+			{current !== "/account" && <LoginReturn />}
 		</div>
 	);
+}
+
+/** ログインが切れて入り直した人を迎える。アカウントの画面は、開くたびに自分で確かめる */
+function LoginReturn() {
+	useConnect({ onlyOnReturn: true });
+	return null;
 }
 
 /** 同じページを、もう一方の言語で開く */

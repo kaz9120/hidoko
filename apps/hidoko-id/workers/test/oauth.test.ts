@@ -190,6 +190,45 @@ describe("認可の入口", () => {
 		expect(((await done.json()) as ConsentBody).redirectTo).toBe(path);
 	});
 
+	describe("途中で URL から続きの行き先が消えても", () => {
+		const START = "correct horse 1";
+		let visitor: Browser;
+		let path: string;
+		beforeEach(async () => {
+			path = `/oauth/authorize?${await query()}`;
+			visitor = new Browser(app);
+			await visitor.get(path);
+		});
+		const redirectOf = async (res: Response) =>
+			((await res.json()) as ConsentBody).redirectTo;
+
+		test("新しく登録し、メールのリンクから続けると、続きに戻る", async () => {
+			const email = "new@example.com";
+			await visitor.signup(email, START);
+			await visitor.get(app.lastLink());
+			expect(await redirectOf(await visitor.signin(email, START))).toBe(path);
+			// 使ったら忘れる
+			expect(await redirectOf(await visitor.signin(email, START))).toBe("/");
+		});
+
+		test("パスワードを決め直すと、続きに戻る", async () => {
+			await visitor.send("/api/reset/request", { email: EMAIL });
+			const token = new URL(app.lastLink()).searchParams.get("token");
+			await visitor.send("/api/reset/confirm", { token, password: START });
+			expect(await redirectOf(await visitor.signin(EMAIL, START))).toBe(path);
+		});
+
+		test("トップから入り直した人は送らない", async () => {
+			await visitor.get("/");
+			expect(await redirectOf(await visitor.signin(EMAIL, PASSWORD))).toBe("/");
+		});
+
+		test("別のブラウザは送らない", async () => {
+			const other = new Browser(app);
+			expect(await redirectOf(await other.signin(EMAIL, PASSWORD))).toBe("/");
+		});
+	});
+
 	test("作者以外のクライアントには同意画面を出す", async () => {
 		const res = await owner.get(`/oauth/authorize?${await query()}`);
 		expect(res.status).toBe(200);
