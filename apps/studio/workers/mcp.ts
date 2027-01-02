@@ -34,7 +34,7 @@ const MAX_FRAMES = 6;
 const INSTRUCTIONS = `Brand Studio keeps the articles and slides of the signed-in user. You do the writing with these tools, and the user reads, edits, and publishes in the app.
 
 - Reply and write in the language the user writes in.
-- Before writing or editing, call list_works and read the files in "guides". They hold the user's voice, brand, and things to avoid, and they win over your defaults.
+- Before writing or editing, call list_works and read the "guides" that fit the job ("about" is the first line of each). They hold what only this user can decide, such as voice, brand, and taste, and they win over your defaults and any skill.
 - An article is ${ARTICLE} (Markdown, without a title heading; the title, tags and cover are set with update_work) plus images in assets/. Articles with a url are already public on note.com. Don't rewrite them unless the user asks.
 - A talk is React code. Call get_slides_reference before you touch one.
 - The work's page follows your changes within seconds. Give the user its link as soon as you create a work, so they can watch and talk about it.
@@ -52,6 +52,10 @@ const image = (data: string, mimeType: string) => ({
 	data,
 	mimeType,
 });
+
+/** 手引きの 1 行目。どの仕事のときに読むかを、開かずに分かるようにする */
+const firstLine = (body: string | null) =>
+	(body ?? "").trimStart().split("\n", 1)[0]?.replace(/^#+ /, "").slice(0, 100);
 
 const toBase64 = (bytes: Uint8Array) => {
 	let binary = "";
@@ -154,7 +158,14 @@ function createServer(env: Env, userId: string) {
 					works: works.slice(0, limit).map(summary),
 					guides: {
 						work_id: guides.id,
-						files: (await store.files(guides.id)).map((f) => f.path),
+						files: await Promise.all(
+							(await store.files(guides.id))
+								.filter((f) => !f.asset)
+								.map(async ({ path }) => ({
+									path,
+									about: firstLine((await store.read(guides.id, path)).body),
+								})),
+						),
 					},
 				};
 			}),
