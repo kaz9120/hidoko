@@ -11,10 +11,12 @@ const expectTotal = (page: Page, rate: string) =>
 		`すべて${rate}`,
 	);
 
-/** おまかせの 10 問を解き、正解した数を返す */
+/** 新しい 10 問を解き、正解した数を返す */
 async function solve(page: Page) {
 	await page.goto(ORIGINS.quiz);
-	await main(page).getByRole("button", { name: "おまかせ10問" }).click();
+	await main(page)
+		.getByRole("button", { name: "新しい10問", exact: true })
+		.click();
 	let correct = 0;
 	for (let i = 1; i <= 10; i++) {
 		await expect(
@@ -56,7 +58,9 @@ test("10 問解くと結果が出て、開き直しても成績が残る", async
 
 test("途中で閉じても、続きから解ける", async ({ page }) => {
 	await page.goto(ORIGINS.quiz);
-	await main(page).getByRole("button", { name: "おまかせ10問" }).click();
+	await main(page)
+		.getByRole("button", { name: "新しい10問", exact: true })
+		.click();
 	await main(page).getByRole("listitem").getByRole("button").first().click();
 	await page.getByRole("button", { name: "次の問題へ" }).click();
 	const question = main(page).getByRole("heading", { level: 2 });
@@ -86,7 +90,7 @@ test("最初の版が端末に残した成績を、今の画面で開ける", as
 	}
 });
 
-test("復習は、押すまで選択肢を出さない。正解すると次の復習が先に延びる", async ({
+test("復習は、理由を出し、思い出す間をおいて選択肢を出す。正解すると次の復習が先に延びる", async ({
 	page,
 }) => {
 	await page.addInitScript(() => {
@@ -105,21 +109,18 @@ test("復習は、押すまで選択肢を出さない。正解すると次の�
 	});
 	await page.goto(ORIGINS.quiz);
 	await main(page)
-		.getByRole("button", { name: /^復習.*早押し1問/ })
+		.getByRole("button", { name: /^復習.*間違えた1問/ })
 		.click();
 	const options = main(page).getByRole("listitem").getByRole("button");
-	const buzzer = page.getByRole("button", { name: "わかった" });
-	await expect(buzzer).toBeVisible();
+	await expect(main(page)).toContainText("きのう間違えた問題");
 	await expect(options).toHaveCount(0);
-	await buzzer.click();
+	// 何も押さなくても出る
 	await expect(options).toHaveCount(4);
-	// 押したあとに開き直しても、選択肢が出たまま続きから解ける
-	await page.reload();
-	await expect(buzzer).toHaveCount(0);
 	await options.filter({ hasText: "奈良県" }).click();
+	await expect(main(page)).toContainText("1日たっても思い出せた");
+	await expect(main(page)).toContainText("次は3日後");
 	await page.getByRole("button", { name: "結果を見る" }).click();
 	await expect(main(page)).toContainText("1/1問正解");
-	await expect(main(page)).toContainText("次は1日後");
 });
 
 test("ログインする前に解いた成績が、別の端末にも出る。ログアウトすると端末から消える", async ({

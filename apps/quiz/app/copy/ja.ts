@@ -62,11 +62,15 @@ export const ja: Translation<typeof en> = {
 		// 途中の問題があるときだけ、いちばん上に出るボタン
 		resume: "{mode}の続きを解く（{done}/{total}）",
 		// いちばん大きなボタン
-		start: "おまかせ{count}問",
+		start: "新しい{count}問",
 		// 焚き火の下の、解いたことのある問題の数と、全部の数
 		covered: "{covered}/{total}問",
 		// 下に並ぶ 3 つのボタンの、読み上げ用の名前
 		moreWays: "ほかの解き方",
+		// 「復習」の下。時期が来た問題がないときは「0問」になる
+		missed: "間違えた{count}問",
+		// 「苦手克服」の下。正答率の低い分野の、まだ解いていない問題
+		weak: "新しい{count}問",
 		// 「模試」の下。押すと問題の数を選べる
 		mockFrom: "{count}問から",
 		minutes: "{minutes}分",
@@ -100,6 +104,8 @@ export const ja: Translation<typeof en> = {
 		countOption: "{count}問",
 		// 問題数の右に置く、始めるボタン
 		start: "解く",
+		// 選んだ範囲の問題をすべて解き終えているとき
+		again: "もう一度解く",
 	},
 
 	review: {
@@ -113,7 +119,7 @@ export const ja: Translation<typeof en> = {
 		savedEmpty: "あとで見る問題はまだありません",
 		savedEmptyHint: "問題の右上のしおりを押すと、ここに残ります。",
 		startNew: "10問を解く",
-		start: "早押しで{count}問を復習する",
+		start: "{count}問を復習する",
 		startSaved: "{count}問を解く",
 		next: "次の復習は{days}日後",
 		more: "もっと見る（残り{count}問）",
@@ -165,7 +171,7 @@ export const ja: Translation<typeof en> = {
 		number: "{mode} {number}問目",
 		// 右上のしおり（読み上げ用）
 		save: "あとで見る",
-		// 答えの上に、大きな丸の印と並ぶ言葉
+		// 正解したとき、答えの上に大きな丸の印と並ぶ言葉。「不正解」は読み上げ用
 		correct: "正解",
 		wrong: "不正解",
 		// 読み上げ用
@@ -185,16 +191,23 @@ export const ja: Translation<typeof en> = {
 		image: "画像",
 	},
 
-	// 復習の早押し。問題文が 1 文字ずつ出る
-	buzz: {
-		// ホームの「復習」の下
-		count: "早押し{count}問",
-		// 大きな丸いボタン。答えが浮かんだら押すと、選択肢が出る
-		press: "わかった",
-		// 結果の画面で、答えの右に出る、次に復習する日
+	// 復習の問題に添える、なぜ出たのかと、どれだけ覚えていたか
+	memory: {
+		// 問題文の上
+		missedToday: "今日間違えた問題",
+		missedYesterday: "きのう間違えた問題",
+		missed: "{days}日前に間違えた問題",
+		correctYesterday: "きのう正解した問題",
+		correct: "{days}日前に正解した問題",
+		// 正解したとき。下に、覚えるまでの 5 つの点が並ぶ
+		kept: "{days}日たっても思い出せた",
 		next: "次は{days}日後",
-		// 答えの下の棒（読み上げ用）
-		at: "問題文の{rate}で押した",
+		// 点の並びの、読み上げ用の名前
+		steps: "覚えるまでの{total}段のうち{done}段",
+		// 新しい問題を間違えたとき、「次の問題へ」の上に出る
+		added: "復習に入りました",
+		// 復習でまた間違えたとき
+		stays: "復習に残りました",
 	},
 
 	// 問題を読み込む間と、始められなかったとき
@@ -227,6 +240,9 @@ export const ja: Translation<typeof en> = {
 		next: "次の{count}問",
 		bySubject: "ジャンルごとの正解",
 		missed: "間違えた問題",
+		// 解き終えたあと、間違えた問題の上に出る見出し
+		added: "復習に入った{count}問",
+		stays: "復習に残った{count}問",
 		chose: "選んだ答え：{answer}",
 		dontKnow: "わからない",
 	},

@@ -6,14 +6,16 @@ import {
 	dueAt,
 	EMPTY_PROGRESS,
 	isDue,
+	memorySteps,
 	topicPriorities,
 } from "./progress";
 import { QUESTION_INDEX } from "./question-index";
 import { loadQuestions } from "./questions";
 import {
 	createSession,
+	hasUnseen,
 	nextRequest,
-	pressBuzzer,
+	recallTime,
 	selectQuestions,
 } from "./quiz";
 import { examShare } from "./trends";
@@ -23,6 +25,23 @@ const NOW = 1_800_000_000_000;
 
 describe("復習の間隔", () => {
 	const id = QUESTION_INDEX[0].id;
+
+	test("間違えた翌日に思い出せたら 3 日後、そのあとは 7、14、30 日後に出る", () => {
+		let p = applyAnswer(EMPTY_PROGRESS, id, false, NOW);
+		let at = NOW;
+		for (const [days, next, steps] of [
+			[1, 3, 1],
+			[3, 7, 2],
+			[7, 14, 3],
+			[14, 30, 4],
+			[30, 30, 5],
+		]) {
+			at += days * DAY;
+			p = applyAnswer(p, id, true, at);
+			expect(dueAt(p.records[id])).toBe(at + next * DAY);
+			expect(memorySteps(p.records[id])).toBe(steps);
+		}
+	});
 
 	test("一度も間違えていない問題は復習に出ない", () => {
 		const p = applyAnswer(EMPTY_PROGRESS, id, true, NOW);
@@ -136,35 +155,129 @@ describe("出題", () => {
 		expect(nextRequest(session, QUESTION_INDEX, progress, NOW).count).toBe(5);
 	});
 
-	test("早押しでは、選択肢がないと解けない問題のほかは、選択肢を出さずに始める", async () => {
-		const [base] = await loadQuestions([QUESTION_INDEX[0].id]);
-		const questions = [
-			{ ...base, question: "平城京は、今のどの都道府県にあったか。" },
-			{ ...base, question: "主要7か国に含まれる国はどれか。" },
-			{ ...base, question: "赤道が通っていない国はどこか。" },
-		];
-		const stops = (buzz: boolean) =>
-			createSession(
-				{ mode: "review", count: 3 },
-				questions,
-				NOW,
-				buzz,
-			).items.map((i) => i.stop);
-		expect(stops(true)).toEqual([null, undefined, undefined]);
-		expect(stops(false)).toEqual([undefined, undefined, undefined]);
+	test("復習には前に解いたときのことを添え、ほかの出題には添えない", async () => {
+		const questions = await loadQuestions([QUESTION_INDEX[0].id]);
+		const { id } = questions[0];
+		const progress = applyAnswer(EMPTY_PROGRESS, id, false, NOW - 7 * DAY);
+		const lastOf = (p?: typeof progress) =>
+			createSession({ mode: "review", count: 1 }, questions, NOW, p).items[0]
+				.last;
+		expect(lastOf(progress)).toEqual({ days: 7, correct: false });
+		expect(lastOf()).toBeUndefined();
 	});
 
-	test("早押しで押すと、今の問題だけが止まる", async () => {
-		const [base] = await loadQuestions([QUESTION_INDEX[0].id]);
-		const q = { ...base, question: "平城京は、今のどの都道府県にあったか。" };
-		const session = createSession(
-			{ mode: "review", count: 2 },
-			[q, q],
-			NOW,
-			true,
+	test("選択肢がないと解けない問題では、選択肢を待たせない", () => {
+		expect(
+			recallTime("平城京は、今のどの都道府県にあったか。"),
+		).toBeGreaterThan(0);
+		expect(recallTime("主要7か国に含まれる国はどれか。")).toBe(0);
+		expect(recallTime("赤道が通っていない国はどこか。")).toBe(0);
+	});
+
+	test("復習は、覚えかけ、前の日までの間違い、今日の間違いの順に選ぶ", () => {
+		const ids = QUESTION_INDEX.slice(0, 12).map((q) => q.id);
+		let p = EMPTY_PROGRESS;
+		// 0〜3 は 5 日前に間違え、4 日前に思い出した。4〜7 は 2 日前、8〜11 は今日間違えた
+		for (const id of ids.slice(0, 4)) {
+			p = applyAnswer(p, id, false, NOW - 5 * DAY);
+			p = applyAnswer(p, id, true, NOW - 4 * DAY);
+		}
+		for (const id of ids.slice(4, 8))
+			p = applyAnswer(p, id, false, NOW - 2 * DAY);
+		for (const id of ids.slice(8)) p = applyAnswer(p, id, false, NOW);
+		const pick = (count: number) =>
+			selectQuestions({ mode: "review", count }, QUESTION_INDEX, p, NOW)
+				.map((q) => q.id)
+				.sort();
+		expect(pick(4)).toEqual(ids.slice(0, 4).sort());
+		expect(pick(8)).toEqual(ids.slice(0, 8).sort());
+		expect(pick(20)).toEqual([...ids].sort());
+	});
+
+	test("今日の間違いを何度復習しても、同じ問題だけが続かない", () => {
+		const ids = QUESTION_INDEX.slice(0, 10).map((q) => q.id);
+		let p = ids.reduce(
+			(acc, id, i) => applyAnswer(acc, id, false, NOW + i),
+			EMPTY_PROGRESS,
 		);
-		const { items } = pressBuzzer(session, 7);
-		expect(items.map((i) => i.stop)).toEqual([7, null]);
+		const seen = new Set<string>();
+		for (let round = 1; round <= 2; round++) {
+			const now = NOW + round * 60_000;
+			for (const { id } of selectQuestions(
+				{ mode: "review", count: 5 },
+				QUESTION_INDEX,
+				p,
+				now,
+			)) {
+				seen.add(id);
+				p = applyAnswer(p, id, false, now);
+			}
+		}
+		expect(seen.size).toBe(10);
+	});
+
+	test("日付をまたいでも、数時間しかたっていなければ、きのうとは数えない", async () => {
+		const questions = await loadQuestions([QUESTION_INDEX[0].id]);
+		const { id } = questions[0];
+		const night = new Date(2026, 5, 1, 23, 50).getTime();
+		const p = applyAnswer(EMPTY_PROGRESS, id, false, night);
+		const daysAt = (now: number) =>
+			createSession({ mode: "review", count: 1 }, questions, now, p).items[0]
+				.last?.days;
+		expect(daysAt(night + 20 * 60_000)).toBe(0);
+		expect(daysAt(night + 9 * 60 * 60_000)).toBe(1);
+		const soon = applyAnswer(p, id, true, night + 20 * 60_000);
+		expect(memorySteps(soon.records[id])).toBe(0);
+	});
+
+	test("おまかせは、解き終えたジャンルがあっても、解いた問題を混ぜない", () => {
+		const p = QUESTION_INDEX.filter((q) => q.genre === "kotoba").reduce(
+			(acc, q) => applyAnswer(acc, q.id, true, NOW),
+			EMPTY_PROGRESS,
+		);
+		const picked = selectQuestions(
+			{ mode: "quick", count: 10 },
+			QUESTION_INDEX,
+			p,
+			NOW,
+		);
+		expect(picked).toHaveLength(10);
+		expect(picked.some((q) => p.records[q.id])).toBe(false);
+	});
+
+	test("苦手克服は、解いたことのある問題を出さない", () => {
+		const p = QUESTION_INDEX.slice(0, 2000).reduce(
+			(acc, q) => applyAnswer(acc, q.id, false, NOW),
+			EMPTY_PROGRESS,
+		);
+		const picked = selectQuestions(
+			{ mode: "weak", count: 50 },
+			QUESTION_INDEX,
+			p,
+			NOW,
+		);
+		expect(picked).toHaveLength(50);
+		expect(picked.some((q) => p.records[q.id])).toBe(false);
+	});
+
+	test("練習は、範囲を解き終えるまで解いた問題を混ぜず、続きはおまかせにする", () => {
+		const range = { genre: "science", topic: "a", level: 1 } as const;
+		const pool = QUESTION_INDEX.filter(
+			(q) => q.genre === "science" && q.topic === "a" && q.level === 1,
+		);
+		const request = { mode: "train", count: 10, ...range } as const;
+		const solved = (count: number) =>
+			pool
+				.slice(0, count)
+				.reduce((p, q) => applyAnswer(p, q.id, true, NOW), EMPTY_PROGRESS);
+		const pick = (p: typeof EMPTY_PROGRESS) =>
+			selectQuestions(request, QUESTION_INDEX, p, NOW);
+		expect(pick(solved(pool.length - 3))).toHaveLength(3);
+		const all = solved(pool.length);
+		expect(hasUnseen(range, QUESTION_INDEX, all)).toBe(false);
+		expect(pick(all)).toHaveLength(10);
+		const session = createSession(request, [], NOW);
+		expect(nextRequest(session, QUESTION_INDEX, all, NOW).mode).toBe("quick");
 	});
 
 	test("復習は、時期が来た問題だけを出す", () => {
@@ -181,7 +294,7 @@ describe("出題", () => {
 	});
 
 	test("苦手克服は、正答率の低いジャンルを多く出す", () => {
-		const progress = QUESTION_INDEX.reduce(
+		const progress = QUESTION_INDEX.filter((_, i) => i % 2).reduce(
 			(p, q) => applyAnswer(p, q.id, q.genre !== "sports", NOW),
 			EMPTY_PROGRESS,
 		);

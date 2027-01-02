@@ -44,9 +44,11 @@ export const en = {
 
 	home: {
 		resume: "Continue {mode} ({done}/{total})",
-		start: "Answer {count} mixed questions",
+		start: "Answer {count} new questions",
 		covered: "{covered} of {total} questions",
 		moreWays: "More ways to practice",
+		missed: "{count} missed",
+		weak: "{count} new",
 		mockFrom: "From {count}",
 		minutes: "{minutes} min",
 		accuracy: "{rate} correct",
@@ -72,6 +74,7 @@ export const en = {
 		count: "Questions",
 		countOption: "{count}",
 		start: "Start",
+		again: "Practice again",
 	},
 
 	review: {
@@ -84,7 +87,7 @@ export const en = {
 		savedEmpty: "No saved questions yet",
 		savedEmptyHint: "Tap the bookmark on a question to save it.",
 		startNew: "Answer 10 questions",
-		start: "Review on the buzzer ({count})",
+		start: "Review ({count})",
 		startSaved: "Practice ({count})",
 		next: "Next review in {days}d",
 		more: "Show more ({count})",
@@ -142,11 +145,17 @@ export const en = {
 		image: "Image",
 	},
 
-	buzz: {
-		count: "Buzzer × {count}",
-		press: "Got it",
+	memory: {
+		missedToday: "Missed today",
+		missedYesterday: "Missed yesterday",
+		missed: "Missed {days} days ago",
+		correctYesterday: "Answered correctly yesterday",
+		correct: "Answered correctly {days} days ago",
+		kept: "Still remembered ({days}d)",
 		next: "Back in {days}d",
-		at: "Buzzed at {rate} of the question",
+		steps: "{done} of {total} steps to memorized",
+		added: "Added to review",
+		stays: "Kept in review",
 	},
 
 	load: {
@@ -174,6 +183,8 @@ export const en = {
 		next: "Next {count}",
 		bySubject: "By subject",
 		missed: "Missed questions",
+		added: "Added to review ({count})",
+		stays: "Kept in review ({count})",
 		chose: "Your answer: {answer}",
 		dontKnow: "I don’t know",
 	},

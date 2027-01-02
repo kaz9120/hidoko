@@ -2,7 +2,6 @@ import { fill } from "app-kit/copy";
 import { useEffect, useMemo } from "react";
 import { Button } from "takibi-design-system";
 import { AnswerConstellation } from "~/components/answer-constellation";
-import { BuzzList } from "~/components/buzz-list";
 import { GenreBreakdown } from "~/components/genre-breakdown";
 import { HighlightList } from "~/components/highlight-list";
 import { QuestionList } from "~/components/question-list";
@@ -13,7 +12,6 @@ import { examVerdict } from "~/lib/coach";
 import { EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
 import { highlightsOf } from "~/lib/highlights";
 import { useCopy } from "~/lib/locale";
-import { intervalDays } from "~/lib/progress";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { loadedQuestion } from "~/lib/questions";
 import { nextRequest, type QuizSession } from "~/lib/quiz";
@@ -32,15 +30,16 @@ export function QuizResult({ session }: { session: QuizSession }) {
 						question,
 						genre: question.genre,
 						chosen: item.chosen,
-						stop: item.stop,
+						inReview: item.inReview,
 						correct: item.chosen === question.answer,
 					},
 				]
 			: [];
 	});
-	const isBuzz = results.some((r) => r.stop !== undefined);
 	const correct = results.filter((r) => r.correct).length;
 	const missed = results.filter((r) => !r.correct);
+	// 間違えた問題があれば、星座の代わりに、その問題だけをもう一度問いから見せる
+	const isRecap = session.mode !== "mock" && missed.length > 0;
 	const verdict = session.mode === "mock" ? examVerdict(results) : undefined;
 	const progress = progressStore.use();
 	const finishedAt = session.finishedAt ?? session.startedAt;
@@ -89,27 +88,14 @@ export function QuizResult({ session }: { session: QuizSession }) {
 					<h1 className="sr-only">
 						{fill(text.title, { mode: copy.modes[session.mode] })}
 					</h1>
-					<div className="flex flex-2 flex-col pt-4">
-						{isBuzz ? (
-							<div className="my-auto">
-								<BuzzList
-									items={results.map((r) => ({
-										id: r.question.id,
-										answer: r.question.answer,
-										correct: r.correct,
-										at:
-											typeof r.stop === "number"
-												? r.stop / Array.from(r.question.question).length
-												: undefined,
-										days: intervalDays(progress.records[r.question.id]),
-									}))}
-								/>
-							</div>
-						) : (
+					{!isRecap && (
+						<div className="flex flex-2 flex-col pt-4">
 							<AnswerConstellation stars={stars} />
-						)}
-					</div>
-					<div className="flex flex-col gap-2 text-center">
+						</div>
+					)}
+					<div
+						className={`flex flex-col gap-2 text-center ${isRecap ? "pt-8 pb-2" : ""}`}
+					>
 						<p className="font-semibold text-6xl text-fg-strong tracking-tight">
 							{correct}
 							<span className="text-fg text-xl tracking-normal">
@@ -150,32 +136,49 @@ export function QuizResult({ session }: { session: QuizSession }) {
 						)}
 						<HighlightList items={highlights} />
 					</div>
-					<div className="flex flex-1 flex-col justify-end gap-2.5 pt-6">
-						{missed.length > 0 && (
-							<Button
-								className="h-15 rounded-lg font-semibold text-lg"
-								disabled={pending}
-								onClick={() =>
-									start(
-										{ mode: "review", count: missed.length },
-										missed.map((m) => m.question.id),
-									)
-								}
-								size="lg"
-							>
-								{fill(text.retry, { count: missed.length })}
-							</Button>
-						)}
+					{isRecap && (
+						<div className="flex flex-col gap-3">
+							<h2 className="font-semibold text-base text-fg-strong">
+								{fill(
+									missed.every((m) => m.inReview) ? text.stays : text.added,
+									{
+										count: missed.length,
+									},
+								)}
+							</h2>
+							<QuestionList
+								isRecap
+								items={missed.map(({ question }) => ({ question }))}
+							/>
+						</div>
+					)}
+					{/* 一覧が長くても、次の問題をすぐ始められるように、下のタブのすぐ上に置いておく */}
+					<div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] mt-auto flex flex-col gap-2.5 bg-surface pt-3 pb-4">
+						<Button
+							className="h-15 rounded-lg font-semibold text-lg"
+							disabled={pending}
+							onClick={() => start(next)}
+							size="lg"
+						>
+							{fill(text.next, { count: next.count })}
+						</Button>
 						<div className="flex items-center gap-2.5">
-							<Button
-								className="h-13 flex-1 rounded-lg font-semibold"
-								disabled={pending}
-								onClick={() => start(next)}
-								size="lg"
-								variant={missed.length > 0 ? "secondary" : "primary"}
-							>
-								{fill(text.next, { count: next.count })}
-							</Button>
+							{missed.length > 0 && (
+								<Button
+									className="h-13 min-w-0 flex-1 rounded-lg px-2 font-semibold"
+									disabled={pending}
+									onClick={() =>
+										start(
+											{ mode: "review", count: missed.length },
+											missed.map((m) => m.question.id),
+										)
+									}
+									size="lg"
+									variant="secondary"
+								>
+									{fill(text.retry, { count: missed.length })}
+								</Button>
+							)}
 							<SendChallenge
 								results={results.map((r) => ({
 									questionId: r.question.id,
@@ -197,7 +200,7 @@ export function QuizResult({ session }: { session: QuizSession }) {
 					</section>
 				)}
 
-				{missed.length > 0 && (
+				{!isRecap && missed.length > 0 && (
 					<section className="flex flex-col gap-4">
 						<h2 className="font-semibold text-fg-strong text-lg">
 							{text.missed}

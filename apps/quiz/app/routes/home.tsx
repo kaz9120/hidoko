@@ -14,6 +14,7 @@ import { Campfire } from "~/components/campfire";
 import { KnowledgeSky } from "~/components/knowledge-sky";
 import { campfireLevel } from "~/lib/campfire";
 import { dayKey, EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
+import { isExamGenreId } from "~/lib/genres";
 import { useCopy, useLocale, useLocalePath } from "~/lib/locale";
 import { isDue } from "~/lib/progress";
 import { QUESTION_INDEX } from "~/lib/question-index";
@@ -25,8 +26,8 @@ import { activeDays, currentStreak } from "~/lib/streak";
 
 export const meta = pageMeta();
 
-const QUICK_COUNT = 10;
-const WEAK_COUNT = 10;
+/** おまかせと苦手克服の問題の数 */
+const NEW_COUNT = 10;
 const MOCK_COUNTS = [50, 100, EXAM.questions];
 
 export default function Home() {
@@ -47,6 +48,13 @@ export default function Home() {
 	const due = QUESTION_INDEX.filter((q) =>
 		isDue(progress.records[q.id], now),
 	).length;
+	// 残りが少なくなったら、出せる数に合わせる。時事は練習で選んだときだけ出す
+	const unseen = Math.min(
+		QUESTION_INDEX.filter(
+			(q) => isExamGenreId(q.genre) && !progress.records[q.id],
+		).length,
+		NEW_COUNT,
+	);
 	const questions = (count: number) => fill(common.questions, { count });
 	const number = (value: number) => value.toLocaleString(locale);
 	const resumable = session && !session.finishedAt ? session : undefined;
@@ -107,10 +115,10 @@ export default function Home() {
 				<Button
 					className="h-15 rounded-lg font-semibold text-lg"
 					disabled={pending}
-					onClick={() => start({ mode: "quick", count: QUICK_COUNT })}
+					onClick={() => start({ mode: "quick", count: NEW_COUNT })}
 					size="lg"
 				>
-					{fill(home.start, { count: QUICK_COUNT })}
+					{unseen > 0 ? fill(home.start, { count: unseen }) : copy.train.again}
 					<ArrowRightIcon className="size-5" />
 				</Button>
 				{copy.site.questionLanguage && (
@@ -118,15 +126,19 @@ export default function Home() {
 				)}
 				<section aria-label={home.moreWays} className="grid grid-cols-3">
 					<Way
-						detail={fill(copy.buzz.count, {
-							count: Math.min(due, REVIEW_COUNT),
-						})}
+						detail={
+							due > 0
+								? fill(home.missed, { count: Math.min(due, REVIEW_COUNT) })
+								: questions(0)
+						}
 						onClick={() => start({ mode: "review", count: REVIEW_COUNT })}
 						title={modes.review}
 					/>
 					<Way
-						detail={questions(WEAK_COUNT)}
-						onClick={() => start({ mode: "weak", count: WEAK_COUNT })}
+						detail={
+							unseen > 0 ? fill(home.weak, { count: unseen }) : questions(0)
+						}
+						onClick={() => start({ mode: "weak", count: NEW_COUNT })}
 						title={modes.weak}
 					/>
 					<Menu>

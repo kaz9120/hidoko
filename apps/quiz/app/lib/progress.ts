@@ -1,4 +1,4 @@
-import { dayKey } from "./exam";
+import { dayKey, daysBetween } from "./exam";
 import type { GenreId, TopicId } from "./genres";
 import type { QuestionMeta } from "./question-index";
 
@@ -8,10 +8,24 @@ const DAY = 24 * 60 * 60 * 1000;
  * 解答から復習の予定を決める計算の版。計算を変えたら増やす。
  * 前の版の画面が計算した予定は、サーバーとずれたまま残るので、全体を受け取り直す。
  */
-export const RULES = 2;
+export const RULES = 3;
 
 /** 続けて正解した回数（1 日に 1 回まで）ごとの、次に復習するまでの日数。間違えるとすぐ復習に入る */
 const INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
+
+/** 日付が変わっても、これより短ければ、夜を越えたとはみなさない */
+const OVERNIGHT = 8 * 60 * 60 * 1000;
+
+/** 前に解いてから、夜を越えた日数。日付が変わっても、数時間しかたっていなければ 0 */
+export const daysSince = ({ lastAt }: AnswerRecord, now: number) =>
+	now - lastAt < OVERNIGHT ? 0 : daysBetween(lastAt, now);
+
+/** 覚えきるまでの段の数。間隔をあけて思い出せるたびに、1 つ進む */
+export const MEMORY_STEPS = INTERVAL_DAYS.length - 1;
+
+/** 確かめた段の数。解いたその日に合っていただけでは、まだ 0 */
+export const memorySteps = (record: AnswerRecord | undefined) =>
+	Math.min(Math.max((record?.streak ?? 0) - 1, 0), MEMORY_STEPS);
 
 /** 1 問ごとの成績 */
 export interface AnswerRecord {
@@ -68,6 +82,7 @@ function nextStreak(
 	prev: AnswerRecord | undefined,
 	isCorrect: boolean,
 	key: string,
+	now: number,
 	isLatest: boolean,
 ) {
 	const streak = prev?.streak ?? 0;
@@ -75,7 +90,10 @@ function nextStreak(
 	if (!isLatest) return isCorrect ? streak : Math.min(streak, 1);
 	if (!isCorrect) return 0;
 	// 同じ日に何度も正解しても、日をまたいで覚えているかは分からないので、1 回だけ数える
-	return prev?.day === key ? Math.max(streak, 1) : streak + 1;
+	if (prev?.day === key) return Math.max(streak, 1);
+	// 間違えた日から夜を越えて思い出せたら、1 日の間隔はもう確かめたことになる
+	if (prev && streak === 0 && now - prev.lastAt >= OVERNIGHT) return 2;
+	return streak + 1;
 }
 
 export function applyAnswer(
@@ -104,7 +122,7 @@ export function applyAnswer(
 			[questionId]: {
 				seen: (prev?.seen ?? 0) + 1,
 				correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
-				streak: nextStreak(prev, isCorrect, key, isLatest),
+				streak: nextStreak(prev, isCorrect, key, now, isLatest),
 				missed: (prev?.missed ?? false) || !isCorrect,
 				first: prev ? firstTryCorrect(prev) : isCorrect,
 				lastAt: isLatest ? now : prev.lastAt,
