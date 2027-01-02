@@ -222,7 +222,10 @@ describe("分析", () => {
 			everMissed: 2,
 			notYetCorrectedSinceMiss: 1,
 		});
-		expect(status.upcoming[1]).toEqual({ day: jstDay(now + DAY), due: 1 });
+		expect(status.upcoming[3]).toEqual({
+			day: jstDay(now + 3 * DAY),
+			due: 1,
+		});
 	});
 
 	test("間違えた問題を、間違えたままのものから本文つきで返す", async () => {

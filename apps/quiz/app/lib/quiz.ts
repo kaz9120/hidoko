@@ -1,3 +1,4 @@
+import { dayKey, daysBetween } from "./exam";
 import {
 	EXAM_GENRE_IDS,
 	type GenreId,
@@ -5,6 +6,8 @@ import {
 	type TopicId,
 } from "./genres";
 import {
+	type AnswerRecord,
+	dueAt,
 	isDue,
 	type Progress,
 	type QuizMode,
@@ -20,8 +23,8 @@ export interface QuizItem {
 	options: string[];
 	/** 選んだ選択肢。まだなら undefined、「わからない」は null */
 	chosen?: string | null;
-	/** 早押しで、問題文の何文字目で押したか。まだなら null。早押しでなければ undefined */
-	stop?: number | null;
+	/** 復習で出した問題の、前に解いたときのこと。復習でなければ undefined */
+	last?: { days: number; correct: boolean };
 }
 
 /** 出題を始めたときの記録。解き終えたときに、何が進んだかを比べる */
@@ -56,6 +59,9 @@ export interface QuizRequest {
 	/** 挑戦状を送った人の正解数 */
 	rival?: number;
 }
+
+/** 練習で選ぶ範囲 */
+export type QuizRange = Pick<QuizRequest, "genre" | "topic" | "level">;
 
 /** 1 回の復習で出す、最も多い数。思い出すのは選ぶだけより疲れるので、すぐ終わる数にする */
 export const REVIEW_COUNT = 5;
@@ -101,7 +107,7 @@ function rotateGenres(
 	return picked.slice(0, count);
 }
 
-/** 正答率の低い分野と、間違えた問題が出やすいように重みを付けて選ぶ */
+/** 正答率の低い分野ほど出やすいように重みを付けて、まだ解いていない問題から選ぶ */
 function pickWeak(
 	pool: QuestionMeta[],
 	count: number,
@@ -118,14 +124,46 @@ function pickWeak(
 		topicMiss.set(k, 1 - smoothedAccuracy(t));
 	}
 	return pool
+		.filter((q) => !progress.records[q.id])
 		.map((q) => {
-			const r = progress.records[q.id];
 			const miss = topicMiss.get(key(q)) ?? 0.5;
-			const own = r ? (r.streak === 0 ? 2 : 1 / (1 + r.streak)) : 1;
 			// 重み付きの非復元抽出（Efraimidis–Spirakis）
-			return { q, order: random() ** (1 / (miss ** 2 * own)) };
+			return { q, order: random() ** (1 / miss ** 2) };
 		})
 		.sort((a, b) => b.order - a.order)
+		.slice(0, count)
+		.map(({ q }) => q);
+}
+
+/**
+ * 復習の時期が来た問題から選ぶ。たまっているときに広く薄く出すと、次に会うまでに忘れてしまうので、
+ * 一度思い出せた問題を先に出して覚えきり、残りは間違えたばかりの問題から出す。
+ */
+function pickReview(
+	pool: QuestionMeta[],
+	count: number,
+	progress: Progress,
+	now: number,
+	random: Random,
+) {
+	const today = dayKey(now);
+	const rank = ({ streak, lastAt }: AnswerRecord) =>
+		// 今日間違えた問題は、答えを見たばかりなので後に回す
+		streak > 0 ? 0 : dayKey(lastAt) === today ? 2 : 1;
+	return shuffle(
+		pool.flatMap((q) => {
+			const record = progress.records[q.id];
+			return isDue(record, now) ? [{ q, record }] : [];
+		}),
+		random,
+	)
+		.sort(
+			(a, b) =>
+				rank(a.record) - rank(b.record) ||
+				(a.record.streak > 0
+					? (dueAt(a.record) ?? 0) - (dueAt(b.record) ?? 0)
+					: b.record.lastAt - a.record.lastAt),
+		)
 		.slice(0, count)
 		.map(({ q }) => q);
 }
@@ -137,18 +175,13 @@ export function selectQuestions(
 	now: number,
 	random: Random = Math.random,
 ): QuestionMeta[] {
-	const pool = questions.filter(
-		(q) =>
-			(!request.genre || q.genre === request.genre) &&
-			(!request.topic || q.topic === request.topic) &&
-			(!request.level || q.level === request.level),
-	);
+	const pool = questions.filter(inRange(request));
 	switch (request.mode) {
 		case "review":
 			return shuffle(
-				pool.filter((q) => isDue(progress.records[q.id], now)),
+				pickReview(pool, request.count, progress, now, random),
 				random,
-			).slice(0, request.count);
+			);
 		case "weak":
 			return pickWeak(
 				// 時事は独立したジャンルなので、選んだときだけ出す
@@ -157,10 +190,15 @@ export function selectQuestions(
 				progress,
 				random,
 			);
-		case "train":
+		case "train": {
+			// 解いた問題は、選んだ範囲を解き終えるまで混ぜない
+			const fresh = hasUnseen(request, questions, progress)
+				? pool.filter((q) => !progress.records[q.id])
+				: pool;
 			return request.genre
-				? leastSeen(pool, progress, random).slice(0, request.count)
-				: rotateGenres(pool, request.count, progress, random);
+				? leastSeen(fresh, progress, random).slice(0, request.count)
+				: rotateGenres(fresh, request.count, progress, random);
+		}
 		// 前の版の「今日の学習」。途中の出題から続けて解くときに残っている
 		case "plan":
 		case "quick":
@@ -170,6 +208,26 @@ export function selectQuestions(
 			return rotateGenres(pool, request.count, progress, random);
 	}
 }
+
+const inRange =
+	({ genre, topic, level }: QuizRange) =>
+	(q: QuestionMeta) =>
+		(!genre || q.genre === genre) &&
+		(!topic || q.topic === topic) &&
+		(!level || q.level === level);
+
+/** 選んだ範囲に、まだ解いていない問題があるか */
+export const hasUnseen = (
+	range: QuizRange,
+	questions: QuestionMeta[],
+	progress: Progress,
+) =>
+	questions.some(
+		(q) =>
+			inRange(range)(q) &&
+			(range.genre !== undefined || isExamGenreId(q.genre)) &&
+			!progress.records[q.id],
+	);
 
 /** 結果の画面から続けて解くときの出題。数は、実際に出せる問題の数に合わせる */
 export function nextRequest(
@@ -181,6 +239,9 @@ export function nextRequest(
 	const quick: QuizRequest = { mode: "quick", count: 10 };
 	// 挑戦状の問題は解き終えたので、続きはおまかせで出す
 	if (mode === "challenge") return quick;
+	// 選んだ範囲に新しい問題が残っていなければ、解いた問題に戻らず、おまかせにする
+	if (mode === "train" && !hasUnseen(request, questions, progress))
+		return quick;
 	// 「あとで見る」と解き直しも復習に数えるので、選んだ問題の数を引き継がない
 	const count =
 		mode === "review" ? Math.min(request.count, REVIEW_COUNT) : request.count;
@@ -198,12 +259,27 @@ export function nextRequest(
 const NEEDS_OPTIONS =
 	/次の|どれ|正しい|適切|当てはまる|あてはまる|(含まれない|ていない|でない)[^、。]{0,6}(誰|どこ)か。$/;
 
+/**
+ * 復習で、問題文だけを見せておく時間（ミリ秒）。選択肢を見る前に、思い出す間を作る。
+ * 読み終わるころに出すので、長い問題文ほど長い。選択肢がないと解けない設問では待たせない。
+ */
+export const recallTime = (question: string) =>
+	NEEDS_OPTIONS.test(question)
+		? 0
+		: Math.min(1200 + question.length * 50, 4000);
+
+const lastOf = (record: AnswerRecord | undefined, now: number) =>
+	record && {
+		days: daysBetween(record.lastAt, now),
+		correct: record.streak > 0,
+	};
+
 export const createSession = (
 	request: QuizRequest,
 	selected: Question[],
 	now: number,
-	/** 早押しにする。選択肢がないと解けない問題は、初めから選択肢を出す */
-	buzz = false,
+	/** 復習にする。前の成績から、なぜ出したのかを添える */
+	progress?: Progress,
 	random: Random = Math.random,
 ): QuizSession => ({
 	mode: request.mode,
@@ -213,26 +289,19 @@ export const createSession = (
 	items: selected.map((q) => ({
 		questionId: q.id,
 		options: shuffle([q.answer, ...q.distractors], random),
-		...(buzz && !NEEDS_OPTIONS.test(q.question) ? { stop: null } : {}),
+		last: lastOf(progress?.records[q.id], now),
 	})),
 });
 
 /** 模試は最後にまとめて答え合わせをする。それ以外は 1 問ごとに解説を出す */
 export const revealsAtEnd = (session: QuizSession) => session.mode === "mock";
 
-const updateCurrent = (
+export const chooseOption = (
 	session: QuizSession,
-	change: Partial<QuizItem>,
+	chosen: string | null,
 ): QuizSession => ({
 	...session,
 	items: session.items.map((item, i) =>
-		i === session.index ? { ...item, ...change } : item,
+		i === session.index ? { ...item, chosen } : item,
 	),
 });
-
-export const chooseOption = (session: QuizSession, chosen: string | null) =>
-	updateCurrent(session, { chosen });
-
-/** 早押しのボタンを押した。問題文を止めて、選択肢を出す */
-export const pressBuzzer = (session: QuizSession, stop: number) =>
-	updateCurrent(session, { stop });

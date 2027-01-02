@@ -40,8 +40,10 @@ type Story = StoryObj<typeof meta>;
 /** @summary 答える前 */
 export const Idle: Story = {};
 
-/** @summary 早押しで、途中で押したところ */
-export const Buzzed: Story = { args: { stop: 18, onType: () => {} } };
+/** @summary 復習で、選択肢を見る前に思い出す間 */
+export const Recalling: Story = {
+	args: { isRecalling: true, last: { days: 1, correct: false } },
+};
 
 /** @summary 模試で選んだところ（正誤は出さない） */
 export const Chosen: Story = { args: { chosen: "京都府" } };

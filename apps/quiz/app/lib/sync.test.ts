@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { Device, TestApp } from "../../workers/test/harness";
 import type { Change } from "./changes";
 import { DEFAULT_GOAL } from "./coach";
-import { QUIZ_MODES } from "./progress";
+import { QUIZ_MODES, RULES } from "./progress";
 import { goalStore, progressStore, sessionStore } from "./store";
 import {
 	commit,
@@ -121,7 +121,7 @@ describe("ログインと同期", () => {
 		});
 		await sync();
 		expect(progressStore.get().records["art-001"].streak).toBe(1);
-		expect(JSON.parse(pc.storage.get(key) ?? "{}").rules).toBe(2);
+		expect(JSON.parse(pc.storage.get(key) ?? "{}").rules).toBe(RULES);
 	});
 
 	test("通信が切れていた間の解答は、つながったときに 1 度だけ届く", async () => {

@@ -6,7 +6,7 @@ import {
 	FlameIcon,
 	XIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
 	Button,
@@ -16,8 +16,8 @@ import {
 	Progress,
 } from "takibi-design-system";
 import { AnswerCard } from "~/components/answer-card";
-import { Buzzer } from "~/components/buzzer";
 import { LoadState } from "~/components/load-state";
+import { MemorySteps } from "~/components/memory-steps";
 import { QuestionCard } from "~/components/question-card";
 import { questionImageUrl } from "~/components/question-figure";
 import { QuizResult } from "~/components/quiz-result";
@@ -28,9 +28,10 @@ import { SECONDS_PER_QUESTION } from "~/lib/exam";
 import { correctRun, isRunMilestone } from "~/lib/highlights";
 import { useCopy, useLocalePath } from "~/lib/locale";
 import { preloadImage, preloadText } from "~/lib/preload";
+import { intervalDays, memorySteps } from "~/lib/progress";
 import { loadedQuestion, type Question } from "~/lib/questions";
-import { type QuizSession, revealsAtEnd } from "~/lib/quiz";
-import { answerCurrent, buzz, finishQuiz, moveTo } from "~/lib/quiz-actions";
+import { type QuizSession, recallTime, revealsAtEnd } from "~/lib/quiz";
+import { answerCurrent, finishQuiz, moveTo } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { progressStore, sessionStore, useHydrated } from "~/lib/store";
 import { commit } from "~/lib/sync";
@@ -97,7 +98,7 @@ function preloadQuestion(question: Question) {
 }
 
 function Playing({ session }: { session: QuizSession }) {
-	const { quiz, modes, buzz: buzzCopy } = useCopy();
+	const { quiz, modes, memory } = useCopy();
 	const path = useLocalePath();
 	const navigate = useNavigate();
 	const progress = progressStore.use();
@@ -108,19 +109,15 @@ function Playing({ session }: { session: QuizSession }) {
 	const answered = item.chosen !== undefined;
 	const revealed = answered && !atEnd;
 	const isLast = index === items.length - 1;
-	// 早押しで、答えが浮かぶのを待っている間
-	const waiting = item.stop === null && !answered;
-	const typed = useRef(0);
-	const onType = useCallback((count: number) => {
-		typed.current = count;
-	}, []);
-	// 2 度押ししたときに、下から出た選択肢や「わからない」を押したことにしない
-	const [settling, setSettling] = useState(false);
+	// 復習では、選択肢を見る前に思い出す間を作る。何番目の問題まで選択肢を出したかで持つ
+	const recall = item.last && question ? recallTime(question.question) : 0;
+	const [shownAt, setShownAt] = useState(-1);
+	const isRecalling = recall > 0 && shownAt !== index && !answered;
 	useEffect(() => {
-		if (!settling) return;
-		const timer = setTimeout(() => setSettling(false), 350);
+		if (!isRecalling) return;
+		const timer = setTimeout(() => setShownAt(index), recall);
 		return () => clearTimeout(timer);
-	}, [settling]);
+	}, [isRecalling, index, recall]);
 	const answerRef = useRef<HTMLDivElement>(null);
 	const nextRef = useRef<HTMLButtonElement>(null);
 	const headingRef = useRef<HTMLHeadingElement>(null);
@@ -135,13 +132,6 @@ function Playing({ session }: { session: QuizSession }) {
 		const upcoming = nextId ? loadedQuestion(nextId) : undefined;
 		if (upcoming) preloadQuestion(upcoming);
 	}, [nextId]);
-
-	const press = useCallback(() => {
-		buzz(typed.current);
-		setSettling(true);
-		// 押したボタンは消えるので、キーボードで選択肢へ進めるように、見出しへ移す
-		headingRef.current?.focus({ preventScroll: true });
-	}, []);
 
 	const next = () => (isLast ? finishQuiz() : moveTo(index + 1));
 
@@ -164,19 +154,12 @@ function Playing({ session }: { session: QuizSession }) {
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-			if (waiting) {
-				// ボタンに移っているときのスペースは、そのボタンを押す
-				if (e.key !== " " || e.target instanceof HTMLButtonElement) return;
-				e.preventDefault();
-				press();
-				return;
-			}
 			const option = items[index].options[Number(e.key) - 1];
-			if (option && !settling) answerCurrent(option);
+			if (option && !isRecalling) answerCurrent(option);
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [items, index, waiting, settling, press]);
+	}, [items, index, isRecalling]);
 
 	if (!question) {
 		// 収録から外れた問題が、保存した出題に残っている
@@ -204,6 +187,7 @@ function Playing({ session }: { session: QuizSession }) {
 		if (atEnd) return i === index ? "current" : "answered";
 		return correct ? "correct" : "wrong";
 	});
+	const record = progress.records[question.id];
 	const bookmarked = progress.bookmarks.includes(question.id);
 	return (
 		<div className="isolate flex min-h-dvh flex-col bg-surface text-fg">
@@ -261,9 +245,7 @@ function Playing({ session }: { session: QuizSession }) {
 				</div>
 			</header>
 
-			<main
-				className={`mx-auto flex w-full max-w-narrow flex-1 flex-col gap-4 px-5 pt-5 ${waiting ? "pb-72" : "pb-48"} ${settling ? "pointer-events-none" : ""}`}
-			>
+			<main className="mx-auto flex w-full max-w-narrow flex-1 flex-col gap-4 px-5 pt-5 pb-48">
 				<h1 className="sr-only" ref={headingRef} tabIndex={-1}>
 					{fill(quiz.number, {
 						mode: modes[session.mode],
@@ -287,8 +269,17 @@ function Playing({ session }: { session: QuizSession }) {
 							answerRef={answerRef}
 							chosen={item.chosen ?? null}
 							key={question.id}
+							last={item.last}
 							question={question}
-						/>
+						>
+							{item.last && (
+								<MemorySteps
+									days={item.last.days}
+									done={memorySteps(record)}
+									next={intervalDays(record)}
+								/>
+							)}
+						</AnswerCard>
 						{isCorrect && isRunMilestone(run) && (
 							<p className="motion-flare relative flex w-fit items-center gap-1.5 rounded-md bg-surface-raised px-3 py-1.5 font-semibold text-fg-strong text-sm">
 								<Sparks />
@@ -307,26 +298,24 @@ function Playing({ session }: { session: QuizSession }) {
 						chosen={item.chosen}
 						key={question.id}
 						onChoose={answerCurrent}
-						onType={onType}
+						isRecalling={isRecalling}
+						last={item.last}
 						options={item.options}
 						question={question}
-						stop={item.stop}
 					/>
 				)}
 			</main>
 
 			<div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 pb-[env(safe-area-inset-bottom)]">
 				<div
-					className={`absolute inset-x-0 bottom-0 -z-10 bg-linear-to-t from-surface via-surface to-transparent ${waiting ? "h-72" : "h-36"}`}
+					className={`absolute inset-x-0 bottom-0 -z-10 bg-linear-to-t from-surface via-surface to-transparent ${revealed && !isCorrect ? "h-44 via-70%" : "h-36"}`}
 				/>
-				{waiting && (
-					<div className="pointer-events-auto flex justify-center pb-4">
-						<Buzzer label={buzzCopy.press} onPress={press} />
-					</div>
+				{revealed && !isCorrect && (
+					<p className="text-center text-fg-muted text-sm">
+						{session.mode === "review" ? memory.stays : memory.added}
+					</p>
 				)}
-				<div
-					className={`mx-auto flex w-full max-w-narrow gap-3 px-5 pt-3 pb-6 ${settling ? "" : "pointer-events-auto"}`}
-				>
+				<div className="pointer-events-auto mx-auto flex w-full max-w-narrow gap-3 px-5 pt-3 pb-6">
 					{atEnd && index > 0 && (
 						<Button
 							aria-label={quiz.previous}

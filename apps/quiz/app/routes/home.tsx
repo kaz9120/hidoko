@@ -118,14 +118,16 @@ export default function Home() {
 				)}
 				<section aria-label={home.moreWays} className="grid grid-cols-3">
 					<Way
-						detail={fill(copy.buzz.count, {
-							count: Math.min(due, REVIEW_COUNT),
-						})}
+						detail={
+							due > 0
+								? fill(home.missed, { count: Math.min(due, REVIEW_COUNT) })
+								: questions(0)
+						}
 						onClick={() => start({ mode: "review", count: REVIEW_COUNT })}
 						title={modes.review}
 					/>
 					<Way
-						detail={questions(WEAK_COUNT)}
+						detail={fill(home.weak, { count: WEAK_COUNT })}
 						onClick={() => start({ mode: "weak", count: WEAK_COUNT })}
 						title={modes.weak}
 					/>

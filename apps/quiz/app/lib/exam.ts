@@ -20,6 +20,13 @@ export const dayKey = (time: number) => {
 	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
+/** 端末の時刻での日付で数えて、何日たったか */
+export const daysBetween = (from: number, to: number) =>
+	Math.round(
+		(new Date(to).setHours(0, 0, 0, 0) - new Date(from).setHours(0, 0, 0, 0)) /
+			(24 * 60 * 60 * 1000),
+	);
+
 /** 端末の時刻での、日付と時刻 */
 export const formatTime = (locale: Locale, time: number) =>
 	new Intl.DateTimeFormat(locale, {

@@ -11,9 +11,10 @@ import {
 } from "~/lib/genres";
 import { useCopy } from "~/lib/locale";
 import { isLevel, LEVELS, QUESTION_INDEX } from "~/lib/question-index";
+import { hasUnseen } from "~/lib/quiz";
 import { useStartQuiz } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
-import { useHydrated } from "~/lib/store";
+import { progressStore, useHydrated } from "~/lib/store";
 
 export const meta = pageMeta((copy) => copy.train);
 
@@ -47,6 +48,14 @@ export default function Train() {
 	);
 	const level =
 		isLevel(levelParam) && levels.includes(levelParam) ? levelParam : undefined;
+
+	const progress = progressStore.use();
+	// 新しい問題がなくなったら、同じ問題に戻ることをボタンの言葉で知らせる
+	const isFinished = !hasUnseen(
+		{ genre, topic, level },
+		QUESTION_INDEX,
+		progress,
+	);
 
 	const select = (next: { genre?: string; topic?: string; level?: number }) =>
 		setParams(
@@ -160,7 +169,7 @@ export default function Train() {
 						onClick={() => start({ mode: "train", genre, topic, level, count })}
 						size="lg"
 					>
-						{train.start}
+						{isFinished ? train.again : train.start}
 					</Button>
 				</div>
 			</div>

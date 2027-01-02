@@ -19,8 +19,9 @@ const PROSE =
 	/\/homepage\/app\/data\/|\/(about|privacy|terms|legal-page|(privacy|terms)-content)\.tsx$/;
 // og-templates は、カバー画像に描く字と、字の種類の表を持つ。
 // notes/lint は、日本語の文章の癖を探す言葉と、AI に返す直し方を持つ。
+// quiz の lib/contrast は、問題の解説を読み分けるための助詞を持つ。
 const SKIP =
-	/\.(test|stories)\.tsx?$|\/test\/|\/app\/copy\/|\/lib\/og-templates\/|\/notes\/lint\.ts$/;
+	/\.(test|stories)\.tsx?$|\/test\/|\/app\/copy\/|\/lib\/og-templates\/|\/notes\/lint\.ts$|\/quiz\/app\/lib\/contrast\.ts$/;
 
 /** 開発者だけが見る、ログと例外の文か */
 function isForDevelopers(node: ts.Node): boolean {

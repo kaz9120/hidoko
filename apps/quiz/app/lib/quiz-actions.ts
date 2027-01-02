@@ -10,7 +10,6 @@ import { loadedQuestion, loadQuestions, type Question } from "./questions";
 import {
 	chooseOption,
 	createSession,
-	pressBuzzer,
 	type QuizRequest,
 	revealsAtEnd,
 	type SessionStart,
@@ -53,8 +52,8 @@ async function startQuiz(
 			request,
 			questions,
 			startedAt,
-			// 選んだ問題の解き直しは、答えを見たばかりのこともあるので、ふつうの 4 択にする
-			request.mode === "review" && !ids,
+			// 自分で選んだ問題は、なぜ出たのかが分かっているので、理由を添えない
+			request.mode === "review" && !ids ? progressStore.get() : undefined,
 		),
 		before: startOf(startedAt),
 	});
@@ -115,13 +114,6 @@ export function answerCurrent(chosen: string | null) {
 		}
 	}
 	sessionStore.set(chooseOption(session, chosen));
-}
-
-/** 早押しのボタンを押す。stop は、そのとき出ていた問題文の長さ */
-export function buzz(stop: number) {
-	sessionStore.update((s) =>
-		s?.items[s.index].stop === null ? pressBuzzer(s, stop) : s,
-	);
 }
 
 export function moveTo(index: number) {
