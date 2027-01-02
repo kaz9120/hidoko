@@ -189,3 +189,141 @@ test("テーマを選び、共有のリンクを開ける。テーマのコー�
 	await expect(page.getByRole("link", { name: "テーマを開く" })).toBeVisible();
 	await check(page, page.url());
 });
+
+const TALK = `import { defineScene, defineTalk } from "@hokuchi/stage";
+import photo from "./assets/photo.svg";
+const text = (id) => defineScene({ id, steps: 1, Component: () => <p>{id}</p> });
+const last = defineScene({
+	id: "last",
+	steps: 1,
+	Component: () => <img src={photo} alt="焚き火の写真" />,
+});
+export default defineTalk({
+	title: "薪の話",
+	scenes: [text("one"), text("two"), text("three"), last],
+});
+`;
+const BOARD = `# 薪の話
+聴衆: 火を見たい人
+持ち時間: 10 分
+
+## 1. はじめに
+
+### one — 一つ目
+
+1. 薪の山
+   > はじめの話
+
+### two — 二つ目
+
+1. 斧
+
+### three — 三つ目
+
+1. 火
+
+### last — 四つ目
+
+1. 写真
+`;
+const PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="red"/></svg>`;
+
+test("絵コンテで話すことを直し、回線が切れても最後まで発表できる", async ({
+	page,
+}) => {
+	await signIn(page);
+	const id = await page.evaluate(
+		async ([talk, board, photo]) => {
+			const call = async (method: string, path: string, body: BodyInit) => {
+				const res = await fetch(`/api/works${path}`, { method, body });
+				if (!res.ok) throw new Error(`${method} ${path}: ${res.status}`);
+				return res;
+			};
+			const work = JSON.stringify({ kind: "talk", title: "薪の話" });
+			const { id } = await (await call("POST", "", work)).json();
+			const write = async (path: string, body: string) => {
+				const url = `/api/works/${id}/file?path=${path}`;
+				const { updatedAt } = await (await fetch(url)).json();
+				await call("PUT", `/${id}/file?path=${path}&base=${updatedAt}`, body);
+			};
+			await call("POST", `/${id}/assets?path=assets/photo.svg`, photo);
+			await write("storyboard.md", board);
+			await write("talk.tsx", talk);
+			return id as string;
+		},
+		[TALK, BOARD, PHOTO] as const,
+	);
+
+	const url = `${ORIGINS.studio}/works/${id}`;
+	await page.goto(url);
+	const note = page.getByRole("textbox", { name: "話すこと one/0" });
+	await expect(note).toHaveValue("はじめの話");
+	await page.getByRole("button", { name: "絵コンテ" }).click();
+	await expect(page.getByText("聴衆: 火を見たい人")).toBeVisible();
+	await page
+		.getByRole("textbox", { name: "話すこと two/0" })
+		.fill("斧の話\n\nそれから、薪の話");
+	await note.fill("焚き火の話");
+	const saved = async () => {
+		const res = await page.request.get(
+			`${ORIGINS.studio}/api/works/${id}/file?path=storyboard.md`,
+		);
+		return (await res.json()).body as string;
+	};
+	const twoNoted = BOARD.replace(
+		"1. 斧",
+		"1. 斧\n   > 斧の話\n   >\n   > それから、薪の話",
+	);
+	await expect.poll(saved).toBe(twoNoted);
+
+	// 書いている間に AI がほかの所を変えても、両方が残る
+	await page.evaluate(async (path) => {
+		const { body, updatedAt } = await (await fetch(path)).json();
+		const next = body.replace("火を見たい人", "薪を割る人");
+		await fetch(`${path}&base=${updatedAt}`, { method: "PUT", body: next });
+	}, `/api/works/${id}/file?path=storyboard.md`);
+
+	// 欄を離れると保存する。画面の文字を押すと、スライドのその状態が開く
+	await page.getByRole("button", { name: "斧" }).click();
+	await expect(
+		page.getByRole("textbox", { name: "話すこと two/0" }),
+	).toHaveValue("斧の話\n\nそれから、薪の話");
+	// 保存が終わる前にページを閉じようとすると、ブラウザが確かめる。ここでは終わるのを待つ
+	await expect
+		.poll(saved)
+		.toBe(
+			twoNoted
+				.replace("火を見たい人", "薪を割る人")
+				.replace("はじめの話", "焚き火の話"),
+		);
+	await check(page, url);
+	await expect(note).toHaveValue("焚き火の話");
+	await page.getByRole("button", { name: "絵コンテ" }).click();
+	await expect(page.getByText("聴衆: 薪を割る人")).toBeVisible();
+	await page.getByRole("button", { name: "スライド", exact: true }).click();
+
+	const play = await page
+		.getByRole("link", { name: "再生" })
+		.getAttribute("href");
+	// Playwright は route を使っている間、ブラウザのキャッシュを切る。すると読み終えた画像を
+	// 取り直す、実際にはない状態になるので、fixtures.ts の仕掛けを外してから発表を開く
+	await page.context().unrouteAll();
+	await page.context().setExtraHTTPHeaders({});
+	// 画像を最後まで読んでから、回線が切れたことにする
+	const loaded = page.waitForEvent("requestfinished", (req) =>
+		req.url().includes("/_deck/a/"),
+	);
+	await page.goto(play ?? "");
+	await loaded;
+	const stage = page.frameLocator("#stage");
+	await expect(stage.locator(".pan").first()).toBeVisible();
+	await expect(stage.locator(".warmup")).toHaveCount(0);
+	await page.context().setOffline(true);
+	for (let i = 0; i < 3; i++) await stage.locator("body").press("ArrowRight");
+	const photo = stage.getByRole("img", { name: "焚き火の写真" }).first();
+	await expect(photo).toBeInViewport();
+	expect(
+		await photo.evaluate((img: HTMLImageElement) => img.naturalWidth),
+	).toBe(40);
+	await page.context().setOffline(false);
+});

@@ -35,11 +35,14 @@ export function useSave(draft: Draft) {
 }
 
 export function SaveButton({ draft }: { draft: Draft }) {
-	const { save } = useSave(draft);
+	const { save, overwrite } = useSave(draft);
 	return (
-		<Button disabled={!draft.dirty || draft.saving} onClick={save}>
-			{useCopy().article.save}
-		</Button>
+		<>
+			<Button disabled={!draft.dirty || draft.saving} onClick={save}>
+				{useCopy().article.save}
+			</Button>
+			<ConflictDialog draft={{ ...draft, overwrite }} />
+		</>
 	);
 }
 
@@ -60,30 +63,33 @@ export function TextEditor({ draft, label, ref, onFiles }: TextEditorProps) {
 		onFiles(files);
 	};
 	return (
-		<>
-			<Textarea
-				aria-label={label}
-				className="min-h-[60dvh] resize-none px-4 py-3 text-base leading-[1.9]"
-				onChange={(e) => draft.setBody(e.target.value)}
-				onDrop={(e) => take(e, e.dataTransfer)}
-				onKeyDown={(e) => {
-					if ((e.metaKey || e.ctrlKey) && e.key === "s") {
-						e.preventDefault();
-						if (draft.dirty) save();
-					}
-				}}
-				onPaste={(e) => take(e, e.clipboardData)}
-				ref={ref}
-				value={draft.body}
-			/>
-			<ConflictDialog draft={draft} />
-		</>
+		<Textarea
+			aria-label={label}
+			className="min-h-[60dvh] resize-none px-4 py-3 text-base leading-[1.9]"
+			onChange={(e) => draft.setBody(e.target.value)}
+			onDrop={(e) => take(e, e.dataTransfer)}
+			onKeyDown={(e) => {
+				if ((e.metaKey || e.ctrlKey) && e.key === "s") {
+					e.preventDefault();
+					if (draft.dirty) save();
+				}
+			}}
+			onPaste={(e) => take(e, e.clipboardData)}
+			ref={ref}
+			value={draft.body}
+		/>
 	);
 }
 
-function ConflictDialog({ draft }: { draft: Draft }) {
+/** ほかで書き換えられていたときに、どちらを残すかを選ぶ */
+export function ConflictDialog({
+	draft,
+}: {
+	draft: Pick<Draft, "conflict" | "saving" | "discard"> & {
+		overwrite: () => Promise<unknown>;
+	};
+}) {
 	const { article } = useCopy();
-	const { overwrite } = useSave(draft);
 	return (
 		<AlertDialog open={draft.conflict}>
 			<AlertDialogContent>
@@ -97,7 +103,7 @@ function ConflictDialog({ draft }: { draft: Draft }) {
 					<Button onClick={draft.discard} variant="secondary">
 						{article.keepTheirs}
 					</Button>
-					<Button disabled={draft.saving} onClick={overwrite}>
+					<Button disabled={draft.saving} onClick={draft.overwrite}>
 						{article.keepMine}
 					</Button>
 				</AlertDialogFooter>

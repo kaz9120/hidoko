@@ -11,6 +11,12 @@ import { PLANS } from "../plans";
 import { cleanUp, Store } from "../store";
 import { keepInside } from "../talks/capture";
 import { draftUrl } from "../talks/deck";
+import {
+	noteOf,
+	parseStoryboard,
+	talkSeconds,
+	withNote,
+} from "../talks/storyboard";
 import { createWork } from "../works";
 import { DECK, ORIGIN, TestApp } from "./harness";
 
@@ -668,4 +674,85 @@ test("AI は、テーマを作り、選び、リンクから足せる。共有�
 	await expect(
 		ann.call("update_work", { work_id: sea.id, no_sharing: false }),
 	).rejects.toThrow();
+});
+
+describe("絵コンテ", () => {
+	const BOARD = `# 焚き火の話
+聴衆: 火を見たい人
+持ち時間: 10 分
+
+## 1. はじめに
+
+### cover — 表紙
+伝えること: 火は育つ
+
+1. 題
+   > 山本です。
+   >
+   > 火の話をします。
+2. 〔実物〕薪の写真
+
+### end — 終わり
+
+1. ありがとう
+   > おしまい
+`;
+
+	test("話すことだけを書き換え、ほかの行は変えない", () => {
+		expect(noteOf(BOARD, "cover/0")).toBe("山本です。\n\n火の話をします。");
+		expect(noteOf(BOARD, "cover/1")).toBe("");
+		expect(noteOf(BOARD, "cover/2")).toBeNull();
+		expect(withNote(BOARD, "gone/0", "a")).toBeNull();
+
+		const added = withNote(BOARD, "cover/1", "1. これは薪\n\n# です\n");
+		expect(added).toBe(
+			BOARD.replace(
+				"薪の写真\n",
+				"薪の写真\n   > 1. これは薪\n   >\n   > # です\n",
+			),
+		);
+		expect(noteOf(added ?? "", "cover/1")).toBe("1. これは薪\n\n# です");
+		expect(withNote(added ?? "", "cover/1", " ")).toBe(BOARD);
+		expect(withNote(BOARD, "cover/0", noteOf(BOARD, "cover/0") ?? "")).toBe(
+			BOARD,
+		);
+	});
+
+	test("持ち時間を読み、ほかの覚え書きは入れない", () => {
+		const board = parseStoryboard(BOARD);
+		expect(board.minutes).toBe(10);
+		expect(board.scenes[0]?.notes).toEqual([
+			"山本です。\n\n火の話をします。",
+			"",
+		]);
+		expect(JSON.stringify(board)).not.toMatch(/火を見たい人|火は育つ/);
+		expect(parseStoryboard("time: 5 min").minutes).toBe(5);
+		expect(parseStoryboard("# 題").minutes).toBeNull();
+	});
+
+	test("話す長さは、日本語の字数と英語の語数から見積もる", () => {
+		expect(talkSeconds("あ".repeat(350))).toBe(60);
+		expect(talkSeconds("、。 「」".repeat(50))).toBe(0);
+		expect(talkSeconds("wood ".repeat(130))).toBe(60);
+	});
+
+	test("画面は、絵コンテとほかの文章を読める。ほかの人のものは読めない", async () => {
+		const { ann, id, get } = await create("talk");
+		const mcp = await connect();
+		const write = (path: string, content: string) =>
+			mcp.call("write_file", { work_id: id, path, content });
+		await write("storyboard.md", BOARD);
+		await write("plot.md", "案");
+		const { talk } = await get();
+		expect(talk?.storyboard?.body).toBe(BOARD);
+		expect(talk?.docs).toEqual(["plot.md"]);
+
+		const path = `/api/works/${id}/file?path=plot.md`;
+		const file = (await (await ann.request(path)).json()) as TextFile;
+		expect(file.body).toBe("案");
+		expect((await ann.request(`${path}x`)).status).toBe(404);
+		app.db.run("INSERT INTO members (user_id) VALUES ('bob')");
+		const bob = await app.device("bob");
+		expect((await bob.request(path)).status).toBe(404);
+	});
 });

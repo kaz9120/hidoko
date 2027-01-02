@@ -71,6 +71,8 @@ export type TalkDef = {
 	/** ブランド枠と同じ層に足すもの。章の案内など */
 	overlay?: ComponentType<FrameProps>;
 	scenes: SceneDef[];
+	/** 持ち時間（分）。絵コンテから入る */
+	minutes?: number;
 	/**
 	 * トーク全体を通して残る層。背景や、シーンをまたいで育つ物 (8 枠の列が 20 年の並びになる、など) を置く。
 	 * シーンの下に 1 つだけ描かれ、シーンが変わっても組み立て直されない。いまの位置は useWorld() で読む

@@ -56,7 +56,9 @@ INSERT INTO members (user_id) VALUES ('<hidoko-id の利用者の id>');
 - 保存のときに、ファイルごとに JavaScript へ変える（[workers/talks/compile.ts](workers/talks/compile.ts)）。ブラウザの中で [stage/player.tsx](stage/player.tsx) がつなぐ。
 - 部品と再生は [stage](stage) にある。使い方は AI に渡す文書（[workers/talks/reference.txt](workers/talks/reference.txt)）にまとめてあるので、部品を変えたら直す。
 - 検査と撮影は Browser Run で行う（[workers/talks/capture.ts](workers/talks/capture.ts)）。
-- 覚え書き（`storyboard.md` のほかの `.md` と、絵コンテの「聴衆: 」のような行）は、共有したスライドに入れない。
+- 覚え書き（`storyboard.md` のほかの `.md` と、絵コンテの「聴衆: 」のような行）は、共有したスライドに入れない。持ち時間だけは、発表者ビューが読むので入る。
+- 作品の画面で、絵コンテとほかの `.md` を読める。話すことはその場で直せ、保存するのは絵コンテのその行だけ（[app/lib/notes.ts](app/lib/notes.ts)）。画面に出すことと構成は、スライドのコードとそろえる必要があるので、AI に頼む。
+- 再生と発表者ビューは、開いたときに全部の状態の画像と書体を読む（[stage/runtime/warmup.tsx](stage/runtime/warmup.tsx)）。会場の回線が切れても、開き直さなければ最後まで見せられる。
 
 ## テーマ
 

@@ -25,6 +25,8 @@ export function useTalkPreview(
 	const [broken, setBroken] = useState(false);
 	const windows = useRef(new Map<number, HTMLIFrameElement>());
 	const at = useRef<string | null>(null);
+	/** 一度でも位置を知らせてきた版 */
+	const arrived = useRef(new Set<number>());
 	// URL は 1 時間ごとに変わる。開いているものは動き続けるので、中身が変わるまで開き直さない
 	const latestUrl = useRef(url);
 	latestUrl.current = url;
@@ -89,7 +91,17 @@ export function useTalkPreview(
 					),
 				);
 			} else if (message.type === "stage:at") {
+				const isFirst = !arrived.current.has(from);
+				arrived.current.add(from);
 				show(from);
+				// 裏で開いている間に先へ送られていたら、開いた所へ戻さず、いまの所へ連れていく
+				const openedAt = decodeURIComponent(frame.src.split("#/")[1] ?? "");
+				const now = at.current;
+				if (isFirst && now && now !== openedAt && message.state === openedAt) {
+					const command: PageCommand = { type: "page:at", state: now };
+					frame.contentWindow?.postMessage(command, "*");
+					return;
+				}
 				at.current = message.state;
 				setState(message.state);
 				sync.current?.tell(message.state);
@@ -111,10 +123,21 @@ export function useTalkPreview(
 		};
 	}, [version, playUrl]);
 
+	/** その状態へ送る。再生や発表者ビューの窓も付いてくる */
+	const goTo = (to: string) => {
+		// 入れ替えの途中で届かなくても、新しいほうが開いたときに連れていく
+		at.current = to;
+		const command: PageCommand = { type: "page:at", state: to };
+		for (const frame of windows.current.values()) {
+			frame.contentWindow?.postMessage(command, "*");
+		}
+	};
+
 	return {
 		frames,
 		windows,
 		state,
+		goTo,
 		/** 公開の欄に入れる題や日付。いまの版が動かない間は null */
 		info: broken ? null : (frames.find((f) => f.shown)?.info ?? null),
 	};
