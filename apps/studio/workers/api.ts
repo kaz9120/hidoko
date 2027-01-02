@@ -2,6 +2,7 @@
 
 import * as z from "zod";
 import { ARTICLE, importNote, noteKey } from "./notes/import";
+import { type Limits, PLANS, type Plan } from "./plans";
 import {
 	type FileInfo,
 	MAX_ASSET,
@@ -57,6 +58,12 @@ export interface WorkDetail extends WorkItem {
 			ready: boolean;
 		} | null;
 	} | null;
+}
+
+export interface PlanDetail {
+	plan: Plan;
+	used: { storage: number; checks: number };
+	limits: Record<Plan, Limits>;
 }
 
 const toItem = (work: Work): WorkItem => ({
@@ -219,6 +226,10 @@ const ROUTES: Record<string, Handler> = {
 		await publish(env, store, id, await bodyOf(request, PublishBody));
 	},
 	"DELETE works/:id/publish": ({ env, store, id }) => unpublish(env, store, id),
+	"GET plan": async ({ store }): Promise<PlanDetail> => ({
+		...(await store.usage()),
+		limits: PLANS,
+	}),
 	"GET guides": async ({ store }) => {
 		const { id } = await store.guides();
 		const files = await store.files(id);
@@ -241,6 +252,7 @@ const STATUS: Record<StoreError["code"], number> = {
 	invalid: 400,
 	conflict: 409,
 	too_large: 413,
+	over_plan: 507,
 };
 
 /** /api/ の下。ログインと利用の許可は、呼ぶ側で確かめてある */

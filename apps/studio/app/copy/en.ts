@@ -26,6 +26,7 @@ export const en = {
 		open: "Menu",
 		guides: "Writing guides",
 		connect: "Connect AI",
+		plan: "Plan",
 		account: "Account",
 		logout: "Log out",
 	},
@@ -136,6 +137,21 @@ export const en = {
 		claudeCodeLead: "Adds the connection and the writing skills.",
 	},
 
+	plan: {
+		page: "Plan",
+		storage: "Storage",
+		checks: "AI slide checks this month",
+		used: "{used} of {limit}",
+		free: "Free",
+		plus: "Plus",
+		unlimited: "Unlimited",
+		freePrice: "¥0",
+		plusPrice: "¥500 a month",
+		checksLimit: "{count} AI slide checks a month",
+		current: "Current plan",
+		soon: "Coming soon",
+	},
+
 	errors: {
 		default: "Something went wrong. Try again.",
 		offline: "Couldn’t connect. Check your connection and try again.",
@@ -143,6 +159,8 @@ export const en = {
 		notFound: "Page not found",
 		workNotFound: "This work doesn’t exist",
 		tooLarge: "Images can be up to 20 MB",
+		storageFull:
+			"Your storage is full. Delete images or works you no longer need.",
 		notImage: "This file type isn’t supported",
 		notNote: "Enter the URL of a published note article",
 		copyFailed: "Couldn’t copy",

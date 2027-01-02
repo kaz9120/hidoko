@@ -122,12 +122,14 @@ export async function importNote(
 	const blocks = parseNote(source);
 	const paths = new Map<string, string>();
 	const missing: string[] = [];
+	let full: StoreError | undefined;
 	const bring = async (src: string, urls = [src]) => {
 		try {
 			paths.set(src, await importImage(store, id, urls));
 		} catch (err) {
 			console.error("[studio] image import failed", err);
 			missing.push(src);
+			if (err instanceof StoreError && err.code === "over_plan") full = err;
 		}
 	};
 	for (const src of new Set(imagesOf(blocks))) await bring(src);
@@ -148,5 +150,7 @@ export async function importNote(
 		url: source.note_url,
 		date: source.publish_at.slice(0, 10),
 	});
+	// 文章は取り込んでおき、画像が足りない訳を伝える
+	if (full) throw full;
 	return { work, missing };
 }

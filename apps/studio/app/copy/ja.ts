@@ -33,6 +33,7 @@ export const ja: Translation<typeof en> = {
 		open: "メニュー",
 		guides: "書き方の手引き",
 		connect: "AI とつなぐ",
+		plan: "プラン",
 		account: "アカウント",
 		logout: "ログアウト",
 	},
@@ -162,6 +163,25 @@ export const ja: Translation<typeof en> = {
 		claudeCodeLead: "接続と、書くための skill が入ります。",
 	},
 
+	// プランと使用量
+	plan: {
+		page: "プラン",
+		storage: "容量",
+		// AI がスライドを検査、撮影した回数
+		checks: "今月の AI によるスライド確認",
+		used: "{used} / {limit}",
+		free: "フリー",
+		plus: "プラス",
+		// 作者だけのプラン。選択肢には出さない
+		unlimited: "無制限",
+		freePrice: "0 円",
+		plusPrice: "月 500 円",
+		checksLimit: "AI によるスライド確認 月 {count} 回",
+		current: "利用中",
+		// まだ申し込めないプランに出す
+		soon: "準備中",
+	},
+
 	// うまくいかなかったとき
 	errors: {
 		default: "うまくいきませんでした。もう一度お試しください。",
@@ -171,6 +191,8 @@ export const ja: Translation<typeof en> = {
 		notFound: "ページが見つかりません",
 		workNotFound: "この作品はありません",
 		tooLarge: "画像は 20 MB までです",
+		storageFull:
+			"容量がいっぱいです。使っていない画像か作品を削除してください。",
 		notImage: "この種類のファイルは使えません",
 		notNote: "公開した note の記事の URL を入力してください",
 		copyFailed: "コピーできませんでした",

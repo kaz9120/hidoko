@@ -1,3 +1,4 @@
+import type { Store } from "../store";
 import type { Env } from "../types";
 import { DeckError, withShots } from "./capture";
 import { STORYBOARD, sourceProblems } from "./compile";
@@ -10,11 +11,13 @@ export const previewUrl = (env: Env, previewKey: string) =>
 /** スライドの検査。ブラウザで開く前に分かる間違いがあれば、そこで返す */
 export async function checkTalk(
 	env: Env,
+	store: Store,
 	work: { id: string; preview_key: string },
 ) {
 	const files = await deckFiles(env, work.id);
 	const problems = sourceProblems(files);
 	if (problems.length > 0) return { ok: false, problems };
+	await store.countCheck();
 	try {
 		return await withShots(
 			env,

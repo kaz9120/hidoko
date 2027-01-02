@@ -1,10 +1,14 @@
+import { Database } from "bun:sqlite";
 import { beforeEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
 	Client,
 	StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import type { TextFile, WorkDetail, WorkItem } from "../api";
-import { cleanUp } from "../store";
+import type { PlanDetail, TextFile, WorkDetail, WorkItem } from "../api";
+import { PLANS } from "../plans";
+import { cleanUp, Store } from "../store";
 import { ORIGIN, SLIDES, TestApp } from "./harness";
 
 let app: TestApp;
@@ -458,4 +462,180 @@ test("アカウントを消した人の作品は、片づけのときに消え�
 			n: 0,
 		});
 	}
+});
+
+describe("プラン", () => {
+	const MB = 1024 * 1024;
+	const setPlan = (plan: string) =>
+		app.db.run("UPDATE members SET plan = ? WHERE user_id = 'ann'", [plan]);
+	/** 置いてあるファイルの大きさを、実物を置かずに変える */
+	const resize = (path: string, size: number) =>
+		app.db.run("UPDATE files SET size = ? WHERE path = ?", [size, path]);
+	type Ann = Awaited<ReturnType<typeof create>>["ann"];
+	const add = async (ann: Ann, id: string, name: string, body = PNG) =>
+		(
+			await ann.request(`/api/works/${id}/assets?path=assets/${name}.png`, {
+				method: "POST",
+				body,
+			})
+		).status;
+	const planOf = async (ann: Ann) =>
+		(await (await ann.request("/api/plan")).json()) as PlanDetail;
+
+	test("足した人はフリーで始まり、前からの人（作者）は無制限になる", async () => {
+		const ann = await app.device("ann");
+		expect((await planOf(ann)).plan).toBe("free");
+
+		const db = new Database(":memory:");
+		const dir = join(import.meta.dir, "../../migrations");
+		db.exec(readFileSync(join(dir, "0001_works.sql"), "utf8"));
+		db.run("INSERT INTO members (user_id) VALUES ('kaz')");
+		db.exec(readFileSync(join(dir, "0002_plans.sql"), "utf8"));
+		expect(db.query("SELECT plan FROM members").all()).toEqual([
+			{ plan: "unlimited" },
+		]);
+	});
+
+	test("容量がいっぱいなら、画像は断り、文章は直せる", async () => {
+		const { ann, id } = await create("article");
+		const mcp = await connect();
+		expect(await add(ann, id, "a")).toBe(200);
+		resize("assets/a.png", PLANS.free.storage);
+		expect(await add(ann, id, "b")).toBe(507);
+		expect(app.bucket.objects.size).toBe(1);
+		await expect(
+			mcp.call("create_upload", { work_id: id, path: "assets/b.png" }),
+		).rejects.toThrow("500 of 500 MB");
+		await mcp.call("write_file", {
+			work_id: id,
+			path: "article.md",
+			content: "火を起こす",
+		});
+		// 小さなものへの置き換えと、上のプランでは置ける
+		expect(await add(ann, id, "a", Uint8Array.of(1, 2))).toBe(200);
+		expect(await add(ann, id, "b")).toBe(200);
+		resize("assets/a.png", PLANS.free.storage);
+		setPlan("plus");
+		expect(await add(ann, id, "c")).toBe(200);
+		resize("assets/a.png", PLANS.plus.storage);
+		expect(await add(ann, id, "d")).toBe(507);
+		setPlan("unlimited");
+		expect(await add(ann, id, "d")).toBe(200);
+	});
+
+	test("文章も、余裕を超えては増やせない", async () => {
+		const { ann, id } = await create("article");
+		await add(ann, id, "a");
+		resize("assets/a.png", PLANS.free.storage + 10 * MB);
+		await expect(
+			(await connect()).call("write_file", {
+				work_id: id,
+				path: "article.md",
+				content: "火",
+			}),
+		).rejects.toThrow("storage is full");
+	});
+
+	test("写した画像は 1 つと数え、ほかの人の分は数えない", async () => {
+		const { ann, id } = await create("article");
+		const other = await create("article");
+		await add(ann, id, "a");
+		await (await connect()).call("copy_files", {
+			from_work_id: id,
+			to_work_id: other.id,
+			prefix: "assets/a",
+		});
+		expect((await planOf(ann)).used.storage).toBe(PNG.length);
+		app.db.run("INSERT INTO members (user_id) VALUES ('bob')");
+		const bob = await app.device("bob");
+		expect((await planOf(bob)).used).toEqual({ storage: 0, checks: 0 });
+	});
+
+	test("スライドの検査は、今月の回数を使い切ると断る", async () => {
+		await create("talk");
+		const store = new Store(app.env, "ann");
+		const ann = await app.device("ann");
+		await store.countCheck();
+		expect((await planOf(ann)).used.checks).toBe(1);
+		app.db.run("UPDATE checks SET count = ?", [PLANS.free.checks - 1]);
+		await store.countCheck();
+		await expect(store.countCheck()).rejects.toThrow("all 100 slide checks");
+		expect((await planOf(ann)).used.checks).toBe(PLANS.free.checks);
+		setPlan("unlimited");
+		await store.countCheck();
+		setPlan("free");
+		app.db.run("UPDATE checks SET month = '2026-01'");
+		await store.countCheck();
+		expect((await planOf(ann)).used.checks).toBe(1);
+	});
+
+	test("書き間違いのあるスライドの検査は、回数に数えない", async () => {
+		const { ann, id } = await create("talk");
+		const mcp = await connect();
+		await mcp.call("write_file", {
+			work_id: id,
+			path: "talk.tsx",
+			content: "export default (",
+		});
+		await mcp.call("check_work", { work_id: id });
+		await mcp.call("view_slides", { work_id: id }).catch(() => {});
+		expect((await planOf(ann)).used.checks).toBe(0);
+	});
+
+	test("古い画像の片づけは、いま使っているもの、公開中のもの、作者の分を残す", async () => {
+		const DAY = 24 * 60 * 60_000;
+		const { ann, id } = await create("talk");
+		const other = await create("article");
+		for (const name of ["gone", "copied", "released", "recent"]) {
+			await add(ann, id, name);
+		}
+		const key = (name: string) =>
+			(
+				app.db
+					.query(
+						"SELECT asset FROM files WHERE path = ? UNION SELECT asset FROM versions WHERE path = ?",
+					)
+					.get(`assets/${name}.png`, `assets/${name}.png`) as { asset: string }
+			).asset;
+		const keys = Object.fromEntries(
+			["gone", "copied", "released", "recent"].map((n) => [n, key(n)]),
+		);
+		const mcp = await connect();
+		await mcp.call("copy_files", {
+			from_work_id: id,
+			to_work_id: other.id,
+			prefix: "assets/copied",
+		});
+		for (const name of Object.keys(keys)) {
+			await mcp.call("delete_file", {
+				work_id: id,
+				path: `assets/${name}.png`,
+			});
+		}
+		const savedAt = (name: string, days: number) =>
+			app.db.run("UPDATE versions SET saved_at = ? WHERE path = ?", [
+				Date.now() - days * DAY,
+				`assets/${name}.png`,
+			]);
+		savedAt("gone", 50);
+		savedAt("copied", 50);
+		savedAt("released", 35);
+		savedAt("recent", 29);
+		await ann.send("POST", `/api/works/${id}/publish`, {
+			...PUBLISH,
+			listed: false,
+			slug: "",
+		});
+		// 40 日前に公開し、そのあとに released を消した
+		app.db.run("UPDATE releases SET snapshot_at = ?", [Date.now() - 40 * DAY]);
+
+		const left = () =>
+			Object.keys(keys).filter((n) => app.bucket.objects.has(keys[n] ?? ""));
+		setPlan("unlimited");
+		await cleanUp(app.env);
+		expect(left()).toEqual(["gone", "copied", "released", "recent"]);
+		setPlan("free");
+		await cleanUp(app.env);
+		expect(left()).toEqual(["copied", "released", "recent"]);
+	});
 });
