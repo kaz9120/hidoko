@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/kaz9120/hidoko/compare/studio-v1.2.0...studio-v1.3.0) (2027-01-02)
+
+
+### Features
+
+* **studio:** AI の書き換えをそのまま映し、いま見ているスライドを AI に伝える ([#500](https://github.com/kaz9120/hidoko/issues/500)) ([d25e795](https://github.com/kaz9120/hidoko/commit/d25e79529dc7d622f7e16d682e17d3b6a3bec699))
+
 ## [1.2.0](https://github.com/kaz9120/hidoko/compare/studio-v1.1.0...studio-v1.2.0) (2026-12-31)
 
 
