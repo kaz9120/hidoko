@@ -2,6 +2,7 @@ import { fill } from "app-kit/copy";
 import { useEffect, useMemo } from "react";
 import { Button } from "takibi-design-system";
 import { AnswerConstellation } from "~/components/answer-constellation";
+import { BuzzList } from "~/components/buzz-list";
 import { GenreBreakdown } from "~/components/genre-breakdown";
 import { HighlightList } from "~/components/highlight-list";
 import { QuestionList } from "~/components/question-list";
@@ -12,6 +13,7 @@ import { examVerdict } from "~/lib/coach";
 import { EXAM, SECONDS_PER_QUESTION } from "~/lib/exam";
 import { highlightsOf } from "~/lib/highlights";
 import { useCopy } from "~/lib/locale";
+import { intervalDays } from "~/lib/progress";
 import { QUESTION_INDEX } from "~/lib/question-index";
 import { loadedQuestion } from "~/lib/questions";
 import { nextRequest, type QuizSession } from "~/lib/quiz";
@@ -30,11 +32,13 @@ export function QuizResult({ session }: { session: QuizSession }) {
 						question,
 						genre: question.genre,
 						chosen: item.chosen,
+						stop: item.stop,
 						correct: item.chosen === question.answer,
 					},
 				]
 			: [];
 	});
+	const isBuzz = results.some((r) => r.stop !== undefined);
 	const correct = results.filter((r) => r.correct).length;
 	const missed = results.filter((r) => !r.correct);
 	const verdict = session.mode === "mock" ? examVerdict(results) : undefined;
@@ -86,7 +90,24 @@ export function QuizResult({ session }: { session: QuizSession }) {
 						{fill(text.title, { mode: copy.modes[session.mode] })}
 					</h1>
 					<div className="flex flex-2 flex-col pt-4">
-						<AnswerConstellation stars={stars} />
+						{isBuzz ? (
+							<div className="my-auto">
+								<BuzzList
+									items={results.map((r) => ({
+										id: r.question.id,
+										answer: r.question.answer,
+										correct: r.correct,
+										at:
+											typeof r.stop === "number"
+												? r.stop / Array.from(r.question.question).length
+												: undefined,
+										days: intervalDays(progress.records[r.question.id]),
+									}))}
+								/>
+							</div>
+						) : (
+							<AnswerConstellation stars={stars} />
+						)}
 					</div>
 					<div className="flex flex-col gap-2 text-center">
 						<p className="font-semibold text-6xl text-fg-strong tracking-tight">

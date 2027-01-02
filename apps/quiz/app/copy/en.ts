@@ -84,7 +84,7 @@ export const en = {
 		savedEmpty: "No saved questions yet",
 		savedEmptyHint: "Tap the bookmark on a question to save it.",
 		startNew: "Answer 10 questions",
-		start: "Review ({count})",
+		start: "Review on the buzzer ({count})",
 		startSaved: "Practice ({count})",
 		next: "Next review in {days}d",
 		more: "Show more ({count})",
@@ -140,6 +140,13 @@ export const en = {
 		timeOver: "{time} over",
 		imageCredit: "{image}: {author} ({license}), resized",
 		image: "Image",
+	},
+
+	buzz: {
+		count: "Buzzer × {count}",
+		press: "Got it",
+		next: "Back in {days}d",
+		at: "Buzzed at {rate} of the question",
 	},
 
 	load: {

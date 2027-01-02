@@ -20,6 +20,8 @@ export interface QuizItem {
 	options: string[];
 	/** 選んだ選択肢。まだなら undefined、「わからない」は null */
 	chosen?: string | null;
+	/** 早押しで、問題文の何文字目で押したか。まだなら null。早押しでなければ undefined */
+	stop?: number | null;
 }
 
 /** 出題を始めたときの記録。解き終えたときに、何が進んだかを比べる */
@@ -55,8 +57,8 @@ export interface QuizRequest {
 	rival?: number;
 }
 
-/** 1 回の復習で出す、最も多い数 */
-export const REVIEW_COUNT = 20;
+/** 1 回の復習で出す、最も多い数。思い出すのは選ぶだけより疲れるので、すぐ終わる数にする */
+export const REVIEW_COUNT = 5;
 
 type Random = () => number;
 
@@ -179,15 +181,29 @@ export function nextRequest(
 	const quick: QuizRequest = { mode: "quick", count: 10 };
 	// 挑戦状の問題は解き終えたので、続きはおまかせで出す
 	if (mode === "challenge") return quick;
-	const { length } = selectQuestions(request, questions, progress, now);
+	// 「あとで見る」と解き直しも復習に数えるので、選んだ問題の数を引き継がない
+	const count =
+		mode === "review" ? Math.min(request.count, REVIEW_COUNT) : request.count;
+	const { length } = selectQuestions(
+		{ ...request, count },
+		questions,
+		progress,
+		now,
+	);
 	// 復習する問題が残っていないときも、おまかせにする
 	return length > 0 ? { ...request, count: length } : quick;
 }
+
+/** 選択肢を見ないと答えが決まらない設問。「次のうち」「どれか」「〜でないのは誰か」など */
+const NEEDS_OPTIONS =
+	/次の|どれ|正しい|適切|当てはまる|あてはまる|(含まれない|ていない|でない)[^、。]{0,6}(誰|どこ)か。$/;
 
 export const createSession = (
 	request: QuizRequest,
 	selected: Question[],
 	now: number,
+	/** 早押しにする。選択肢がないと解けない問題は、初めから選択肢を出す */
+	buzz = false,
 	random: Random = Math.random,
 ): QuizSession => ({
 	mode: request.mode,
@@ -197,18 +213,26 @@ export const createSession = (
 	items: selected.map((q) => ({
 		questionId: q.id,
 		options: shuffle([q.answer, ...q.distractors], random),
+		...(buzz && !NEEDS_OPTIONS.test(q.question) ? { stop: null } : {}),
 	})),
 });
 
 /** 模試は最後にまとめて答え合わせをする。それ以外は 1 問ごとに解説を出す */
 export const revealsAtEnd = (session: QuizSession) => session.mode === "mock";
 
-export const chooseOption = (
+const updateCurrent = (
 	session: QuizSession,
-	chosen: string | null,
+	change: Partial<QuizItem>,
 ): QuizSession => ({
 	...session,
 	items: session.items.map((item, i) =>
-		i === session.index ? { ...item, chosen } : item,
+		i === session.index ? { ...item, ...change } : item,
 	),
 });
+
+export const chooseOption = (session: QuizSession, chosen: string | null) =>
+	updateCurrent(session, { chosen });
+
+/** 早押しのボタンを押した。問題文を止めて、選択肢を出す */
+export const pressBuzzer = (session: QuizSession, stop: number) =>
+	updateCurrent(session, { stop });

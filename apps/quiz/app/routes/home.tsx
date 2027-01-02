@@ -118,7 +118,9 @@ export default function Home() {
 				)}
 				<section aria-label={home.moreWays} className="grid grid-cols-3">
 					<Way
-						detail={questions(Math.min(due, REVIEW_COUNT))}
+						detail={fill(copy.buzz.count, {
+							count: Math.min(due, REVIEW_COUNT),
+						})}
 						onClick={() => start({ mode: "review", count: REVIEW_COUNT })}
 						title={modes.review}
 					/>

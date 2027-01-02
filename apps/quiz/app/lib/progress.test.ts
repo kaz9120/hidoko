@@ -10,7 +10,12 @@ import {
 } from "./progress";
 import { QUESTION_INDEX } from "./question-index";
 import { loadQuestions } from "./questions";
-import { createSession, nextRequest, selectQuestions } from "./quiz";
+import {
+	createSession,
+	nextRequest,
+	pressBuzzer,
+	selectQuestions,
+} from "./quiz";
 import { examShare } from "./trends";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -120,6 +125,46 @@ describe("出題", () => {
 			mode: "quick",
 			count: 10,
 		});
+	});
+
+	test("続けて復習する数は、前の出題が多くても 5 問まで", () => {
+		const progress = QUESTION_INDEX.slice(0, 12).reduce(
+			(p, q) => applyAnswer(p, q.id, false, NOW),
+			EMPTY_PROGRESS,
+		);
+		const session = createSession({ mode: "review", count: 20 }, [], NOW);
+		expect(nextRequest(session, QUESTION_INDEX, progress, NOW).count).toBe(5);
+	});
+
+	test("早押しでは、選択肢がないと解けない問題のほかは、選択肢を出さずに始める", async () => {
+		const [base] = await loadQuestions([QUESTION_INDEX[0].id]);
+		const questions = [
+			{ ...base, question: "平城京は、今のどの都道府県にあったか。" },
+			{ ...base, question: "主要7か国に含まれる国はどれか。" },
+			{ ...base, question: "赤道が通っていない国はどこか。" },
+		];
+		const stops = (buzz: boolean) =>
+			createSession(
+				{ mode: "review", count: 3 },
+				questions,
+				NOW,
+				buzz,
+			).items.map((i) => i.stop);
+		expect(stops(true)).toEqual([null, undefined, undefined]);
+		expect(stops(false)).toEqual([undefined, undefined, undefined]);
+	});
+
+	test("早押しで押すと、今の問題だけが止まる", async () => {
+		const [base] = await loadQuestions([QUESTION_INDEX[0].id]);
+		const q = { ...base, question: "平城京は、今のどの都道府県にあったか。" };
+		const session = createSession(
+			{ mode: "review", count: 2 },
+			[q, q],
+			NOW,
+			true,
+		);
+		const { items } = pressBuzzer(session, 7);
+		expect(items.map((i) => i.stop)).toEqual([7, null]);
 	});
 
 	test("復習は、時期が来た問題だけを出す", () => {
