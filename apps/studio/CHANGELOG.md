@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.8.0](https://github.com/kaz9120/hidoko/compare/studio-v1.7.0...studio-v1.8.0) (2027-01-02)
+
+
+### Features
+
+* **studio:** スライドのテーマを、自分で足し、選び、リンクで渡せるようにする ([#512](https://github.com/kaz9120/hidoko/issues/512)) ([8741ea8](https://github.com/kaz9120/hidoko/commit/8741ea8f0e5299b8d3a93f9a91c650e36151ea70))
+* ログインが切れても、書きかけを持ったまま元の画面に戻るようにする ([#513](https://github.com/kaz9120/hidoko/issues/513)) ([22f1ffb](https://github.com/kaz9120/hidoko/commit/22f1ffb27ffd47bc24e05f228117085d47c286db))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * login bumped to 1.3.0
+
 ## [1.7.0](https://github.com/kaz9120/hidoko/compare/studio-v1.6.0...studio-v1.7.0) (2027-01-02)
 
 

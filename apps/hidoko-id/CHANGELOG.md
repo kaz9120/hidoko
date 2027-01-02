@@ -1,5 +1,12 @@
 # hidoko-id
 
+## [0.26.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.25.0...hidoko-id-v0.26.0) (2027-01-02)
+
+
+### Features
+
+* ログインが切れても、書きかけを持ったまま元の画面に戻るようにする ([#513](https://github.com/kaz9120/hidoko/issues/513)) ([22f1ffb](https://github.com/kaz9120/hidoko/commit/22f1ffb27ffd47bc24e05f228117085d47c286db))
+
 ## [0.25.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.24.0...hidoko-id-v0.25.0) (2026-12-31)
 
 
