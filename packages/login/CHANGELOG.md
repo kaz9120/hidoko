@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/kaz9120/hidoko/compare/login-v1.2.0...login-v1.3.0) (2027-01-02)
+
+
+### Features
+
+* ログインが切れても、書きかけを持ったまま元の画面に戻るようにする ([#513](https://github.com/kaz9120/hidoko/issues/513)) ([22f1ffb](https://github.com/kaz9120/hidoko/commit/22f1ffb27ffd47bc24e05f228117085d47c286db))
+
 ## [1.2.0](https://github.com/kaz9120/hidoko/compare/login-v1.1.0...login-v1.2.0) (2026-12-31)
 
 

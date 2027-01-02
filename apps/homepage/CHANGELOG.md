@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/kaz9120/hidoko/compare/homepage-v0.6.4...homepage-v0.7.0) (2027-01-02)
+
+
+### Features
+
+* **homepage:** 焚き火の写真と、作ったもの、登壇、記事、出演を載せる ([#514](https://github.com/kaz9120/hidoko/issues/514)) ([331ca2f](https://github.com/kaz9120/hidoko/commit/331ca2ff877c4b5c27ace6b7d9eb2e11da4945f7))
+
 ## [0.6.4](https://github.com/kaz9120/hidoko/compare/homepage-v0.6.3...homepage-v0.6.4) (2026-12-31)
 
 
