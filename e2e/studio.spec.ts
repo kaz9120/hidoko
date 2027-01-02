@@ -3,7 +3,7 @@
 import type { Page } from "@playwright/test";
 import { fillSignIn } from "./account";
 import { check } from "./check";
-import { expect, ORIGINS, test } from "./fixtures";
+import { expect, expireLogin, ORIGINS, test } from "./fixtures";
 
 async function signIn(page: Page) {
 	await page.goto(ORIGINS.studio);
@@ -40,7 +40,6 @@ test("ログインして記事を書き、開き直しても残る", async ({ pa
 
 test("ログインが切れても、書きかけを持ったまま元の画面に戻る", async ({
 	page,
-	context,
 }) => {
 	const logIn = async () => {
 		await fillSignIn(page);
@@ -54,7 +53,7 @@ test("ログインが切れても、書きかけを持ったまま元の画面�
 	await title.fill("書きかけの題");
 	const url = page.url();
 
-	await context.clearCookies();
+	await expireLogin(page);
 	const expired = page.getByRole("alertdialog", {
 		name: "ログインが切れました",
 	});
@@ -69,7 +68,7 @@ test("ログインが切れても、書きかけを持ったまま元の画面�
 	await expect(page.getByText("保存しました")).toBeVisible();
 
 	// ログインしていない人がリンクを開くと、そのままログインへ進み、終わるとそのページが出る
-	await context.clearCookies();
+	await expireLogin(page);
 	await page.goto(`${url}?a=1`);
 	await logIn();
 	await page.waitForURL(`${url}?a=1`);
