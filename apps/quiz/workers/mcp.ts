@@ -127,7 +127,7 @@ function createServer(env: Env, userId: string) {
 		{
 			title: "Reviews due",
 			description:
-				"Reviews due now with a breakdown by genre, how many days they are overdue, and how many come due in the next 14 days. Any question missed at least once goes into review.",
+				"Reviews due now with a breakdown by genre, how many days they are overdue, and how many come due in the next 14 days. Any question missed at least once, or that the user could not recall before seeing the options, goes into review. Only the first correct answer of a day counts toward the next interval.",
 			inputSchema: z.object({}),
 			annotations: READ_ONLY,
 		},
@@ -139,7 +139,7 @@ function createServer(env: Env, userId: string) {
 		{
 			title: "Missed questions",
 			description:
-				"Text, correct answer, wrong options, and explanation for questions the user has missed. Questions not yet answered correctly since the miss come first, then those missed most often. Use it to find patterns or to teach ways to remember. Which wrong option was chosen is not recorded.",
+				"Text, correct answer, wrong options, and explanation for questions the user has missed, or could not recall before seeing the options (timesMissed can be 0 for those). Questions not yet answered correctly since the miss come first, then those missed most often. Use it to find patterns or to teach ways to remember. Which wrong option was chosen is not recorded.",
 			inputSchema: z.object({
 				genre,
 				topic: z

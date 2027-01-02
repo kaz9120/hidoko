@@ -92,9 +92,10 @@ export function highlightsOf({
 		out.push({ kind: "perfect", title: text.perfect, special: true });
 	}
 	// 今回は正解したのに間違えた記録があれば、前に間違えた問題
-	const recovered = correct.filter(
-		(r) => progress.records[r.questionId]?.missed,
-	).length;
+	const recovered = correct.filter((r) => {
+		const record = progress.records[r.questionId];
+		return record && record.seen > record.correct;
+	}).length;
 	if (recovered > 0) {
 		out.push({
 			kind: "recovered",

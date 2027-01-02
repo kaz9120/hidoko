@@ -23,6 +23,8 @@ export interface QuizItem {
 	chosen?: string | null;
 	/** 答えを思い出してから選べるように、選択肢を隠して始める */
 	recall?: boolean;
+	/** 思い出せずに選択肢を開いた。途中で閉じても、思い出せたことにしない */
+	forgot?: boolean;
 }
 
 /** 出題を始めたときの記録。解き終えたときに、何が進んだかを比べる */
@@ -265,6 +267,13 @@ export const createSession = (
 
 /** 模試は最後にまとめて答え合わせをする。それ以外は 1 問ごとに解説を出す */
 export const revealsAtEnd = (session: QuizSession) => session.mode === "mock";
+
+export const markForgotten = (session: QuizSession): QuizSession => ({
+	...session,
+	items: session.items.map((item, i) =>
+		i === session.index ? { ...item, forgot: true } : item,
+	),
+});
 
 export const chooseOption = (
 	session: QuizSession,

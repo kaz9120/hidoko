@@ -29,7 +29,12 @@ import { useCopy, useLocalePath } from "~/lib/locale";
 import { preloadImage, preloadText } from "~/lib/preload";
 import { loadedQuestion, type Question } from "~/lib/questions";
 import { type QuizSession, revealsAtEnd } from "~/lib/quiz";
-import { answerCurrent, finishQuiz, moveTo } from "~/lib/quiz-actions";
+import {
+	answerCurrent,
+	finishQuiz,
+	moveTo,
+	openForgotten,
+} from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { progressStore, sessionStore, useHydrated } from "~/lib/store";
 import { commit } from "~/lib/sync";
@@ -107,8 +112,8 @@ function Playing({ session }: { session: QuizSession }) {
 	const answered = item.chosen !== undefined;
 	const revealed = answered && !atEnd;
 	const isLast = index === items.length - 1;
-	// 選択肢を開いた問題。閉じて開き直したときは、もう一度思い出すところから始める
-	const [opened, setOpened] = useState<{ id: string; recalled: boolean }>();
+	// 思い出して選択肢を開いた問題。閉じて開き直したときは、もう一度思い出すところから始める
+	const [opened, setOpened] = useState<string>();
 	// 開くボタンを 2 度押ししたときに、下から出た選択肢を選んだことにしない
 	const [settling, setSettling] = useState(false);
 	useEffect(() => {
@@ -116,8 +121,8 @@ function Playing({ session }: { session: QuizSession }) {
 		const timer = setTimeout(() => setSettling(false), 400);
 		return () => clearTimeout(timer);
 	}, [settling]);
-	const covered = !!item.recall && !answered && opened?.id !== item.questionId;
-	const recalled = opened?.id !== item.questionId || opened.recalled;
+	const covered =
+		!!item.recall && !item.forgot && !answered && opened !== item.questionId;
 	const answerRef = useRef<HTMLDivElement>(null);
 	const nextRef = useRef<HTMLButtonElement>(null);
 	const headingRef = useRef<HTMLHeadingElement>(null);
@@ -134,7 +139,8 @@ function Playing({ session }: { session: QuizSession }) {
 	}, [nextId]);
 
 	const open = (recalled: boolean) => {
-		setOpened({ id: item.questionId, recalled });
+		if (recalled) setOpened(item.questionId);
+		else openForgotten();
 		setSettling(true);
 		// 押したボタンは消えるので、キーボードで選択肢へ進めるように、見出しへ移す
 		headingRef.current?.focus({ preventScroll: true });
@@ -162,11 +168,11 @@ function Playing({ session }: { session: QuizSession }) {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
 			const option = items[index].options[Number(e.key) - 1];
-			if (option && !covered) answerCurrent(option, recalled);
+			if (option && !covered) answerCurrent(option);
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [items, index, covered, recalled]);
+	}, [items, index, covered]);
 
 	if (!question) {
 		// 収録から外れた問題が、保存した出題に残っている
@@ -295,7 +301,7 @@ function Playing({ session }: { session: QuizSession }) {
 						chosen={item.chosen}
 						key={question.id}
 						disabled={settling}
-						onChoose={(option) => answerCurrent(option, recalled)}
+						onChoose={answerCurrent}
 						onOpen={covered ? () => open(true) : undefined}
 						options={item.options}
 						question={question}

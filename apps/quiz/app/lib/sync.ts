@@ -24,21 +24,31 @@ interface SyncState {
 	expired?: boolean;
 	/** 端末に当てたアカウントの成績の版。undefined なら全体を受け取り直す */
 	revision?: number;
+	/** 端末の成績を計算したときの RULES */
+	rules?: number;
 	syncedAt?: number;
 	/** まだ送っていない変更。別のアカウントに切り替えても混ざらないように、持ち主を付ける */
 	outbox: { owner: string; change: SentChange }[];
 }
 
+/**
+ * 解答から復習の予定を決める計算の版。計算を変えたら増やす。
+ * 前の版の画面が計算した予定は、サーバーとずれたまま残るので、全体を 1 度受け取り直す。
+ */
+const RULES = 2;
 const SEND_DELAY = 2000;
 /** ページを閉じたあとも送り終える fetch（keepalive）に載せられる大きさ */
 const KEEPALIVE_LIMIT = 60_000;
 
 export const syncStore = createStore<SyncState>(
 	"hidoko-shinra:sync:v1",
-	{ outbox: [] },
+	{ outbox: [], rules: RULES },
 	(v) => {
 		const state = v as SyncState | null;
-		return Array.isArray(state?.outbox) ? state : { outbox: [] };
+		if (!Array.isArray(state?.outbox)) return { outbox: [], rules: RULES };
+		return state.rules === RULES
+			? state
+			: { ...state, revision: undefined, rules: RULES };
 	},
 );
 
@@ -94,7 +104,7 @@ function adopt(account: Account) {
 		syncStore.set({ ...state, owner: account, expired: false });
 		return;
 	}
-	const next = { owner: account, outbox: state.outbox };
+	const next = { owner: account, outbox: state.outbox, rules: RULES };
 	if (state.owner) {
 		// 前の持ち主の成績を、別のアカウントに混ぜない。送っていない変更は outbox に残る
 		syncStore.set(next);
@@ -221,7 +231,7 @@ export async function signOut(): Promise<boolean> {
 			syncStore.update((s) => ({ ...s, expired: true }));
 			return false;
 		}
-		syncStore.update((s) => ({ outbox: s.outbox }));
+		syncStore.update((s) => ({ outbox: s.outbox, rules: RULES }));
 		clearDevice();
 		return true;
 	});

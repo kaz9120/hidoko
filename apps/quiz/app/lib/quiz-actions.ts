@@ -10,6 +10,7 @@ import { loadedQuestion, loadQuestions, type Question } from "./questions";
 import {
 	chooseOption,
 	createSession,
+	markForgotten,
 	type QuizRequest,
 	revealsAtEnd,
 	type SessionStart,
@@ -113,8 +114,11 @@ function answerOf(
 	};
 }
 
-/** 選択肢を見る前に思い出せなかったら、recalled を false にする */
-export function answerCurrent(chosen: string | null, recalled = true) {
+/** 思い出せなかったので、選択肢を開く */
+export const openForgotten = () =>
+	sessionStore.update((s) => s && markForgotten(s));
+
+export function answerCurrent(chosen: string | null) {
 	const session = sessionStore.get();
 	if (!session || session.finishedAt) return;
 	const item = session.items[session.index];
@@ -123,7 +127,12 @@ export function answerCurrent(chosen: string | null, recalled = true) {
 		const question = loadedQuestion(item.questionId);
 		if (question) {
 			commit(
-				answerOf(question, chosen === question.answer, Date.now(), recalled),
+				answerOf(
+					question,
+					chosen === question.answer,
+					Date.now(),
+					!item.forgot,
+				),
 			);
 		}
 	}

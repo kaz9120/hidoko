@@ -113,6 +113,8 @@ test("思い出せなかった問題は、選択肢から正解しても、翌�
 	await main(page).getByRole("button", { name: /^復習/ }).click();
 	// 2 度押ししても、同じ場所に出る「わからない」を選んだことにしない
 	await page.getByRole("button", { name: "思い出せない" }).dblclick();
+	// 閉じて開き直しても、思い出せなかったことは残る
+	await page.reload();
 	await main(page)
 		.getByRole("listitem")
 		.getByRole("button", { name: "奈良県" })
