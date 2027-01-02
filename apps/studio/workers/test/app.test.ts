@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -9,6 +9,9 @@ import {
 import type { PlanDetail, TextFile, WorkDetail, WorkItem } from "../api";
 import { PLANS } from "../plans";
 import { cleanUp, Store } from "../store";
+import { keepInside } from "../talks/capture";
+import { draftUrl } from "../talks/deck";
+import { createWork } from "../works";
 import { DECK, ORIGIN, TestApp } from "./harness";
 
 let app: TestApp;
@@ -267,6 +270,57 @@ describe("スライド", () => {
 	});
 });
 
+test("枠の中に見せる URL は短い間だけ使え、再生の URL を含まない", async () => {
+	const { id } = await createWork(new Store(app.env, "ann"), "talk", "題");
+	const { preview_key } = await new Store(app.env, "ann").get(id);
+	const url = await draftUrl(app.env, { id, preview_key });
+	const open = async (to: string) => (await app.fetch(to)).status;
+	expect(url).not.toContain(preview_key);
+	expect(await open(url)).toBe(200);
+	expect(await open(`${DECK}/p/${preview_key}/`)).toBe(404);
+	expect(await open(url.replace(/\w(?=\/$)/, "x"))).toBe(404);
+	const later = Date.now() + 2 * 60 * 60_000;
+	const clock = spyOn(Date, "now").mockReturnValue(later);
+	expect(await open(url)).toBe(404);
+	// 期限だけを延ばしても使えない
+	expect(
+		await open(url.replace(/\.(\d+)\./, (_, h) => `.${Number(h) + 9}.`)),
+	).toBe(404);
+	clock.mockRestore();
+});
+
+test("撮影のブラウザは、スライドが使うものだけを読み、ほかのページへ移らない", async () => {
+	type Handler = (request: unknown) => void;
+	let handler: Handler = () => {};
+	const page = {
+		setRequestInterception: async () => {},
+		on: (_: string, next: Handler) => {
+			handler = next;
+		},
+	};
+	const deck = `${DECK}/p/key/`;
+	await keepInside(page as never, app.env, deck);
+	const passes = (url: string, navigation = false) => {
+		let passed = false;
+		handler({
+			url: () => url,
+			isNavigationRequest: () => navigation,
+			continue: async () => {
+				passed = true;
+			},
+			abort: async () => {},
+		});
+		return passed;
+	};
+	expect(passes(`${deck}?shot=all`, true)).toBe(true);
+	expect(passes(`${deck}deck.js`)).toBe(true);
+	expect(passes("https://fonts.gstatic.com/a.woff2")).toBe(true);
+	expect(passes("https://evil.example/?text=x", true)).toBe(false);
+	expect(passes("https://evil.example/?text=x")).toBe(false);
+	expect(passes("https://fonts.gstatic.com/a", true)).toBe(false);
+	expect(passes(`${ORIGIN}/api/works`)).toBe(false);
+});
+
 test("画面の URL を直接開いても、画面を返す", async () => {
 	const res = await app.fetch(`${ORIGIN}/works/abc`);
 	expect(res.status).toBe(200);
@@ -330,7 +384,7 @@ test("ツールを、画面で決める公開と削除を除いてそろえて�
 	expect(
 		tools.map((t) => t.name).filter((n) => /publish|delete/.test(n)),
 	).toEqual(["delete_file"]);
-	expect(tools).toHaveLength(15);
+	expect(tools).toHaveLength(16);
 });
 
 test("作品を消すと、ほかで使っていない画像も消える", async () => {
@@ -485,7 +539,9 @@ describe("プラン", () => {
 		await store.countCheck(id);
 		expect((await planOf(ann)).used.checks).toBe(1);
 		// 1 本作るのに何回使ったかが分かるように、作品ごとにも数える
-		expect(app.db.query("SELECT checks FROM works").get()).toEqual({
+		expect(
+			app.db.query("SELECT checks FROM works WHERE kind = 'talk'").get(),
+		).toEqual({
 			checks: 4,
 		});
 	});
@@ -555,4 +611,61 @@ describe("プラン", () => {
 		await cleanUp(app.env);
 		expect(left()).toEqual(["copied", "shared", "recent"]);
 	});
+});
+
+test("テーマを足す前の作品は、表を作り直しても残る", () => {
+	const db = new Database(":memory:");
+	const dir = join(import.meta.dir, "../../migrations");
+	const migrate = (file: string) =>
+		db.exec(readFileSync(join(dir, file), "utf8"));
+	for (const file of ["0001_works", "0002_plans", "0003_shares"]) {
+		migrate(`${file}.sql`);
+	}
+	db.run(`INSERT INTO works (id, user_id, kind, title, tags, cover, url, date, preview_key, created_at, updated_at, checks)
+		VALUES ('t', 'kaz', 'talk', '題', '["火"]', 'a.png', 'https://example.com/', '2026-01-02', 'key', 1, 2, 3),
+			('g', 'kaz', 'guide', 'Guides', '[]', NULL, NULL, NULL, 'key2', 4, 5, 0)`);
+	const before = db.query("SELECT * FROM works ORDER BY id").all();
+	migrate("0004_themes.sql");
+	const added = { theme_id: null, source_id: null };
+	expect(db.query("SELECT * FROM works ORDER BY id").all()).toEqual(
+		before.map((row) => ({ ...(row as object), ...added, no_sharing: 0 })),
+	);
+	// 手引きは 1 人に 1 つのまま
+	expect(() =>
+		db.run(`INSERT INTO works (id, user_id, kind, title, preview_key, created_at, updated_at)
+			VALUES ('g2', 'kaz', 'guide', 'x', 'key3', 1, 1)`),
+	).toThrow();
+});
+
+test("AI は、テーマを作り、選び、リンクから足せる。共有を許すことはできない", async () => {
+	app.db.run("INSERT INTO members (user_id) VALUES ('bob')");
+	const [ann, bob] = [await connect(), await connect("bob")];
+	const sea = await ann.json("create_work", { kind: "theme", title: "海" });
+	const talk = await ann.json("create_work", { kind: "talk", title: "波の話" });
+	const { themes } = await ann.json("list_works");
+	expect(themes).toEqual([{ id: sea.id, title: "海" }]);
+	expect(talk.theme_id).toBe(sea.id);
+	expect((await ann.json("get_work", { work_id: sea.id })).usedBy).toEqual([
+		"波の話",
+	]);
+
+	await (await app.device("ann")).send("POST", `/api/works/${sea.id}/share`, {
+		...SHARE,
+		date: null,
+	});
+	const { sharedUrl } = await ann.json("get_work", { work_id: sea.id });
+	const mine = await bob.json("add_theme", { url: sharedUrl });
+	expect(mine.id).not.toBe(sea.id);
+	expect(await bob.json("get_work", { work_id: mine.id })).toMatchObject({
+		addedFrom: sharedUrl,
+		updateAvailable: false,
+	});
+
+	await ann.call("update_work", { work_id: sea.id, no_sharing: true });
+	await expect(bob.call("add_theme", { url: sharedUrl })).rejects.toThrow(
+		"stopped sharing",
+	);
+	await expect(
+		ann.call("update_work", { work_id: sea.id, no_sharing: false }),
+	).rejects.toThrow();
 });

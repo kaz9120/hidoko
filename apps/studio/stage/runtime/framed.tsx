@@ -56,7 +56,7 @@ export function FramedPlayer({ talk }: { talk: TalkDef }) {
 	const pointer = usePointer(next, prev);
 	return (
 		<MotionConfig reducedMotion="user">
-			<div className="framed" data-theme={talk.theme.name}>
+			<div className="framed" data-theme={talk.theme?.name}>
 				<div className="player-stage" {...pointer}>
 					{/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: リンク自身がキーで押せる */}
 					<div onClick={onLink}>

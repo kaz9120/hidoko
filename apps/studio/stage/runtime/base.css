@@ -1,4 +1,5 @@
-/* テーマが定義するトークン
+/* テーマが定義する変数。theme.css で .stage に付ける。
+   workers/themes/index.ts が、足りないものを検査する
    --stage-bg  ステージの背景 (background の値)
    --fg / --fg-sub / --muted        文字
    --accent / --accent-strong       強調・線・塗り
@@ -89,9 +90,9 @@ body {
 .tone-dim {
   opacity: 0.3;
 }
-body[data-mode='shot'] *,
-body[data-mode='shot'] *::before,
-body[data-mode='shot'] *::after {
+body:is([data-mode='shot'], [data-mode='sheet']) *,
+body:is([data-mode='shot'], [data-mode='sheet']) *::before,
+body:is([data-mode='shot'], [data-mode='sheet']) *::after {
   transition: none !important;
 }
 .morph-inner {
@@ -509,6 +510,13 @@ body[data-mode='shot'] {
 .shots {
   display: grid;
   gap: 0;
+}
+body[data-mode='sheet'] {
+  background: #13110e;
+}
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
 }
 /* PDF の書き出し。1 状態を 1 ページにする */
 @media print {

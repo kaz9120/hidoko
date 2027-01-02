@@ -57,6 +57,31 @@ const evaluate = <T>(page: Page, code: string) =>
 const PAINTED =
 	"new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))";
 
+/**
+ * 開くページには、ほかの人が書いたテーマのコードも入りうる。本人が見ていない間に中身を
+ * 外へ送らせないように、スライドが使うものだけを通し、別のページへも移らせない
+ */
+export async function keepInside(page: Page, env: Env, url: string) {
+	const allowed = [
+		`${env.PUBLIC_ORIGIN}/_deck/`,
+		`${env.PUBLIC_ORIGIN}/_stage/`,
+		`${env.SLIDES_ORIGIN}/_a/`,
+		"https://fonts.googleapis.com/",
+		"https://fonts.gstatic.com/",
+		"data:",
+		"blob:",
+	];
+	await page.setRequestInterception(true);
+	page.on("request", (request) => {
+		const to = request.url();
+		const ok = request.isNavigationRequest()
+			? to.startsWith(url)
+			: allowed.some((prefix) => to.startsWith(prefix));
+		// 閉じたあとに届いたものは、答えられなくてよい
+		(ok ? request.continue() : request.abort()).catch(() => {});
+	});
+}
+
 async function open(page: Page, url: string) {
 	// 書体の CSS が遅れると、宣言の前に「準備完了」になってしまうので、通信が落ち着くのを待つ
 	await page.goto(url, { waitUntil: "networkidle0", timeout: TIMEOUT });
@@ -85,6 +110,7 @@ export async function withShots<T>(
 		await page.setViewport({ width: WIDTH, height: HEIGHT });
 		const errors: string[] = [];
 		page.on("pageerror", (err) => errors.push(String(err)));
+		await keepInside(page, env, url);
 		await open(page, `${url}?shot=all`);
 		await page.waitForFunction("window.__stage.ready", { timeout: TIMEOUT });
 		const talk = await evaluate<TalkInfo>(page, "window.__stage.talk");
@@ -152,6 +178,7 @@ export async function withShots<T>(
 				}
 				const live = await browser.newPage();
 				await live.setViewport({ width: WIDTH, height: HEIGHT });
+				await keepInside(live, env, url);
 				await open(live, `${url}#/${before}`);
 				await sleep(1000);
 				await live.keyboard.press("ArrowRight");

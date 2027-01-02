@@ -2,7 +2,7 @@
 // 開くときはつなぐだけにする。つないだものは stage/player.tsx が読む。
 
 import { transform } from "sucrase";
-import { CSS_URL, resolveImport, resolvePath } from "./resolve";
+import { CSS_URL, resolveImport, resolvePath, THEME_ENTRY } from "./resolve";
 import { parseStoryboard, type Storyboard } from "./storyboard";
 
 export function compile(
@@ -103,6 +103,9 @@ const BUILT_IN = new Set([
 	"motion/react",
 	"virtual:storyboard",
 	"@hokuchi/stage",
+]);
+/** テーマを選ぶようになる前のスライドが使っている */
+const OLD_THEMES = new Set([
 	"@hokuchi/stage/themes/hokuchi",
 	"@hokuchi/stage/themes/hokuchi-light",
 ]);
@@ -112,12 +115,15 @@ const imports = (js: string | null) =>
 		([, single, double]) => single ?? double ?? "",
 	);
 
-/** talk.tsx からたどれるファイルと、絵コンテ */
-export function reachable(files: DeckFile[]): DeckFile[] {
+/** entries からたどれるファイルと、絵コンテ */
+export function reachable(
+	files: DeckFile[],
+	entries = [ENTRY, THEME_ENTRY],
+): DeckFile[] {
 	const byPath = new Map(files.map((f) => [f.path, f]));
 	const has = (path: string) => byPath.has(path);
 	const found = new Set([STORYBOARD]);
-	const queue = [ENTRY];
+	const queue = [...entries];
 	for (const path of queue) {
 		const file = byPath.get(path);
 		if (!file || found.has(path)) continue;
@@ -148,7 +154,7 @@ export function sourceProblems(files: DeckFile[]): string[] {
 				if (!resolveImport(file.path, spec, (p) => paths.has(p))) {
 					problems.push(`${file.path}: can't find "${spec}".`);
 				}
-			} else if (!BUILT_IN.has(spec)) {
+			} else if (!BUILT_IN.has(spec) && !OLD_THEMES.has(spec)) {
 				problems.push(
 					`${file.path}: "${spec}" can't be imported. Available: ${[...BUILT_IN].join(", ")}, and files in this work.`,
 				);

@@ -15,7 +15,14 @@ import {
 	MenuItem,
 	toast,
 } from "takibi-design-system";
-import { ApiError, call, errorText, refresh, type WorkDetail } from "~/lib/api";
+import {
+	ApiError,
+	call,
+	errorText,
+	refresh,
+	THEMES,
+	type WorkDetail,
+} from "~/lib/api";
 import { keptDraft, useUnsaved } from "~/lib/draft";
 import { useCopy } from "~/lib/locale";
 
@@ -195,7 +202,7 @@ export function RemoveDialog({
 	open: boolean;
 	onClose: () => void;
 }) {
-	const { remove } = useCopy();
+	const { remove, themes } = useCopy();
 	const navigate = useNavigate();
 	return (
 		<Confirm
@@ -204,9 +211,20 @@ export function RemoveDialog({
 			onClose={onClose}
 			open={open}
 			run={async () => {
-				await call("DELETE", `/api/works/${work.id}`);
-				await refresh("/api/works");
-				navigate("/", { replace: true });
+				try {
+					await call("DELETE", `/api/works/${work.id}`);
+				} catch (err) {
+					if (!(err instanceof ApiError) || err.code !== "in_use") throw err;
+					onClose();
+					toast.add({
+						title: themes.inUse,
+						description: err.detail,
+						type: "danger",
+					});
+					return;
+				}
+				await refresh(work.theme ? THEMES : "/api/works");
+				navigate(work.theme ? "/themes" : "/", { replace: true });
 			}}
 			title={fill(remove.title, { title: work.title })}
 		/>

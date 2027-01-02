@@ -5,13 +5,13 @@
 // 別のサイト（オリジンなし）として扱い、cookie、保存した値、API、外側の画面に触れさせない。
 // iframe の sandbox 属性だけに頼ると、URL を直接開かれたときに外れる。
 
+import type { Lang } from "../themes/sample";
 import type { Env } from "../types";
 import { type DeckFile, deckScript, sourceProblems } from "./compile";
 import {
 	assetUrl,
 	deckFiles,
 	deckRoot,
-	draftUrl,
 	sharedDeckUrl,
 	sharedFiles,
 } from "./deck";
@@ -19,6 +19,7 @@ import {
 	HTML,
 	IMMUTABLE,
 	INERT,
+	isJapanese,
 	isRead,
 	pageNumber,
 	readOnly,
@@ -28,9 +29,10 @@ import {
 } from "./http";
 import { deckPage } from "./pages";
 import { shareById, shareUrl } from "./share";
+import { workOfTicket } from "./ticket";
 
 /** 読み込んでよいものも、同じホスト名の中の、作品の置き場所と動かす部品だけにする */
-const deckPolicy = (env: Env) => {
+const deckPolicy = (env: Env, popups: boolean) => {
 	const deck = `${deckRoot(env)}/`;
 	const stage = `${env.PUBLIC_ORIGIN}/_stage/`;
 	// 前に slides.y-kaz.com へ公開したときの中身は、そちらの画像を指している
@@ -46,11 +48,12 @@ const deckPolicy = (env: Env) => {
 		"base-uri 'none'",
 		"form-action 'none'",
 		`frame-ancestors ${env.PUBLIC_ORIGIN}`,
-		"sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox",
+		`sandbox allow-scripts${popups ? " allow-popups allow-popups-to-escape-sandbox" : ""}`,
 	].join("; ");
 };
 
 const page = (
+	request: Request,
 	env: Env,
 	config: Parameters<typeof deckPage>[0]["config"],
 	deckUrl: string,
@@ -64,8 +67,15 @@ const page = (
 		}),
 		HTML,
 		"no-store",
-		{ "Content-Security-Policy": deckPolicy(env) },
+		{
+			// 枠の中では、スライドのリンクを開けるようにする。撮影では、窓を開かせない
+			"Content-Security-Policy": deckPolicy(env, !isDirect(request)),
+		},
 	);
+
+/** 枠ではなく、そのまま開いたか。撮影のブラウザも、こちらになる */
+const isDirect = (request: Request) =>
+	request.headers.get("sec-fetch-dest") === "document";
 
 const script = (env: Env, files: DeckFile[], date: string | null) =>
 	respond(
@@ -107,25 +117,37 @@ async function find(
 			"Access-Control-Allow-Origin": "*",
 		});
 	}
-	if (kind === "p") return draft(env, id, rest);
+	if (kind === "p") return draft(request, env, id, rest);
 	if (kind === "s") return shared(request, env, id, rest);
 	return null;
 }
 
-/** 書きかけのスライド。/p/<key>/ と /p/<key>/deck.js */
-async function draft(env: Env, key: string, rest: string[]) {
+/** テーマの見本の言葉。撮るときは、日本語の書体も確かめられるように日本語にする */
+const langOf = (request: Request): Lang =>
+	isDirect(request) || isJapanese(request) ? "ja" : "en";
+
+const deckQuery = (request: Request): Lang =>
+	new URL(request.url).searchParams.get("lang") === "en" ? "en" : "ja";
+
+/** 書きかけのスライドと、テーマの見本。/p/<鍵>/ と /p/<鍵>/deck.js */
+async function draft(request: Request, env: Env, key: string, rest: string[]) {
 	if (rest.length !== 1) return null;
-	const work = await env.DB.prepare(
-		"SELECT id, date FROM works WHERE preview_key = ? AND kind = 'talk'",
-	)
-		.bind(key)
-		.first<{ id: string; date: string | null }>();
+	const work = await workOfTicket(env, key);
 	if (!work) return null;
 	if (rest[0] === "deck.js") {
-		return script(env, await deckFiles(env, work.id), work.date);
+		return script(
+			env,
+			await deckFiles(env, work.id, deckQuery(request)),
+			work.date,
+		);
 	}
 	return rest[0] === ""
-		? page(env, { view: "present" }, `${draftUrl(env, key)}deck.js`)
+		? page(
+				request,
+				env,
+				{ view: "present" },
+				`${deckRoot(env)}/p/${key}/deck.js?lang=${langOf(request)}`,
+			)
 		: null;
 }
 
@@ -141,7 +163,9 @@ async function shared(
 	const { searchParams } = new URL(request.url);
 	const last = searchParams.has("last");
 	if (rest.length === 1 && rest[0] === "deck.js") {
-		const files = last ? [] : await sharedFiles(env, share.work_id);
+		const files = last
+			? []
+			: await sharedFiles(env, share.work_id, deckQuery(request));
 		// 書いている途中で動かない版は見せず、前に動いた版を出す
 		if (share.files && (last || sourceProblems(files).length > 0)) {
 			return stored(env, request, `${share.files}/deck.js`, "no-store");
@@ -157,18 +181,16 @@ async function shared(
 		(number !== null && rest.length === 2 && rest[1] === "");
 	if (!isPage) return null;
 	// 中身だけを開いた人は、操作の帯があるページへ送る。撮影のブラウザには、そのまま見せる
-	if (
-		request.headers.get("sec-fetch-dest") === "document" &&
-		!searchParams.has("shot")
-	) {
+	if (isDirect(request) && !searchParams.has("shot")) {
 		return redirect(
 			`${shareUrl(env, id)}${number ? `${number}/` : ""}`,
 			"no-store",
 		);
 	}
 	return page(
+		request,
 		env,
 		{ view: "framed", ...(number ? { page: number } : {}) },
-		`${sharedDeckUrl(env, id)}deck.js${last ? "?last" : ""}`,
+		`${sharedDeckUrl(env, id)}deck.js?lang=${langOf(request)}${last ? "&last" : ""}`,
 	);
 }

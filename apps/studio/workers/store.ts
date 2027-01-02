@@ -6,7 +6,7 @@ import { type Limits, PLANS, type Plan } from "./plans";
 import { compile } from "./talks/compile";
 import type { Env } from "./types";
 
-export type Kind = "article" | "talk" | "guide";
+export type Kind = "article" | "talk" | "guide" | "theme";
 
 export interface Work {
 	id: string;
@@ -19,6 +19,12 @@ export interface Work {
 	preview_key: string;
 	created_at: number;
 	updated_at: number;
+	/** スライドが使うテーマ。同じ人の作品 */
+	theme_id: string | null;
+	/** リンクから足したテーマの、もとの共有の ID。手を入れると null になる */
+	source_id: string | null;
+	/** 1 なら共有させない */
+	no_sharing: number;
 }
 
 export interface FileInfo {
@@ -40,6 +46,7 @@ export class StoreError extends Error {
 			| "not_found"
 			| "invalid"
 			| "conflict"
+			| "in_use"
 			| "too_large"
 			| "over_plan",
 		message: string,
@@ -61,7 +68,7 @@ const SNAPSHOT_SLACK = 10 * 60_000;
 const MAX_TEXT_TOTAL = 100_000_000;
 
 const COLUMNS =
-	"id, kind, title, tags, cover, url, date, preview_key, created_at, updated_at";
+	"id, kind, title, tags, cover, url, date, preview_key, created_at, updated_at, theme_id, source_id, no_sharing";
 const FILE_COLUMNS = "path, size, asset, error, updated_at";
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
@@ -100,20 +107,20 @@ export class Store {
 	/**
 	 * いま置いてある画像と動画の合計。作品の間で写したものは 1 つと数える。
 	 * 前の版と、共有のために作る画像と PDF は、本人には減らせないので数えない。
-	 * except は、これから置き換えるファイル
+	 * except は、これから置き換えるファイル。path がなければ、その作品の全部
 	 */
 	private async storageUsed(except?: {
 		id: string;
-		path: string;
+		path: string | null;
 	}): Promise<number> {
 		const row = await this.db
 			.prepare(
 				`SELECT SUM(size) AS used FROM (
 					SELECT MAX(files.size) AS size FROM files JOIN works ON works.id = files.work_id
-					WHERE works.user_id = ? AND asset IS NOT NULL AND NOT (work_id = ? AND path = ?)
+					WHERE works.user_id = ?1 AND asset IS NOT NULL AND NOT (work_id = ?2 AND path = COALESCE(?3, path))
 					GROUP BY asset)`,
 			)
-			.bind(this.userId, except?.id ?? "", except?.path ?? "")
+			.bind(this.userId, except?.id ?? "", except?.path ?? null)
 			.first<{ used: number | null }>();
 		return row?.used ?? 0;
 	}
@@ -136,7 +143,7 @@ export class Store {
 	/** 画像を置く前に、容量が足りるかを確かめる。小さくする置き換えは、いっぱいでも通す */
 	private async checkStorage(
 		id: string,
-		path: string,
+		path: string | null,
 		size: number,
 	): Promise<void> {
 		const { storage } = await this.limits();
@@ -195,8 +202,10 @@ export class Store {
 		);
 	}
 
+	/** テーマは記事やスライドと混ぜず、kind で頼まれたときだけ返す */
 	async list(filter: { kind?: Kind; query?: string } = {}): Promise<Work[]> {
 		const where = ["user_id = ?", "kind != 'guide'"];
+		if (!filter.kind) where.push("kind != 'theme'");
 		const args: string[] = [this.userId];
 		if (filter.kind) {
 			where.push("kind = ?");
@@ -257,31 +266,191 @@ export class Store {
 		return id;
 	}
 
-	async create(kind: "article" | "talk", title: string): Promise<Work> {
+	async create(
+		kind: "article" | "talk" | "theme",
+		title: string,
+	): Promise<Work> {
 		return this.get(await this.insert(kind, title));
+	}
+
+	/** まだ 1 つもテーマがなければ作る。同時に頼まれても 1 つだけにする。作らなければ null */
+	async createFirstTheme(title: string): Promise<Work | null> {
+		const now = Date.now();
+		const row = await this.db
+			.prepare(
+				`INSERT INTO works (id, user_id, kind, title, preview_key, created_at, updated_at)
+				SELECT ?1, ?2, 'theme', ?3, ?4, ?5, ?5
+				WHERE NOT EXISTS (SELECT 1 FROM works WHERE user_id = ?2 AND kind = 'theme') RETURNING id`,
+			)
+			.bind(newId(), this.userId, title, randomToken(), now)
+			.first<{ id: string }>();
+		return row && this.get(row.id);
+	}
+
+	/** 最後に作ったスライドのテーマ */
+	async lastThemeId(): Promise<string | null> {
+		const row = await this.db
+			.prepare(
+				"SELECT theme_id FROM works WHERE user_id = ? AND theme_id IS NOT NULL ORDER BY created_at DESC LIMIT 1",
+			)
+			.bind(this.userId)
+			.first<{ theme_id: string }>();
+		return row?.theme_id ?? null;
+	}
+
+	/** ファイルを最後に書き換えたか消した時刻。題などの変更は数えない */
+	async filesChangedAt(id: string): Promise<number> {
+		const row = await this.db
+			.prepare(
+				`SELECT MAX(at) AS at FROM (SELECT updated_at AS at FROM files WHERE work_id = ?1
+				UNION ALL SELECT saved_at FROM versions WHERE work_id = ?1)`,
+			)
+			.bind(id)
+			.first<{ at: number | null }>();
+		return row?.at ?? 0;
+	}
+
+	/** このテーマを使っているスライドの題 */
+	async usersOfTheme(id: string): Promise<string[]> {
+		const { results } = await this.db
+			.prepare(
+				"SELECT title FROM works WHERE user_id = ? AND theme_id = ? ORDER BY updated_at DESC",
+			)
+			.bind(this.userId, id)
+			.all<{ title: string }>();
+		return results.map((r) => r.title);
+	}
+
+	/**
+	 * ほかの人のテーマを、共有の中身のまま写す。前に写していれば、いまの中身に置き換える。
+	 * もとの持ち主がテーマを直しても消しても、写したものは変わらない。paths は from の版で
+	 * 調べたものなので、そのあとに直されるか、共有を止められていたら断る
+	 */
+	async adopt(
+		from: Pick<Work, "id" | "title" | "updated_at">,
+		sourceId: string,
+		paths: string[],
+	): Promise<Work> {
+		const list = JSON.stringify(paths);
+		const find = () =>
+			this.db
+				.prepare("SELECT id FROM works WHERE user_id = ? AND source_id = ?")
+				.bind(this.userId, sourceId)
+				.first<{ id: string }>();
+		const before = (await find())?.id ?? "";
+		const size = await this.db
+			.prepare(
+				`SELECT SUM(CASE WHEN asset IS NULL THEN size END) AS text, SUM(CASE WHEN asset NOT IN (
+					SELECT asset FROM files JOIN works ON works.id = files.work_id
+					WHERE user_id = ?3 AND work_id != ?4 AND asset IS NOT NULL
+				) THEN size END) AS images FROM files WHERE work_id = ?1 AND path IN (SELECT value FROM json_each(?2))`,
+			)
+			.bind(from.id, list, this.userId, before)
+			.first<{ text: number | null; images: number | null }>();
+		await this.checkText(size?.text ?? 0);
+		if (size?.images) await this.checkStorage(before, null, size.images);
+
+		const now = Date.now();
+		// 途中で落ちて空のテーマが残らないように、作るところから 1 つにまとめる。どの文も写した
+		// ものをその場で探すので、先に手を入れられて自分のものになっていれば、新しく写す
+		const UNCHANGED = `EXISTS (SELECT 1 FROM works AS source JOIN shares ON work_id = source.id
+			WHERE shares.id = ?2 AND active = 1 AND source.id = ?3 AND source.updated_at = ?4)`;
+		const MINE = `(SELECT id FROM works WHERE user_id = ?1 AND source_id = ?2 AND ${UNCHANGED})`;
+		const mine = (sql: string, ...more: (string | number)[]) =>
+			this.db
+				.prepare(sql)
+				.bind(this.userId, sourceId, from.id, from.updated_at, ...more);
+		const done = await this.db.batch([
+			mine(
+				`INSERT OR IGNORE INTO works (id, user_id, kind, title, preview_key, created_at, updated_at, source_id)
+				SELECT ?5, ?1, 'theme', ?6, ?7, ?8, ?8, ?2 WHERE ${UNCHANGED}`,
+				newId(),
+				from.title,
+				randomToken(),
+				now,
+			),
+			mine(
+				`INSERT INTO versions (work_id, path, body, asset, saved_at)
+				SELECT work_id, path, body, asset, ?5 FROM files WHERE work_id = ${MINE}`,
+				now,
+			),
+			mine(
+				`DELETE FROM versions WHERE work_id = ${MINE} AND asset IS NULL AND id NOT IN (
+					SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY path ORDER BY id DESC) AS n
+						FROM versions WHERE work_id = ${MINE}) WHERE n <= ${KEEP_VERSIONS})`,
+			),
+			mine(`DELETE FROM files WHERE work_id = ${MINE}`),
+			mine(
+				`INSERT INTO files (work_id, path, body, asset, js, error, size, updated_at)
+				SELECT ${MINE}, path, body, asset, js, error, size, ?5 FROM files
+				WHERE work_id = ?3 AND path IN (SELECT value FROM json_each(?6)) AND ${UNCHANGED}`,
+				now,
+				list,
+			),
+			mine(`UPDATE works SET updated_at = ?5 WHERE id = ${MINE}`, now),
+		]);
+		if (done.at(-1)?.meta.changes === 0) {
+			throw new StoreError("conflict", "The owner is changing this theme.");
+		}
+		const { id } = (await find()) ?? { id: "" };
+		await this.changed(id);
+		return this.get(id);
+	}
+
+	/**
+	 * もとの中身が、写したときから変わったテーマ。もとの題や、写していないメモの
+	 * 書き換えでは知らせないように、写したファイルどうしを比べる
+	 */
+	async outdatedThemes(): Promise<Set<string>> {
+		const { results } = await this.db
+			.prepare(
+				`SELECT mine.id FROM works AS mine
+				JOIN shares ON shares.id = mine.source_id AND active = 1
+				WHERE mine.user_id = ? AND EXISTS (
+					SELECT 1 FROM files WHERE work_id = mine.id AND NOT EXISTS (
+						SELECT 1 FROM files AS source WHERE source.work_id = shares.work_id
+							AND source.path = files.path AND source.body IS files.body AND source.asset IS files.asset))`,
+			)
+			.bind(this.userId)
+			.all<{ id: string }>();
+		return new Set(results.map((r) => r.id));
 	}
 
 	async update(
 		id: string,
-		patch: Partial<Pick<Work, "title" | "tags" | "cover" | "url" | "date">>,
+		patch: Partial<
+			Pick<
+				Work,
+				"title" | "tags" | "cover" | "url" | "date" | "theme_id" | "no_sharing"
+			>
+		>,
 	): Promise<Work> {
 		const work = await this.get(id);
-		const next = { ...work, ...patch };
-		await this.db
+		if (patch.theme_id !== undefined) {
+			const theme = patch.theme_id && (await this.get(patch.theme_id));
+			if (work.kind !== "talk" || !theme || theme.kind !== "theme") {
+				throw new StoreError("invalid", "Set a theme of the user on a talk.");
+			}
+		}
+		// 渡されたものだけを書く。全部を書き戻すと、同時に変えられた別の項目を前に戻してしまう
+		const columns = Object.entries(patch).filter(([, v]) => v !== undefined);
+		const done = await this.db
 			.prepare(
-				"UPDATE works SET title = ?, tags = ?, cover = ?, url = ?, date = ?, updated_at = ? WHERE id = ?",
+				`UPDATE works SET ${[...columns.map(([name]) => `${name} = ?`), "updated_at = ?"].join(", ")}
+				WHERE id = ? AND (? IS NULL OR EXISTS (SELECT 1 FROM works WHERE id = ?)) RETURNING id`,
 			)
 			.bind(
-				next.title,
-				JSON.stringify(next.tags),
-				next.cover,
-				next.url,
-				next.date,
+				...columns.map(([name, v]) =>
+					name === "tags" ? JSON.stringify(v) : v,
+				),
 				Date.now(),
 				id,
+				patch.theme_id ?? null,
+				patch.theme_id ?? null,
 			)
-			.run();
-		await this.changed(id);
+			.first();
+		if (!done) throw new StoreError("not_found", "The theme was deleted.");
+		await this.changed(id, false);
 		return this.get(id);
 	}
 
@@ -291,22 +460,40 @@ export class Store {
 		const { results } = await this.db
 			.prepare(
 				`SELECT asset FROM files WHERE work_id = ?1 AND asset IS NOT NULL
-				UNION SELECT asset FROM versions WHERE work_id = ?1 AND asset IS NOT NULL
-				EXCEPT SELECT asset FROM files WHERE work_id != ?1 AND asset IS NOT NULL
-				EXCEPT SELECT asset FROM versions WHERE work_id != ?1 AND asset IS NOT NULL`,
+				UNION SELECT asset FROM versions WHERE work_id = ?1 AND asset IS NOT NULL`,
 			)
 			.bind(id)
 			.all<{ asset: string }>();
-		await this.db.batch(
-			["files", "versions", "shares", "releases", "uploads"]
-				.map((table) =>
-					this.db.prepare(`DELETE FROM ${table} WHERE work_id = ?`).bind(id),
+		// 使われているテーマは消さない。同時にスライドへ付けられても、どちらかが断られる
+		const [removed] = await this.db.batch([
+			this.db
+				.prepare(
+					"DELETE FROM works WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM works WHERE theme_id = ?1)",
 				)
-				.concat(this.db.prepare("DELETE FROM works WHERE id = ?").bind(id)),
-		);
+				.bind(id),
+			...["files", "versions", "shares", "releases", "uploads"].map((table) =>
+				this.db
+					.prepare(
+						`DELETE FROM ${table} WHERE work_id = ?1 AND NOT EXISTS (SELECT 1 FROM works WHERE id = ?1)`,
+					)
+					.bind(id),
+			),
+		]);
+		if (removed?.meta.changes === 0) {
+			throw new StoreError("in_use", (await this.usersOfTheme(id)).join("\n"));
+		}
+		// ほかの作品が使っているかは、消したあとに見る。その前に写されていれば残る
+		const unused = await this.db
+			.prepare(
+				`SELECT value AS asset FROM json_each(?)
+				EXCEPT SELECT asset FROM files WHERE asset IS NOT NULL
+				EXCEPT SELECT asset FROM versions WHERE asset IS NOT NULL`,
+			)
+			.bind(JSON.stringify(results.map((r) => r.asset)))
+			.all<{ asset: string }>();
 		await deleteKeys(
 			this.env.FILES,
-			results.map((r) => r.asset),
+			unused.results.map((r) => r.asset),
 		);
 		for (const root of ["s", "r"]) {
 			await deletePrefix(this.env.FILES, `${root}/${id}/`);
@@ -447,24 +634,34 @@ export class Store {
 		};
 	}
 
-	/** 共有中なら、リンクの画像、全文、PDF を作り直させる。頼めなくても、保存は済んでいる */
-	private async changed(id: string) {
+	/**
+	 * 共有中なら、リンクの画像、全文、PDF を作り直させる。files は、中身が変わったか。
+	 * テーマの中身なら、それを使っているスライドの分も作り直す。頼めなくても、保存は済んでいる
+	 */
+	private async changed(id: string, files = true) {
 		try {
-			const shared = await this.db
-				.prepare("SELECT 1 FROM shares WHERE work_id = ? AND active = 1")
-				.bind(id)
-				.first();
-			if (!shared) return;
+			const { results } = await this.db
+				.prepare(
+					`SELECT work_id FROM shares JOIN works ON works.id = work_id
+					WHERE active = 1 AND (works.id = ?1 OR (?2 AND theme_id = ?1))`,
+				)
+				.bind(id, files ? 1 : 0)
+				.all<{ work_id: string }>();
 			const { RELEASE_FILES } = this.env;
-			await RELEASE_FILES.get(RELEASE_FILES.idFromName(id)).edited(id);
+			for (const { work_id } of results) {
+				await RELEASE_FILES.get(RELEASE_FILES.idFromName(work_id)).edited(
+					work_id,
+				);
+			}
 		} catch (err) {
 			console.error("[studio] couldn't refresh the share", err);
 		}
 	}
 
+	/** 中身を書き換えたとき。リンクから足したテーマは、ここから自分のものになる */
 	private touch(id: string, now: number) {
 		return this.db
-			.prepare("UPDATE works SET updated_at = ? WHERE id = ?")
+			.prepare("UPDATE works SET updated_at = ?, source_id = NULL WHERE id = ?")
 			.bind(now, id);
 	}
 
@@ -628,7 +825,10 @@ export async function cleanUp(env: Env): Promise<void> {
 	for (const { user_id } of results) {
 		if (await env.IDENTITY.userExists(user_id)) continue;
 		const store = new Store(env, user_id);
-		const works = await env.DB.prepare("SELECT id FROM works WHERE user_id = ?")
+		const works = await env.DB.prepare(
+			// 使われているテーマは消せないので、スライドのあとに回す
+			"SELECT id FROM works WHERE user_id = ? ORDER BY kind = 'theme'",
+		)
 			.bind(user_id)
 			.all<{ id: string }>();
 		for (const { id } of works.results) await store.remove(id);
@@ -651,7 +851,8 @@ async function removeOldAssets(env: Env): Promise<void> {
 		`SELECT id, asset FROM versions WHERE asset IS NOT NULL AND saved_at < ?
 			AND work_id IN (SELECT works.id FROM works JOIN members USING (user_id) WHERE plan != 'unlimited')
 			AND NOT EXISTS (SELECT 1 FROM (
-				SELECT work_id, snapshot_at FROM shares UNION ALL SELECT work_id, snapshot_at FROM releases) live
+				SELECT work_id, snapshot_at FROM shares UNION ALL SELECT work_id, snapshot_at FROM releases
+				UNION ALL SELECT theme_id, snapshot_at FROM shares JOIN works ON works.id = work_id) live
 				WHERE live.work_id = versions.work_id AND snapshot_at - ${SNAPSHOT_SLACK} <= saved_at)
 		LIMIT 5000`,
 	)

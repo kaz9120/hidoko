@@ -4,12 +4,23 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { Copy } from "~/copy";
 import type {
 	PlanDetail,
+	SharedTheme,
 	TextFile,
+	ThemeItem,
 	WorkDetail,
 	WorkItem,
 } from "../../workers/api";
 
-export type { PlanDetail, TextFile, WorkDetail, WorkItem };
+export type {
+	PlanDetail,
+	SharedTheme,
+	TextFile,
+	ThemeItem,
+	WorkDetail,
+	WorkItem,
+};
+
+export const THEMES = "/api/themes";
 
 export class ApiError extends Error {
 	constructor(

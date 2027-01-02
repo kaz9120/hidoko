@@ -8,6 +8,7 @@ import { sharedDeckUrl } from "./deck";
 import {
 	HTML,
 	INERT,
+	isJapanese,
 	isRead,
 	outerHeaders,
 	pageNumber,
@@ -19,6 +20,11 @@ import {
 } from "./http";
 import { framePage } from "./pages";
 import { type Share, shareUrl } from "./share";
+
+const isThemeWork = async (env: Env, workId: string) =>
+	(await env.DB.prepare("SELECT 1 FROM works WHERE id = ? AND kind = 'theme'")
+		.bind(workId)
+		.first()) !== null;
 
 /** rest は /s/<id>/ のあと。ないものは null */
 export async function sharedTalk(
@@ -56,8 +62,9 @@ export async function sharedTalk(
 		if (second !== "") return null;
 	}
 
-	const ja = /^ja\b/i.test(request.headers.get("accept-language") ?? "");
+	const ja = isJapanese(request);
 	const ready = share.pages !== null;
+	const isTheme = await isThemeWork(env, share.work_id);
 	// 直して増えたページは、画像ができるまで、全体の題と画像を出す
 	const known = number && share.pages && number <= share.pages;
 	const here = known ? `${root}${number}/` : root;
@@ -75,9 +82,12 @@ export async function sharedTalk(
 			config,
 			script: `${env.PUBLIC_ORIGIN}/_stage/frame.js?v=${env.CF_VERSION_METADATA.id}`,
 			title: share.title,
-			files: ready
-				? { text: `${root}talk.md`, pdf: `${root}slides.pdf` }
-				: undefined,
+			files:
+				ready && !isTheme
+					? { text: `${root}talk.md`, pdf: `${root}slides.pdf` }
+					: undefined,
+			// 足す前に確かめる画面へ。足すのは、その画面のボタンを押したとき
+			add: isTheme ? `${env.PUBLIC_ORIGIN}/themes/add/${share.id}` : undefined,
 			meta: {
 				siteName: getCopy("en").site.name,
 				title: known
@@ -88,7 +98,7 @@ export async function sharedTalk(
 				image: ready ? `${here}og.png` : undefined,
 				canonical: root,
 				noindex: true,
-				textUrl: ready ? `${root}talk.md` : undefined,
+				textUrl: ready && !isTheme ? `${root}talk.md` : undefined,
 			},
 		}),
 		HTML,

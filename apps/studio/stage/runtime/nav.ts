@@ -117,6 +117,9 @@ export function useKeys(handlers: {
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.metaKey || e.ctrlKey || e.altKey) return;
+			// リンクやボタンを選んでいるときは、押す操作を奪わない
+			const onControl = (e.target as Element).closest("a[href], button");
+			if (onControl && (e.key === "Enter" || e.key === " ")) return;
 			if (
 				["ArrowRight", "ArrowDown", " ", "PageDown", "Enter"].includes(e.key)
 			) {

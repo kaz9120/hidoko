@@ -54,7 +54,7 @@ export function PublicPlayer({ talk }: { talk: TalkDef }) {
 	const { done, total } = progress(talk, pos);
 	return (
 		<MotionConfig reducedMotion="user">
-			<div className="public" data-theme={talk.theme.name}>
+			<div className="public" data-theme={talk.theme?.name}>
 				<div className="public-main">
 					<div className="player-stage public-stage" {...pointer}>
 						<Scaled scale={scale}>

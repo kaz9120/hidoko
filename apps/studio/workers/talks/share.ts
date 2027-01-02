@@ -1,4 +1,4 @@
-// スライドの共有。見せるのは下書きそのもので、直すとすぐに変わる。
+// スライドとテーマの共有。見せるのは下書きそのもので、直すとすぐに変わる。
 // 時間のかかる画像、全文、PDF だけは、直し終わって落ち着いてから裏で作り直す。
 
 import { DurableObject } from "cloudflare:workers";
@@ -48,25 +48,45 @@ export async function share(
 	input: ShareInput,
 ): Promise<void> {
 	const work = await store.get(workId);
-	if (work.kind !== "talk") {
-		throw new StoreError("invalid", "Only slides can be shared.");
+	if (work.kind !== "talk" && work.kind !== "theme") {
+		throw new StoreError("invalid", "Only slides and themes can be shared.");
 	}
 	const problems = sourceProblems(await sharedFiles(env, workId));
 	if (problems.length > 0) {
 		throw new StoreError("invalid", problems.join("\n"));
 	}
-	await env.DB.prepare(
-		`INSERT INTO shares (work_id, id, active, title, description) VALUES (?, ?, 1, ?, ?)
-		ON CONFLICT (work_id) DO UPDATE SET active = 1, title = excluded.title, description = excluded.description`,
+	// リンクから足したものは、もとのリンクを渡してもらう。
+	// 禁止と同時に頼まれても共有が残らないように、確かめるのと書くのを 1 つの文にする
+	const shared = await env.DB.prepare(
+		`INSERT INTO shares (work_id, id, active, title, description)
+		SELECT id, ?, 1, ?, ? FROM works WHERE id = ? AND no_sharing = 0 AND source_id IS NULL
+		ON CONFLICT (work_id) DO UPDATE SET active = 1, title = excluded.title, description = excluded.description
+		RETURNING id`,
 	)
-		.bind(workId, randomToken().slice(0, 22), input.title, input.description)
-		.run();
+		.bind(randomToken().slice(0, 22), input.title, input.description, workId)
+		.first();
+	if (!shared) throw new StoreError("invalid", "This theme can't be shared.");
 	if (input.date && input.date !== work.date) {
 		await store.update(workId, { date: input.date });
 	}
 	await env.RELEASE_FILES.get(env.RELEASE_FILES.idFromName(workId)).start(
 		workId,
 	);
+}
+
+/** テーマを共有させないようにする、または戻す。共有していれば止める */
+export async function setSharingAllowed(
+	env: Env,
+	store: Store,
+	workId: string,
+	allowed: boolean,
+) {
+	const { kind } = await store.get(workId);
+	if (kind !== "theme") {
+		throw new StoreError("invalid", "Only themes have this setting.");
+	}
+	await store.update(workId, { no_sharing: allowed ? 0 : 1 });
+	if (!allowed) await stopSharing(env, store, workId);
 }
 
 /** 共有を止める。URL は、もう一度共有するときのために残す */

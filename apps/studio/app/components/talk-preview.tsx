@@ -25,20 +25,32 @@ export function useTalkPreview(
 	const [broken, setBroken] = useState(false);
 	const windows = useRef(new Map<number, HTMLIFrameElement>());
 	const at = useRef<string | null>(null);
+	// URL は 1 時間ごとに変わる。開いているものは動き続けるので、中身が変わるまで開き直さない
+	const latestUrl = useRef(url);
+	latestUrl.current = url;
 
+	/** 見ていたところから始める */
+	const srcOf = (url: string) => (at.current ? `${url}#/${at.current}` : url);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: srcOf は ref だけを読む
 	useEffect(() => {
 		setBroken(false);
 		setFrames((old) => [
 			...old.filter((f) => f.shown && f.version !== version),
 			{
 				version,
-				// 見ていたところから始める
-				src: at.current ? `${url}#/${at.current}` : url,
+				src: srcOf(latestUrl.current),
 				info: null,
 				shown: false,
 			},
 		]);
-	}, [url, version]);
+	}, [version]);
+	// 前に読んだときの URL は、もう開けないことがある。まだ映っていなければ、新しい URL で開き直す
+	// biome-ignore lint/correctness/useExhaustiveDependencies: srcOf は ref だけを読む
+	useEffect(() => {
+		const src = srcOf(url);
+		setFrames((old) => old.map((f) => (f.shown ? f : { ...f, src })));
+	}, [url]);
 
 	// 再生や発表者ビューの窓で送ったら、ここも付いていく
 	const sync = useRef<ReturnType<typeof syncWindows> | null>(null);

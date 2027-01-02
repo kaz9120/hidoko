@@ -5,12 +5,17 @@ import * as motion from "motion/react";
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
 import type { Deck } from "../workers/talks/compile";
-import { CSS_URL, resolveImport, resolvePath } from "../workers/talks/resolve";
+import {
+	CSS_URL,
+	resolveImport,
+	resolvePath,
+	THEME_ENTRY,
+} from "../workers/talks/resolve";
 import * as stage from "./index";
 import { mount } from "./runtime/app";
 import { tellPage } from "./runtime/page";
 import { withStoryboard } from "./runtime/storyboard";
-import type { TalkDef } from "./runtime/types";
+import type { TalkDef, Theme } from "./runtime/types";
 import { hokuchi } from "./themes/hokuchi";
 import { hokuchiLight } from "./themes/hokuchi-light";
 
@@ -18,6 +23,11 @@ declare global {
 	interface Window {
 		__deck?: Deck;
 	}
+}
+
+// 通信の決まり（CSP）では WebRTC を止められない。作品とテーマのコードを動かす前に、なくしておく
+for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection"]) {
+	Reflect.deleteProperty(window, name);
 }
 
 type Module = { exports: Record<string, unknown> };
@@ -78,12 +88,23 @@ function load(deck: Deck): TalkDef {
 		return module.exports;
 	}
 
+	// トークの CSS で上書きできるように、テーマを先に読む
+	const chosen = has(THEME_ENTRY)
+		? (run(THEME_ENTRY) as { default?: Theme }).default
+		: undefined;
+	if (has(THEME_ENTRY) && typeof chosen !== "object") {
+		throw new Error(`${THEME_ENTRY}: export default defineTheme({ ... })`);
+	}
 	const talk = (run("talk.tsx") as { default?: TalkDef }).default;
 	if (!talk?.scenes?.length) {
 		throw new Error("talk.tsx: export default defineTalk({ scenes: [...] })");
 	}
+	const theme = chosen ?? talk.theme;
+	if (!theme) {
+		throw new Error("This talk has no theme. Choose one on the work's page.");
+	}
 	return withStoryboard(
-		{ ...talk, date: talk.date ?? deck.date ?? undefined },
+		{ ...talk, theme, date: talk.date ?? deck.date ?? undefined },
 		deck.board,
 	);
 }

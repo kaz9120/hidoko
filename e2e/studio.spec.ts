@@ -89,7 +89,7 @@ const results = [
 export default defineScene({
 	id: "cover",
 	steps: 2,
-	Component: () => <p style={{ fontSize: 40 }}>{self.origin} {results.join("、")}</p>,
+	Component: () => <p style={{ fontSize: 40 }}>{self.origin} {results.join("、")}<a href="https://y-kaz.com/" aria-label="作者のサイト" /></p>,
 });
 `;
 
@@ -127,8 +127,65 @@ test("共有したスライドは誰でも開け、そのコードは見る人�
 		).toHaveText(
 			"null cookie は届かない、保存した値 は届かない、外側の画面 は届かない、データベース は届かない",
 		);
+		// スライドの中のリンクは、キーでも開ける（ページは進まない）
+		const opened = viewer.waitForEvent("popup");
+		await viewer
+			.frameLocator("#stage")
+			.getByRole("link", { name: "作者のサイト" })
+			.first()
+			.press("Enter");
+		await (await opened).close();
+		await expect(viewer.getByText("1 / 2")).toBeVisible();
 		await viewer.getByRole("button", { name: "次へ" }).click();
 		await expect(viewer.getByText("2 / 2")).toBeVisible();
 		await expect(viewer).toHaveURL(`${url}2/`);
 	}
+});
+
+/** 外へつながる道を探し、結果を表紙の枠に書くテーマ */
+const PRYING_THEME = `import { defineTheme } from "@hokuchi/stage";
+import "./theme.css";
+const nested = () => {
+	const frame = document.createElement("iframe");
+	document.documentElement.append(frame);
+	try { return typeof frame.contentWindow.RTCPeerConnection; } catch { return "undefined"; } finally { frame.remove(); }
+};
+const found = [typeof RTCPeerConnection, nested()].join();
+const Cover = () => <p>{found} {location.pathname.split("/").length}</p>;
+export default defineTheme({ Cover });
+`;
+
+test("テーマを選び、共有のリンクを開ける。テーマのコードは外へつながる道を持たない", async ({
+	page,
+}) => {
+	await signIn(page);
+	const ids = await page.evaluate(async (code) => {
+		const call = async (method: string, path: string, body?: string) => {
+			const res = await fetch(`/api/${path}`, { method, body });
+			if (!res.ok) throw new Error(`${method} ${path}: ${res.status}`);
+			return res;
+		};
+		const talk = JSON.stringify({ kind: "talk", title: "薪の話" });
+		const { id } = await (await call("POST", "works", talk)).json();
+		const { themes } = await (await call("GET", "themes")).json();
+		const theme = themes[0].id as string;
+		const file = `works/${theme}/file?path=theme.tsx&base=0`;
+		await call("DELETE", file);
+		await call("PUT", file, code);
+		return { talk: id as string, theme };
+	}, PRYING_THEME);
+
+	await page.goto(`${ORIGINS.studio}/works/${ids.talk}`);
+	await expect(page.frameLocator("iframe").getByText("undefined")).toHaveText(
+		"undefined,undefined 5",
+	);
+
+	await check(page, `${ORIGINS.studio}/themes`);
+	await check(page, `${ORIGINS.studio}/works/${ids.theme}`);
+	await page.getByRole("button", { name: "共有", exact: true }).click();
+	const open = page.getByRole("link", { name: "開く", exact: true });
+	await page.goto((await open.getAttribute("href")) ?? "");
+	await page.getByRole("link", { name: "テーマに足す" }).click();
+	await expect(page.getByRole("link", { name: "テーマを開く" })).toBeVisible();
+	await check(page, page.url());
 });

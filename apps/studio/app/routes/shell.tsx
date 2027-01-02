@@ -6,6 +6,7 @@ import {
 	LogOut,
 	Menu as MenuIcon,
 	NotebookPen,
+	Palette,
 	Plug,
 	UserRound,
 } from "lucide-react";
@@ -40,6 +41,7 @@ import {
 	call,
 	errorText,
 	preload,
+	THEMES,
 	useResource,
 	type WorkItem,
 } from "~/lib/api";
@@ -190,10 +192,12 @@ function AppMenu() {
 		<Menu
 			onOpenChange={(open) => {
 				if (!open) return;
+				preload(THEMES);
 				preload("/api/guides");
 				preload("/api/plan");
 			}}
 		>
+			<PrefetchPageLinks page="/themes" />
 			<PrefetchPageLinks page="/guides" />
 			<PrefetchPageLinks page="/connect" />
 			<PrefetchPageLinks page="/plan" />
@@ -204,6 +208,10 @@ function AppMenu() {
 				<MenuIcon aria-hidden />
 			</MenuTrigger>
 			<MenuContent align="end">
+				<MenuItem onClick={() => navigate("/themes")}>
+					<Palette aria-hidden />
+					{menu.themes}
+				</MenuItem>
 				<MenuItem onClick={() => navigate("/guides")}>
 					<NotebookPen aria-hidden />
 					{menu.guides}

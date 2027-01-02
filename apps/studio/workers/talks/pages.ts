@@ -124,6 +124,7 @@ h1 { flex: 1; min-width: 0; margin: 0 12px; overflow: hidden; white-space: nowra
 button, a { display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; min-width: 40px; height: 40px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; white-space: nowrap; text-decoration: none; cursor: pointer; }
 button:hover:not(:disabled), a:hover { background: rgb(244 125 58 / .14); }
 button:disabled { opacity: .3; cursor: default; }
+a.main, a.main:hover { padding: 0 16px; background: #f47d3a; color: #0a0907; font-weight: 600; }
 :focus-visible { outline: 2px solid #f47d3a; outline-offset: 1px; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 output { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -182,6 +183,8 @@ export const framePage = (options: {
 	title: string;
 	/** 全文と PDF。作り終えていなければ渡さない */
 	files?: { text: string; pdf: string };
+	/** テーマを自分のものに足す画面 */
+	add?: string;
 }) => {
 	const { copy, files } = options;
 	const button = (
@@ -216,6 +219,7 @@ ${
 <a href="${html(files.pdf)}" download>${html(copy.pdf)}</a>`
 		: ""
 }
+${options.add ? `<a class="main" href="${html(options.add)}">${html(copy.addTheme)}</a>` : ""}
 <div class="done" id="done"></div>
 </div>
 </body>

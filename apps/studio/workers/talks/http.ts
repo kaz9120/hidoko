@@ -32,6 +32,9 @@ export const redirect = (to: string, cache = SHORT) =>
 export const isRead = (request: Request) =>
 	request.method === "GET" || request.method === "HEAD";
 
+export const isJapanese = (request: Request) =>
+	/^ja\b/i.test(request.headers.get("accept-language") ?? "");
+
 export const readOnly = () =>
 	new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
 

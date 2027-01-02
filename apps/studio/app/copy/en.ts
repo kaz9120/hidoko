@@ -29,6 +29,7 @@ export const en = {
 
 	menu: {
 		open: "Menu",
+		themes: "Themes",
 		guides: "Writing guides",
 		connect: "Connect AI",
 		plan: "Plan",
@@ -82,6 +83,39 @@ export const en = {
 		open: "Open",
 		preparing: "The PDF will be ready in a few minutes",
 		stopSharing: "Stop sharing",
+		theme: "Theme",
+	},
+
+	themes: {
+		page: "Themes",
+		compare: "Compare themes",
+		update: "Update",
+		outdated: "New version",
+		forbidSharing: "Don't allow sharing",
+		allowSharing: "Allow sharing",
+		inUse: "Some slides use this theme, so it can't be deleted",
+		add: "Add to my themes",
+		addLead:
+			"The code in a theme can read the slides that use it and send them elsewhere. Only add themes from people you know.",
+		openMine: "Open theme",
+		gone: "This theme is no longer shared",
+	},
+
+	sample: {
+		coverName: "Cover",
+		event: "Name of the event",
+		speaker: "Your name",
+		affiliation: "Company",
+		section: "Name of the chapter",
+		cards: "Say one thing per headline",
+		card1: "Stack the wood",
+		card2: "Light it",
+		card3: "Watch it grow",
+		body: "Body text stays short.",
+		strong: "Color marks what matters.",
+		numbers: "Make numbers big",
+		label: "Since the first year",
+		source: "Source: made-up numbers",
 	},
 
 	player: {
@@ -92,6 +126,7 @@ export const en = {
 		copyText: "Copy text",
 		copied: "Copied",
 		pdf: "PDF",
+		addTheme: "Add theme",
 		keys: "n: notes ・ o: overview ・ p: presenter view ・ f: full screen",
 		resetTimer: "r: reset timer",
 		upNext: "Next",

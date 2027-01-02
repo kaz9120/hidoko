@@ -10,15 +10,22 @@ import {
 	StoreError,
 	type Work,
 } from "./store";
-import { assetUrl, draftUrl, playUrl } from "./talks/deck";
-import { share, shareOf, shareUrl, stopSharing } from "./talks/share";
+import { assetUrl, draftUrl, playUrl, sharedDeckUrl } from "./talks/deck";
+import {
+	setSharingAllowed,
+	share,
+	shareOf,
+	shareUrl,
+	stopSharing,
+} from "./talks/share";
+import { addTheme, sharedTheme, themesOf } from "./themes";
 import type { Env } from "./types";
 import { viewingOf } from "./viewing";
 import { createWork } from "./works";
 
 export interface WorkItem {
 	id: string;
-	kind: "article" | "talk";
+	kind: "article" | "talk" | "theme";
 	title: string;
 	date: string | null;
 	updatedAt: number;
@@ -39,6 +46,7 @@ export interface WorkDetail extends WorkItem {
 	assets: Record<string, string>;
 	/** 記事の本文 */
 	article: TextFile | null;
+	/** スライド。テーマでは、見本に当てたもの */
 	talk: {
 		/** 書きかけを再生するページと、画面に埋め込む中身 */
 		playUrl: string;
@@ -48,7 +56,34 @@ export interface WorkDetail extends WorkItem {
 			/** リンクの画像と PDF を作り終えたか */
 			ready: boolean;
 		} | null;
+		/** 選んだテーマ。前に作ったスライドは、自分の中に持っていることがある */
+		themeId: string | null;
 	} | null;
+	theme: ThemeState | null;
+}
+
+export interface ThemeState {
+	/** もとの共有のリンクの ID。自分で作ったテーマなら null */
+	sourceId: string | null;
+	/** もとのテーマが新しくなっている */
+	outdated: boolean;
+	sharingAllowed: boolean;
+}
+
+export interface ThemeItem {
+	id: string;
+	title: string;
+	/** 見本の 4 枚 */
+	sheetUrl: string;
+	outdated: boolean;
+}
+
+/** リンクで渡されたテーマ */
+export interface SharedTheme {
+	title: string;
+	sheetUrl: string;
+	/** もう足してあれば、そのテーマ */
+	mine: string | null;
 }
 
 export interface PlanDetail {
@@ -68,13 +103,20 @@ const toItem = (work: Work): WorkItem => ({
 async function detail(env: Env, store: Store, id: string): Promise<WorkDetail> {
 	const work = await store.get(id);
 	const files = await store.files(id);
-	const isTalk = work.kind === "talk";
-	const [article, shared] = await Promise.all([
+	const isTheme = work.kind === "theme";
+	const isTalk = work.kind === "talk" || isTheme;
+	const [article, shared, themeChangedAt, outdated, draft] = await Promise.all([
 		work.kind === "article" ? store.find(id, ARTICLE) : null,
 		isTalk ? shareOf(env, id) : null,
+		work.theme_id ? store.filesChangedAt(work.theme_id) : 0,
+		work.source_id ? store.outdatedThemes() : null,
+		draftUrl(env, work),
 	]);
+	// テーマを直したときも、スライドを映し直し、共有の画像を作り直す
+	const updatedAt = Math.max(work.updated_at, themeChangedAt);
 	return {
 		...toItem(work),
+		updatedAt,
 		tags: work.tags,
 		cover: work.cover,
 		url: work.url,
@@ -92,16 +134,28 @@ async function detail(env: Env, store: Store, id: string): Promise<WorkDetail> {
 		talk: isTalk
 			? {
 					playUrl: playUrl(env, work.preview_key),
-					draftUrl: draftUrl(env, work.preview_key),
+					draftUrl: draft,
 					shared: shared && {
 						url: shareUrl(env, shared.id),
 						// 直す前の画像と PDF が残っている間も、まだとする
-						ready: (shared.snapshot_at ?? 0) >= work.updated_at,
+						ready: (shared.snapshot_at ?? 0) >= updatedAt,
 					},
+					themeId: work.theme_id,
+				}
+			: null,
+		theme: isTheme
+			? {
+					sourceId: work.source_id,
+					outdated: outdated?.has(id) ?? false,
+					sharingAllowed: !work.no_sharing,
 				}
 			: null,
 	};
 }
+
+/** 見本だけを並べる。中身が変わったら開き直すように、更新日時を付ける */
+const sheetUrl = (deck: string, updatedAt: number) =>
+	`${deck}?sheet&v=${updatedAt}`;
 
 const title = z.string().trim().min(1).max(200);
 const date = z.iso.date().nullable();
@@ -115,9 +169,16 @@ const UpdateBody = z.object({
 		.nullable()
 		.optional(),
 	date: date.optional(),
+	theme_id: z.string().optional(),
 });
 const ViewBody = z.object({
-	state: z.string().max(200).nullable(),
+	// 枠の中のコードが送ってくる値で、AI にそのまま渡る。スライドの名前の形だけを通す
+	state: z
+		.string()
+		.max(80)
+		.regex(/^[\p{L}\p{N}_-]+\/\d+$/u)
+		.nullable()
+		.catch(null),
 	touched: z.boolean(),
 });
 const ShareBody = z.object({
@@ -211,6 +272,45 @@ const ROUTES: Record<string, Handler> = {
 		await share(env, store, id, await bodyOf(request, ShareBody));
 	},
 	"DELETE works/:id/share": ({ env, store, id }) => stopSharing(env, store, id),
+	"PUT works/:id/sharing": async ({ request, env, store, id }) => {
+		const { allowed } = await bodyOf(
+			request,
+			z.object({ allowed: z.boolean() }),
+		);
+		await setSharingAllowed(env, store, id, allowed);
+	},
+	"GET themes": async ({ env, store }): Promise<{ themes: ThemeItem[] }> => {
+		const [themes, outdated] = await Promise.all([
+			themesOf(store),
+			store.outdatedThemes(),
+		]);
+		return {
+			themes: await Promise.all(
+				themes.map(async (t) => ({
+					id: t.id,
+					title: t.title,
+					sheetUrl: sheetUrl(await draftUrl(env, t), t.updated_at),
+					outdated: outdated.has(t.id),
+				})),
+			),
+		};
+	},
+	// :id は、共有のリンクの ID
+	"GET themes/:id": async ({ env, store, id }): Promise<SharedTheme> => {
+		const from = await sharedTheme(env, id);
+		const mine =
+			from.user_id === store.userId
+				? from
+				: (await store.list({ kind: "theme" })).find((t) => t.source_id === id);
+		return {
+			title: from.title,
+			sheetUrl: sheetUrl(sharedDeckUrl(env, id), from.updated_at),
+			mine: mine?.id ?? null,
+		};
+	},
+	"POST themes/:id": async ({ env, store, id }) => ({
+		id: (await addTheme(env, store, id)).id,
+	}),
 	"GET plan": async ({ store }): Promise<PlanDetail> => ({
 		...(await store.usage()),
 		limits: PLANS,
@@ -236,6 +336,7 @@ const STATUS: Record<StoreError["code"], number> = {
 	not_found: 404,
 	invalid: 400,
 	conflict: 409,
+	in_use: 409,
 	too_large: 413,
 	over_plan: 507,
 };

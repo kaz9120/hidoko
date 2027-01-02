@@ -34,12 +34,13 @@ INSERT INTO members (user_id) VALUES ('<hidoko-id の利用者の id>');
 
 ## 作品
 
-記事もスライドも手引きも、ファイルの集まりとして持つ（[workers/store.ts](workers/store.ts)）。文字は D1、画像と動画は R2 に置く。
+記事もスライドもテーマも手引きも、ファイルの集まりとして持つ（[workers/store.ts](workers/store.ts)）。文字は D1、画像と動画は R2 に置く。
 
 | 種類 | 主なファイル |
 |---|---|
 | 記事 | `article.md` と `assets/`。note で公開したものは `source.json` に note の元のデータも残す |
 | スライド | `talk.tsx`、`scenes/`、`storyboard.md`（絵コンテとノート）、CSS、`assets/` |
+| テーマ | `theme.tsx`、CSS、ロゴや背景の `assets/` |
 | 手引き | 文体やブランドなど、書き手ごとに違うこと。1 人に 1 つで、AI が書く前に読む。1 行目に、いつ読むものかを書く |
 
 - 上書きしたファイルと消したファイルは、前の版が残る。MCP の `list_versions` で戻せる。
@@ -53,13 +54,29 @@ INSERT INTO members (user_id) VALUES ('<hidoko-id の利用者の id>');
 
 - 閉じ込めた中からは、ほかの窓とも話せない。全画面、URL、発表者ビューとの同期は、枠の外が受け持つ（[stage/play.ts](stage/play.ts)）。
 - 保存のときに、ファイルごとに JavaScript へ変える（[workers/talks/compile.ts](workers/talks/compile.ts)）。ブラウザの中で [stage/player.tsx](stage/player.tsx) がつなぐ。
-- 部品、テーマ、再生は [stage](stage) にある。使い方は AI に渡す文書（[workers/talks/reference.txt](workers/talks/reference.txt)）にまとめてあるので、部品を変えたら直す。
+- 部品と再生は [stage](stage) にある。使い方は AI に渡す文書（[workers/talks/reference.txt](workers/talks/reference.txt)）にまとめてあるので、部品を変えたら直す。
 - 検査と撮影は Browser Run で行う（[workers/talks/capture.ts](workers/talks/capture.ts)）。
 - 覚え書き（`storyboard.md` のほかの `.md` と、絵コンテの「聴衆: 」のような行）は、共有したスライドに入れない。
 
+## テーマ
+
+スライドの見た目。アプリには組み込まず、作品の 1 種類として持つので、ファイル、版、容量、共有は作品と同じものを使う。スライドは `theme_id` で指すだけで、画面か AI が選ぶ。読み込むときに、テーマのファイルを `@theme/` の下に置いて、スライドとつなぐ（[workers/talks/deck.ts](workers/talks/deck.ts)）。
+
+- スライドとの約束は、CSS の変数と、ブランドの枠（`Frame`）、表紙（`Cover`）、章の扉（`Section`）。スライドは `@hokuchi/stage` の部品を通して使うので、部品のないテーマに替えても既定の形で出る。足りない変数は `check_work` が知らせる（[workers/themes](workers/themes)）。
+- どのテーマも、同じ 4 枚の見本（[workers/themes/sample.ts](workers/themes/sample.ts)）で見せる。並べて見比べるためで、見本を変えるとすべてのテーマの見え方が変わる。
+- 自分のテーマを直すと、使っているスライドがすべて変わる。使っているスライドがある間は消せない。
+- ほかの人のテーマは、共有のリンクから自分のところへ写す。写したあとは、もとを直しても消しても変わらない。もとが新しくなったら知らせ、入れ替えるかは本人が決める。写したものに手を入れると、自分のテーマになり、もとの更新は届かなくなる。
+- テーマもコードなので、足した人のスライドの中で動く。ログインや保存した値には触れられないが、スライドの中身とノートは読める。外へ送る道は次のようにふさぐ。それでも、スライドを押したときに開く窓の URL に載せることはできるので、足す前の画面で、知っている人のものだけにするよう断る。
+  - 枠の中の URL には、1〜2 時間で切れる鍵を入れる（[workers/talks/ticket.ts](workers/talks/ticket.ts)）。ずっと使える再生の URL は、中のコードに見せない。
+  - 通信と、枠の中でのページの移動は CSP で、CSP の効かない WebRTC は [stage/player.tsx](stage/player.tsx) で止める。
+  - 撮影のブラウザは枠の外側がないので、行き先を 1 つずつ確かめ、窓も開かせない（`keepInside`、[workers/talks/capture.ts](workers/talks/capture.ts)）。
+- ロゴや書体を渡せないテーマは、共有できないようにできる（`no_sharing`）。AI は止めるほうだけができ、許すのは画面で行う。
+- 1 つも持っていない人には、はじめのテーマ（[workers/themes/takibi.ts](workers/themes/takibi.ts)）を写して置く。写したあとは、ほかのテーマと同じように扱う。
+- テーマを選ぶ前に作ったスライドは、`talk.tsx` の `theme` を使い続ける。そのために `hokuchi` と `hokuchi-light` を [stage/themes](stage/themes) に残してある。テーマを選ぶと、そちらが勝つ。
+
 ## 共有
 
-Google スライドの「リンクを知っている全員」と同じ。作品ごとに、推測できない `https://studio.y-kaz.com/s/<ID>/` を 1 つ出す。検索には出さず、利用者ごとの一覧も作らない。やめてもう一度共有すると、同じ URL に戻る。いまはスライドだけで、記事は共有できない。
+Google スライドの「リンクを知っている全員」と同じ。作品ごとに、推測できない `https://studio.y-kaz.com/s/<ID>/` を 1 つ出す。検索には出さず、利用者ごとの一覧も作らない。やめてもう一度共有すると、同じ URL に戻る。共有できるのはスライドとテーマで、記事はまだできない。
 
 - 見せるのは書きかけそのもので、直すとすぐに変わる（開いている人には、開き直したときに）。`talk.tsx` からたどれないファイルは出さない。
 - 書いている途中で動かないときは、前に動いた版を見せる。そのため、消した中身も、次に作り直すまでは画像や PDF に残る。すぐに消したいときは、共有をやめる。

@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext } from "react";
 import { H, W } from "./config";
-import type { SceneDef, TalkDef } from "./types";
+import type { FrameProps, SceneDef, TalkDef } from "./types";
 
 const StepCtx = createContext(0);
 const ActiveCtx = createContext(true);
@@ -101,6 +101,19 @@ export function World({
 	);
 }
 
+/** テーマのブランド枠と、トークが足した層。シーンの上に留まる */
+export function Frame(props: FrameProps) {
+	const { talk } = props;
+	const Brand = talk.frame === false ? undefined : talk.theme?.Frame;
+	const Overlay = talk.overlay;
+	return (
+		<>
+			{Brand && <Brand {...props} />}
+			{Overlay && <Overlay {...props} />}
+		</>
+	);
+}
+
 /** 1280×720 の舞台。テーマのクラスと背景を持つ */
 export function Stage({
 	talk,
@@ -114,7 +127,7 @@ export function Stage({
 	return (
 		<TalkCtx.Provider value={talk}>
 			<div
-				className={`stage ${talk.theme.className}`}
+				className={`stage ${talk.theme?.className ?? ""}`}
 				style={{ width: W, height: H, ...style }}
 			>
 				<div className="stage-bg" />
@@ -135,7 +148,6 @@ export function StaticFrame({
 	step: number;
 }) {
 	const scene = talk.scenes[index];
-	const { Frame } = talk.theme;
 	const pos = worldPos(talk, index, step);
 	return (
 		<Stage talk={talk}>
