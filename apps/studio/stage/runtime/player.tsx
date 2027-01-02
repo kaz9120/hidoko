@@ -14,7 +14,7 @@ import {
 	usePointer,
 } from "./nav";
 import { tellPage } from "./page";
-import { SceneView, Stage, StaticFrame, World, worldPos } from "./scene";
+import { Frame, SceneView, Stage, StaticFrame, World, worldPos } from "./scene";
 import type { TalkDef } from "./types";
 
 /**
@@ -26,7 +26,6 @@ import type { TalkDef } from "./types";
 export function LiveStage({ talk, pos }: { talk: TalkDef; pos: Pos }) {
 	const i = pos.scene;
 	const scene = talk.scenes[i];
-	const { Frame } = talk.theme;
 	// パンの最中は、出ていくシーンと入ってくるシーンだけを置く。隣のシーンの組み立ては、パンが終わってから行う
 	const [settled, setSettled] = useState(true);
 	const from = useRef(i);

@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 
 export type SceneDef = {
 	/** URL と検証出力に使う安定キー */
@@ -22,14 +22,31 @@ export type FrameProps = {
 	total: number;
 };
 
+export type CoverProps = {
+	/** 省略すると、トークの題。改行や強調を入れたいときに渡す */
+	title?: ReactNode;
+};
+export type SectionProps = {
+	/** 章の番号。なくてもよい */
+	number?: ReactNode;
+	title: ReactNode;
+};
+
+/**
+ * 見た目。色と書体は CSS の変数 (base.css の先頭) で決め、ここには部品を置く。
+ * どの部品も省ける。トークは @hokuchi/stage の <Cover /> と <Section /> を通して使うので、
+ * 部品のないテーマに替えても壊れない
+ */
 export type Theme = {
-	name: string;
-	/** ステージの根に付けるクラス。トークンはこのクラスの下に定義する */
-	className: string;
 	/** ロゴやフッターなどのブランド枠。シーンのパンの外に置かれ、画面に留まる */
-	Frame: ComponentType<FrameProps>;
+	Frame?: ComponentType<FrameProps>;
+	Cover?: ComponentType<CoverProps>;
+	Section?: ComponentType<SectionProps>;
 	/** 動きの性格。scale は時間の倍率 (1 が標準、大きいほどゆっくり) */
 	motion?: { scale?: number };
+	/** ステージの根に付けるクラス。1 つのトークで動くテーマは 1 つなので、なくても困らない */
+	className?: string;
+	name?: string;
 };
 
 export type TalkDef = {
@@ -49,7 +66,12 @@ export type TalkDef = {
 	tempo?: number;
 	/** slides.y-kaz.com に載せるか。社内向けの発表は false にする (既定は false) */
 	public?: boolean;
-	theme: Theme;
+	/** 前の書き方。作品の画面でテーマを選ぶと、そちらを使う */
+	theme?: Theme;
+	/** false にすると、テーマのブランド枠を出さない */
+	frame?: false;
+	/** ブランド枠と同じ層に足すもの。章の案内など */
+	overlay?: ComponentType<FrameProps>;
 	scenes: SceneDef[];
 	/**
 	 * トーク全体を通して残る層。背景や、シーンをまたいで育つ物 (8 枠の列が 20 年の並びになる、など) を置く。
@@ -63,5 +85,6 @@ export type TalkDef = {
 	cut?: "pan" | "fade";
 };
 
+export const defineTheme = (theme: Theme) => theme;
 export const defineTalk = (talk: TalkDef) => talk;
 export const defineScene = (scene: SceneDef) => scene;

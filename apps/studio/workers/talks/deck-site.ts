@@ -5,6 +5,7 @@
 // 別のサイト（オリジンなし）として扱い、cookie、保存した値、API、外側の画面に触れさせない。
 // iframe の sandbox 属性だけに頼ると、URL を直接開かれたときに外れる。
 
+import type { Lang } from "../themes/sample";
 import type { Env } from "../types";
 import { type DeckFile, deckScript, sourceProblems } from "./compile";
 import {
@@ -107,25 +108,43 @@ async function find(
 			"Access-Control-Allow-Origin": "*",
 		});
 	}
-	if (kind === "p") return draft(env, id, rest);
+	if (kind === "p") return draft(request, env, id, rest);
 	if (kind === "s") return shared(request, env, id, rest);
 	return null;
 }
 
-/** 書きかけのスライド。/p/<key>/ と /p/<key>/deck.js */
-async function draft(env: Env, key: string, rest: string[]) {
+/** テーマの見本の言葉。撮るときは、日本語の書体も確かめられるように日本語にする */
+const langOf = (request: Request): Lang =>
+	/^en\b/i.test(request.headers.get("accept-language") ?? "") &&
+	!new URL(request.url).searchParams.has("shot")
+		? "en"
+		: "ja";
+
+const deckQuery = (request: Request): Lang =>
+	new URL(request.url).searchParams.get("lang") === "en" ? "en" : "ja";
+
+/** 書きかけのスライドと、テーマの見本。/p/<key>/ と /p/<key>/deck.js */
+async function draft(request: Request, env: Env, key: string, rest: string[]) {
 	if (rest.length !== 1) return null;
 	const work = await env.DB.prepare(
-		"SELECT id, date FROM works WHERE preview_key = ? AND kind = 'talk'",
+		"SELECT id, date FROM works WHERE preview_key = ? AND kind IN ('talk', 'theme')",
 	)
 		.bind(key)
 		.first<{ id: string; date: string | null }>();
 	if (!work) return null;
 	if (rest[0] === "deck.js") {
-		return script(env, await deckFiles(env, work.id), work.date);
+		return script(
+			env,
+			await deckFiles(env, work.id, deckQuery(request)),
+			work.date,
+		);
 	}
 	return rest[0] === ""
-		? page(env, { view: "present" }, `${draftUrl(env, key)}deck.js`)
+		? page(
+				env,
+				{ view: "present" },
+				`${draftUrl(env, key)}deck.js?lang=${langOf(request)}`,
+			)
 		: null;
 }
 
@@ -141,7 +160,9 @@ async function shared(
 	const { searchParams } = new URL(request.url);
 	const last = searchParams.has("last");
 	if (rest.length === 1 && rest[0] === "deck.js") {
-		const files = last ? [] : await sharedFiles(env, share.work_id);
+		const files = last
+			? []
+			: await sharedFiles(env, share.work_id, deckQuery(request));
 		// 書いている途中で動かない版は見せず、前に動いた版を出す
 		if (share.files && (last || sourceProblems(files).length > 0)) {
 			return stored(env, request, `${share.files}/deck.js`, "no-store");
@@ -169,6 +190,6 @@ async function shared(
 	return page(
 		env,
 		{ view: "framed", ...(number ? { page: number } : {}) },
-		`${sharedDeckUrl(env, id)}deck.js${last ? "?last" : ""}`,
+		`${sharedDeckUrl(env, id)}deck.js?lang=${langOf(request)}${last ? "&last" : ""}`,
 	);
 }

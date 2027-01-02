@@ -1,7 +1,10 @@
 // 作品のコードと画像の取り出しと、その URL。
 
+import type { Kind } from "../store";
+import { type Lang, sampleFiles } from "../themes/sample";
 import type { Env } from "../types";
 import { type DeckFile, reachable } from "./compile";
+import { THEME_ROOT } from "./resolve";
 
 /** 閉じ込めて配るもの（deck-site.ts）の根 */
 export const deckRoot = (env: Env) => `${env.PUBLIC_ORIGIN}/_deck`;
@@ -21,17 +24,35 @@ export const sharedDeckUrl = (env: Env, shareId: string) =>
 export const playUrl = (env: Env, previewKey: string) =>
 	`${env.PUBLIC_ORIGIN}/p/${previewKey}/`;
 
-export async function deckFiles(env: Env, workId: string): Promise<DeckFile[]> {
-	const { results } = await env.DB.prepare(
-		// 変えたあとの js があるものは、元の文字を読まない
-		`SELECT path, CASE WHEN js IS NULL THEN body END AS body, asset, js, error FROM files
-		WHERE work_id = ? ORDER BY path`,
-	)
-		.bind(workId)
-		.all<DeckFile>();
-	return results;
+/** 動かすのに要るファイル。スライドなら選んだテーマを、テーマなら見本のトークを足す */
+export async function deckFiles(
+	env: Env,
+	workId: string,
+	lang: Lang = "ja",
+): Promise<DeckFile[]> {
+	const [work, { results }] = await Promise.all([
+		env.DB.prepare("SELECT kind, title FROM works WHERE id = ?")
+			.bind(workId)
+			.first<{ kind: Kind; title: string }>(),
+		env.DB.prepare(
+			// 変えたあとの js があるものは、元の文字を読まない
+			`SELECT work_id, path, CASE WHEN js IS NULL THEN body END AS body, asset, js, error FROM files
+			WHERE work_id = ?1 OR work_id = (SELECT theme_id FROM works WHERE id = ?1) ORDER BY path`,
+		)
+			.bind(workId)
+			.all<DeckFile & { work_id: string }>(),
+	]);
+	const isTheme = work?.kind === "theme";
+	return [
+		...(isTheme ? sampleFiles(work.title, lang) : []),
+		...results.map(({ work_id, ...file }) =>
+			isTheme || work_id !== workId
+				? { ...file, path: THEME_ROOT + file.path }
+				: file,
+		),
+	];
 }
 
 /** 共有するもの。置いてあるだけのファイルは外に出さない */
-export const sharedFiles = async (env: Env, workId: string) =>
-	reachable(await deckFiles(env, workId));
+export const sharedFiles = async (env: Env, workId: string, lang?: Lang) =>
+	reachable(await deckFiles(env, workId, lang));

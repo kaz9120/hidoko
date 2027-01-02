@@ -12,28 +12,18 @@ export const starterFiles = (title: string): Record<string, string> => ({
    > 
 `,
 	[ENTRY]: `import { defineTalk } from "@hokuchi/stage";
-import { hokuchi } from "@hokuchi/stage/themes/hokuchi";
 import cover from "./scenes/cover";
 
 export default defineTalk({
   title: ${JSON.stringify(title)},
   description: "",
   speaker: "",
-  theme: hokuchi,
   scenes: [cover],
 });
 `,
-	"scenes/cover.tsx": `import { defineScene, useTalk } from "@hokuchi/stage";
+	"scenes/cover.tsx": `import { Cover, defineScene } from "@hokuchi/stage";
 
-function Cover() {
-  const talk = useTalk();
-  return (
-    <div style={{ position: "absolute", inset: 0, display: "grid", placeContent: "center", padding: 96, textAlign: "center" }}>
-      <div style={{ fontSize: 72, fontWeight: 800, lineHeight: 1.3, textWrap: "balance" }}>{talk.title}</div>
-    </div>
-  );
-}
-
-export default defineScene({ id: "cover", steps: 1, Component: Cover });
+// The theme draws the cover from the title, event and speaker in talk.tsx
+export default defineScene({ id: "cover", steps: 1, Component: () => <Cover /> });
 `,
 });

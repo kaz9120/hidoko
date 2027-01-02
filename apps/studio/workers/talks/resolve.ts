@@ -1,5 +1,10 @@
 // import の行き先の決め方。Worker の検査と、ブラウザで動かす部品（stage/player.tsx）が同じものを使う。
 
+/** 選んだテーマのファイルは、作品のファイルとぶつからないように、この下に置いてつなぐ */
+export const THEME_ROOT = "@theme/";
+export const THEME_FILE = "theme.tsx";
+export const THEME_ENTRY = THEME_ROOT + THEME_FILE;
+
 /** CSS の中で、作品のファイルを指している url() */
 export const CSS_URL = /url\(\s*(['"]?)(\.[^'")]+)\1\s*\)/g;
 

@@ -2,7 +2,13 @@
 // 開くときはつなぐだけにする。つないだものは stage/player.tsx が読む。
 
 import { transform } from "sucrase";
-import { CSS_URL, resolveImport, resolvePath } from "./resolve";
+import {
+	CSS_URL,
+	resolveImport,
+	resolvePath,
+	THEME_ENTRY,
+	THEME_ROOT,
+} from "./resolve";
 import { parseStoryboard, type Storyboard } from "./storyboard";
 
 export function compile(
@@ -97,6 +103,8 @@ export function deckScript(
 	return `window.__deck=${literal(deck)};window.__deck.modules={${modules.join(",\n")}};`;
 }
 
+const isTheme = (path: string) => path.startsWith(THEME_ROOT);
+
 const BUILT_IN = new Set([
 	"react",
 	"react/jsx-runtime",
@@ -112,12 +120,15 @@ const imports = (js: string | null) =>
 		([, single, double]) => single ?? double ?? "",
 	);
 
-/** talk.tsx からたどれるファイルと、絵コンテ */
-export function reachable(files: DeckFile[]): DeckFile[] {
+/** entries からたどれるファイルと、絵コンテ */
+export function reachable(
+	files: DeckFile[],
+	entries = [ENTRY, THEME_ENTRY],
+): DeckFile[] {
 	const byPath = new Map(files.map((f) => [f.path, f]));
 	const has = (path: string) => byPath.has(path);
 	const found = new Set([STORYBOARD]);
-	const queue = [ENTRY];
+	const queue = [...entries];
 	for (const path of queue) {
 		const file = byPath.get(path);
 		if (!file || found.has(path)) continue;
@@ -141,6 +152,11 @@ export function sourceProblems(files: DeckFile[]): string[] {
 	const problems = paths.has(ENTRY)
 		? []
 		: [`${ENTRY} is missing. It must export default defineTalk({...}).`];
+	if (!paths.has(THEME_ENTRY) && files.some((f) => isTheme(f.path))) {
+		problems.push(
+			`${THEME_ENTRY} is missing. It must export default defineTheme({...}).`,
+		);
+	}
 	for (const file of files) {
 		if (file.error) problems.push(`${file.path}: ${file.error}`);
 		for (const spec of imports(file.js)) {

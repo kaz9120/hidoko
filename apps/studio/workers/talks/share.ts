@@ -1,4 +1,4 @@
-// スライドの共有。見せるのは下書きそのもので、直すとすぐに変わる。
+// スライドとテーマの共有。見せるのは下書きそのもので、直すとすぐに変わる。
 // 時間のかかる画像、全文、PDF だけは、直し終わって落ち着いてから裏で作り直す。
 
 import { DurableObject } from "cloudflare:workers";
@@ -48,8 +48,12 @@ export async function share(
 	input: ShareInput,
 ): Promise<void> {
 	const work = await store.get(workId);
-	if (work.kind !== "talk") {
-		throw new StoreError("invalid", "Only slides can be shared.");
+	if (work.kind !== "talk" && work.kind !== "theme") {
+		throw new StoreError("invalid", "Only slides and themes can be shared.");
+	}
+	// リンクから足したものは、もとのリンクを渡してもらう
+	if (work.no_sharing || work.source_id) {
+		throw new StoreError("invalid", "This theme can't be shared.");
 	}
 	const problems = sourceProblems(await sharedFiles(env, workId));
 	if (problems.length > 0) {
@@ -67,6 +71,21 @@ export async function share(
 	await env.RELEASE_FILES.get(env.RELEASE_FILES.idFromName(workId)).start(
 		workId,
 	);
+}
+
+/** テーマを共有させないようにする、または戻す。共有していれば止める */
+export async function setSharingAllowed(
+	env: Env,
+	store: Store,
+	workId: string,
+	allowed: boolean,
+) {
+	const { kind } = await store.get(workId);
+	if (kind !== "theme") {
+		throw new StoreError("invalid", "Only themes have this setting.");
+	}
+	await store.update(workId, { no_sharing: allowed ? 0 : 1 });
+	if (!allowed) await stopSharing(env, store, workId);
 }
 
 /** 共有を止める。URL は、もう一度共有するときのために残す */

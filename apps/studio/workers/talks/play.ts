@@ -22,7 +22,7 @@ export async function playTalk(
 	if (!isRead(request)) return readOnly();
 	const [key = "", ...rest] = path.split("/");
 	const work = await env.DB.prepare(
-		"SELECT title FROM works WHERE preview_key = ? AND kind = 'talk'",
+		"SELECT title FROM works WHERE preview_key = ? AND kind IN ('talk', 'theme')",
 	)
 		.bind(key)
 		.first<{ title: string }>();

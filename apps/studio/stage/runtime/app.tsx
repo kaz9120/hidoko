@@ -1,10 +1,11 @@
 import { Component, type ReactNode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { CONFIG, MODE, SHOT, setMotionScale } from "./config";
+import { CONFIG, H, MODE, SHOT, setMotionScale, W } from "./config";
 import { FramedPlayer } from "./framed";
 import { frameTexts, inspect } from "./inspect";
+import { useFit } from "./nav";
 import { tellPage } from "./page";
-import { Player, Presenter } from "./player";
+import { Player, Presenter, Scaled } from "./player";
 import { PublicPlayer } from "./public";
 import { StaticFrame } from "./scene";
 import type { TalkDef } from "./types";
@@ -63,6 +64,25 @@ function Shots({ talk }: { talk: TalkDef }) {
 	);
 }
 
+/** テーマの見本。一覧で見比べられるように、止めた姿を 2×2 に並べる */
+function Sheet({ talk }: { talk: TalkDef }) {
+	const scale = useFit(() => ({ w: innerWidth, h: innerHeight }), W * 2, H * 2);
+	return (
+		<Scaled scale={scale} w={W * 2} h={H * 2}>
+			<div className="sheet">
+				{talk.scenes.slice(0, 4).map((scene, i) => (
+					<StaticFrame
+						key={scene.id}
+						talk={talk}
+						index={i}
+						step={scene.steps - 1}
+					/>
+				))}
+			</div>
+		</Scaled>
+	);
+}
+
 /** シーンの中で起きたエラーを、白い画面にせずに見せる */
 class Guard extends Component<{
 	onError: (error: unknown) => void;
@@ -99,7 +119,7 @@ export const talkInfo = (talk: TalkDef) => ({
 export type TalkInfo = ReturnType<typeof talkInfo>;
 
 export function mount(talk: TalkDef, onError: (error: unknown) => void) {
-	setMotionScale((talk.theme.motion?.scale ?? 1) * (talk.tempo ?? 1));
+	setMotionScale((talk.theme?.motion?.scale ?? 1) * (talk.tempo ?? 1));
 	document.title = talk.title;
 	document.body.dataset.mode = MODE;
 	window.__stage = { ready: false, talk: talkInfo(talk), inspect, frameTexts };
@@ -108,6 +128,8 @@ export function mount(talk: TalkDef, onError: (error: unknown) => void) {
 	const view =
 		MODE === "shot" ? (
 			<Shots talk={talk} />
+		) : MODE === "sheet" ? (
+			<Sheet talk={talk} />
 		) : CONFIG.view === "framed" ? (
 			<FramedPlayer talk={talk} />
 		) : CONFIG.view === "public" ? (

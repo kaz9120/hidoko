@@ -11,12 +11,11 @@ A talk is React code. It is made of scenes, and each scene has states ("steps").
 - *.css: import "./talk.css". Prefix class names with the talk name so they don't clash with the built-in classes (.card .label .chip .tile .bullet .headline .source .frame .world)
 - assets/*: images and mp4. import photo from "../assets/photo.jpg" gives a URL. In CSS, url(./assets/x.png) works. Photos wider than 2560 px only make the talk slow. "./data.csv?raw" gives the text, and .json gives the parsed value
 
-Only these can be imported: react, motion/react, @hokuchi/stage, @hokuchi/stage/themes/hokuchi, @hokuchi/stage/themes/hokuchi-light, virtual:storyboard, and files in this work. There is no network access except Google Fonts (@import in CSS).
+Only these can be imported: react, motion/react, @hokuchi/stage, virtual:storyboard, and files in this work. There is no network access except Google Fonts (@import in CSS).
 
 ## talk.tsx
 
 import { defineTalk } from "@hokuchi/stage";
-import { hokuchi } from "@hokuchi/stage/themes/hokuchi";
 import cover from "./scenes/cover";
 import "./talk.css";
 
@@ -26,14 +25,21 @@ export default defineTalk({
   date: "2026-09-29",
   event: { name: "Event", title: "Session title", url: "https://..." },   // optional
   speaker: "Name", affiliation: "Company",
-  theme: hokuchi,                 // hokuchi = night, hokuchiLight = morning
   tempo: 1,                       // 1.2 is 20% slower
   world: World,                   // optional layer below all scenes that lives through the talk. Read useWorld()
   cut: "pan",                     // "pan" (default) or "fade". Use "fade" with world
+  overlay: ChapterNav,            // optional layer above all scenes, next to the theme's frame. Same props as Frame below
+  frame: false,                   // only to hide the theme's frame in this talk
   scenes: [cover],
 });
 
-A theme is { name, className, Frame, motion?: { scale } }. Frame is the brand layer outside the scenes and gets { talk, scene, index, step, at, total }. Put small brand text inside <div className="frame">. To make your own theme, spread hokuchi and replace className and Frame, and define these CSS variables under the class: --stage-bg --fg --fg-sub --muted --accent --accent-strong --accent-bg --accent-faint --surface --line --label-bg --font. Fonts that are always loaded: LINE Seed JP, Inter, Noto Sans JP, Nunito.
+The look comes from the theme chosen for the talk (theme_id in update_work), not from talk.tsx. Older talks set theme here; the chosen one wins. So that the talk survives a change of theme:
+
+- Take colors from the variables below, never fixed values, except for photos and the brand colors of others
+- Use <Cover /> for the first page and <Section number="1" title="..." /> for chapter pages. The theme draws them. <Cover title={<>Two<br />lines</>} /> replaces the title
+- Don't add the logo or the name of the speaker to every scene. The theme's frame does it
+- Never import files from a theme
+
 
 ## A scene
 
@@ -65,6 +71,38 @@ export default defineScene({ id: "problem", steps: 2, Component: Scene });
 - Changing classes per state with CSS transitions works well, because elements stay mounted
 
 The built-in parts are only a starting point. Write your own layout for every talk.
+
+## Themes
+
+A theme is its own work (create_work with kind "theme"). view_slides and check_work show it on four sample slides: cover, chapter, cards, and numbers.
+
+- theme.tsx: required. export default defineTheme({ Frame, Cover, Section, motion })
+- *.css: imported from theme.tsx
+- assets/*: logos and backgrounds, used like in a talk
+
+import { defineTheme, useTalk } from "@hokuchi/stage";
+import logo from "./assets/logo.svg";
+import "./theme.css";
+
+export default defineTheme({
+  Frame: ({ talk, scene, index, step, at, total }) => <div className="frame">...</div>,  // brand layer that stays while scenes change. Keep it at the edges
+  Cover: ({ title }) => { const talk = useTalk(); ... },   // show title ?? talk.title. talk.event, talk.speaker and talk.affiliation may be missing
+  Section: ({ number, title }) => ...,                     // number may be missing
+  motion: { scale: 1.1 },                                  // 1.1 is 10% slower
+});
+
+All of them are optional. Without Cover or Section, a plain one drawn with the variables is used.
+
+theme.css defines every one of these under .stage, because a talk may use any of them:
+
+--stage-bg (a background value), --fg, --fg-sub, --muted (text, from strong to weak), --accent, --accent-strong (readable as small text), --accent-bg, --accent-faint (fills), --surface, --line (cards), --label-bg (behind labels on lines), --font
+
+It may also restyle the built-in classes .card .headline .label .source .chip .bullet, without changing their size or place. Prefix your own classes with the theme's name.
+
+- Text on --stage-bg and --surface needs a contrast of 4.5:1, also --fg-sub and --accent-strong
+- Fonts that are always loaded: LINE Seed JP, Inter, Noto Sans JP, Nunito. Others need an @import from Google Fonts
+- Leave the middle of the stage free. Talks place things from 96px on the left and right, and from 60px at the top
+- If the user may not pass on a logo or a font, set no_sharing with update_work
 
 ## storyboard.md
 
