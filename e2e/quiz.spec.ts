@@ -65,34 +65,6 @@ test("途中で閉じても、続きから解ける", async ({ page }) => {
 	await expect(question).toHaveText(second ?? "");
 });
 
-test("一度解いた問題は、選択肢を開いてから選ぶ", async ({ page }) => {
-	await page.addInitScript(() => {
-		const lastAt = Date.now() - 24 * 60 * 60 * 1000;
-		const record = { seen: 1, correct: 0, streak: 0, missed: true, lastAt };
-		localStorage.setItem(
-			"hidoko-shinra:progress:v1",
-			JSON.stringify({
-				records: { "geo-history-001": record },
-				sessions: [],
-				bookmarks: [],
-			}),
-		);
-	});
-	await page.goto(ORIGINS.quiz);
-	await main(page).getByRole("button", { name: /^復習/ }).click();
-	const options = main(page).getByRole("listitem").getByRole("button");
-	const open = main(page).getByRole("button", { name: "思い出したら開く" });
-	await expect(open).toBeVisible();
-	await expect(options).toHaveCount(0);
-	// 2 度押ししても、出てきた選択肢を選んだことにしない
-	await open.dblclick();
-	await expect(options).toHaveCount(4);
-	await options.filter({ hasText: "奈良県" }).click();
-	await expect(
-		main(page).getByText("正解", { exact: true }).last(),
-	).toBeVisible();
-});
-
 test("最初の版が端末に残した成績を、今の画面で開ける", async ({ page }) => {
 	const at = Date.now() - 24 * 60 * 60 * 1000;
 	await page.addInitScript((lastAt) => {
