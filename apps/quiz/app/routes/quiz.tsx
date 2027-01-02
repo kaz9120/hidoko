@@ -119,23 +119,31 @@ function Playing({ session }: { session: QuizSession }) {
 		return () => clearTimeout(timer);
 	}, [isRecalling, index, recall]);
 	// 復習では、選択肢が出てから答えるまでの時間で、迷ったかを見る
-	const askedAt = useRef(0);
+	const thinking = useRef({ spent: 0, since: 0 });
 	// biome-ignore lint/correctness/useExhaustiveDependencies: 問題が替わったときと、選択肢が出たときに計り始める
 	useEffect(() => {
-		const restart = () => {
-			askedAt.current = Date.now();
+		thinking.current = { spent: 0, since: Date.now() };
+		// 途中で画面を離れていた分は、迷った時間に数えない
+		const onVisibility = () => {
+			const { spent, since } = thinking.current;
+			const now = Date.now();
+			thinking.current = {
+				spent: document.hidden ? spent + now - since : spent,
+				since: now,
+			};
 		};
-		restart();
-		// 途中で画面を離れた分は、迷った時間に数えない
-		document.addEventListener("visibilitychange", restart);
-		return () => document.removeEventListener("visibilitychange", restart);
+		document.addEventListener("visibilitychange", onVisibility);
+		return () => document.removeEventListener("visibilitychange", onVisibility);
 	}, [index, isRecalling]);
 	const choose = (option: string | null) =>
 		answerCurrent(
 			option,
 			item.last !== undefined &&
 				question !== undefined &&
-				isSlow(question.question, Date.now() - askedAt.current),
+				isSlow(
+					question,
+					thinking.current.spent + Date.now() - thinking.current.since,
+				),
 		);
 	const answerRef = useRef<HTMLDivElement>(null);
 	const nextRef = useRef<HTMLButtonElement>(null);

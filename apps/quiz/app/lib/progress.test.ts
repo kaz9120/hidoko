@@ -59,10 +59,12 @@ describe("復習の間隔", () => {
 	});
 
 	test("問題文を読む時間は、迷った時間に数えない", () => {
-		const open = "平城京は、今のどの都道府県にあったか。";
+		const open = { question: "平城京は、今のどの都道府県にあったか。" };
 		expect(isSlow(open, 5000)).toBe(false);
 		expect(isSlow(open, 9000)).toBe(true);
-		const choice = `${"次の都市のうち、".repeat(8)}首都はどれか。`;
+		const choice = {
+			question: `${"次の都市のうち、".repeat(8)}首都はどれか。`,
+		};
 		expect(isSlow(choice, 9000)).toBe(false);
 		expect(isSlow(choice, 15_000)).toBe(true);
 	});
@@ -213,7 +215,8 @@ describe("出題", () => {
 			selectQuestions({ mode: "review", count }, QUESTION_INDEX, p, NOW)
 				.map((q) => q.id)
 				.sort();
-		expect(pick(4)).toEqual(ids.slice(0, 4).sort());
+		expect(pick(3).filter((id) => ids.indexOf(id) < 4)).toHaveLength(2);
+		expect(pick(5).filter((id) => ids.indexOf(id) < 4)).toHaveLength(4);
 		expect(pick(8)).toEqual(ids.slice(0, 8).sort());
 		expect(pick(20)).toEqual([...ids].sort());
 	});
@@ -267,6 +270,28 @@ describe("出題", () => {
 		);
 		expect(picked).toHaveLength(10);
 		expect(picked.some((q) => p.records[q.id])).toBe(false);
+	});
+
+	test("毎回迷う人も、たまった間違いに順に会える", () => {
+		const ids = QUESTION_INDEX.slice(0, 20).map((q) => q.id);
+		let p = ids.reduce(
+			(acc, id) => applyAnswer(acc, id, false, NOW),
+			EMPTY_PROGRESS,
+		);
+		const seen = new Set<string>();
+		for (let day = 1; day <= 20; day++) {
+			const now = NOW + day * DAY;
+			for (const { id } of selectQuestions(
+				{ mode: "review", count: 5 },
+				QUESTION_INDEX,
+				p,
+				now,
+			)) {
+				seen.add(id);
+				p = applyAnswer(p, id, true, now, undefined, true);
+			}
+		}
+		expect(seen.size).toBe(20);
 	});
 
 	test("苦手克服は、解いたことのある問題を出さない", () => {

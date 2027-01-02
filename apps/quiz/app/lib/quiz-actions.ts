@@ -5,6 +5,7 @@ import { countAnswer, sendAnswers } from "./answer-stats";
 import type { Change } from "./changes";
 import { dayKey } from "./exam";
 import { useCopy, useLocalePath } from "./locale";
+import { applyAnswer, intervalDays, memorySteps } from "./progress";
 import { QUESTION_INDEX } from "./question-index";
 import { loadedQuestion, loadQuestions, type Question } from "./questions";
 import {
@@ -114,19 +115,42 @@ function answerOf(
 	};
 }
 
+/** 迷ったことで、次の予定が変わるか。同じ日の 2 回目の正解のように、迷わなくても同じこともある */
+function isHeldBack(change: Change): boolean {
+	if (change.type !== "answer" || !change.slow || !change.correct) return false;
+	const { questionId, at, day } = change;
+	const [slow, quick] = [true, false].map(
+		(isSlow) =>
+			applyAnswer(progressStore.get(), questionId, true, at, day, isSlow)
+				.records[questionId],
+	);
+	return (
+		memorySteps(slow) !== memorySteps(quick) ||
+		intervalDays(slow) !== intervalDays(quick)
+	);
+}
+
 export function answerCurrent(chosen: string | null, slow = false) {
 	const session = sessionStore.get();
 	if (!session || session.finishedAt) return;
 	const item = session.items[session.index];
 	const inReview = progressStore.get().records[item.questionId]?.missed;
+	let heldBack = false;
 	if (!revealsAtEnd(session)) {
 		if (item.chosen !== undefined) return;
 		const question = loadedQuestion(item.questionId);
 		if (question) {
-			commit(answerOf(question, chosen === question.answer, Date.now(), slow));
+			const change = answerOf(
+				question,
+				chosen === question.answer,
+				Date.now(),
+				slow,
+			);
+			heldBack = isHeldBack(change);
+			commit(change);
 		}
 	}
-	sessionStore.set(chooseOption(session, chosen, { inReview, slow }));
+	sessionStore.set(chooseOption(session, chosen, { inReview, slow: heldBack }));
 }
 
 export function moveTo(index: number) {
