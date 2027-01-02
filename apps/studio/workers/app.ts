@@ -1,5 +1,5 @@
 // studio.y-kaz.com の Worker。画面と API と MCP を受け持つ。
-// slides.y-kaz.com も同じ Worker に届くので、最初にサイトで分ける。
+// stage.y-kaz.com と slides.y-kaz.com も同じ Worker に届くので、最初にサイトで分ける。
 
 import {
 	authenticate,
@@ -11,11 +11,15 @@ import { getCopy } from "../app/copy";
 import { api, bytesOf } from "./api";
 import { isMcpPath, mcpServer } from "./mcp";
 import { cleanUp, MAX_ASSET, receiveUpload, Store, StoreError } from "./store";
+import { isRead, stagePart } from "./talks/http";
+import { shareById, shareUrl } from "./talks/share";
+import { sharedTalk } from "./talks/shared";
 import { slidesSite } from "./talks/site";
+import { stageSite } from "./talks/stage-site";
 import type { Env } from "./types";
 
 export { LoginSession } from "login";
-export { ReleaseFiles } from "./talks/release";
+export { ReleaseFiles } from "./talks/share";
 export { Viewing } from "./viewing";
 
 const LOGIN = loginRoutes({
@@ -26,14 +30,40 @@ const LOGIN = loginRoutes({
 const error = (status: number, code: string) =>
 	Response.json({ error: code }, { status });
 
-const isSlides = (url: URL, env: Env) => {
-	const slides = new URL(env.SLIDES_ORIGIN);
-	const base = slides.pathname.replace(/\/$/, "");
-	return (
-		url.host === slides.host &&
-		(url.pathname === base || url.pathname.startsWith(`${base}/`))
-	);
+/** そのサイトの中のパス。別のサイトなら null */
+const pathIn = (site: string, url: URL) => {
+	const { host, pathname } = new URL(site);
+	const base = pathname.replace(/\/$/, "");
+	return url.host === host && url.pathname.startsWith(`${base}/`)
+		? url.pathname.slice(base.length)
+		: null;
 };
+
+/** /s/<id>/ と、そこで動かす部品。ログインは要らない */
+async function shared(
+	request: Request,
+	env: Env,
+	pathname: string,
+): Promise<Response> {
+	const [, , id = "", ...rest] = pathname.split("/");
+	const share = id ? await shareById(env, id) : null;
+	const res =
+		share && rest.length > 0
+			? await sharedTalk(request, env, share, rest.join("/"), {
+					root: shareUrl(env, share.id),
+					stage: `${env.PUBLIC_ORIGIN}/_stage`,
+					siteName: getCopy("en").site.name,
+					listed: false,
+				})
+			: share && Response.redirect(shareUrl(env, share.id), 302);
+	return res ?? missing(request, env);
+}
+
+/** ないページ。画面が、見つからないことを伝える */
+async function missing(request: Request, env: Env): Promise<Response> {
+	const page = await screen(request, env);
+	return new Response(page.body, { status: 404, headers: page.headers });
+}
 
 /** 画面の HTML。作品のページは、開いてから中身を取りに行く */
 async function screen(request: Request, env: Env): Promise<Response> {
@@ -95,9 +125,16 @@ async function route(
 	ctx: ExecutionContext,
 ): Promise<Response> {
 	const url = new URL(request.url);
-	if (isSlides(url, env)) return slidesSite(request, env);
+	const stagePath = pathIn(env.STAGE_ORIGIN, url);
+	if (stagePath) return stageSite(request, env, stagePath);
+	if (pathIn(env.SLIDES_ORIGIN, url)) return slidesSite(request, env);
 
 	const { pathname } = url;
+	if (pathname.startsWith("/s/")) return shared(request, env, pathname);
+	if (pathname.startsWith("/_stage/") && isRead(request)) {
+		const part = await stagePart(env, request, pathname.slice(8));
+		if (part) return part;
+	}
 	const key = `${request.method} ${pathname}`;
 	const login = Object.hasOwn(LOGIN, key)
 		? LOGIN[key as keyof typeof LOGIN]

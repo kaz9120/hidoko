@@ -9,7 +9,7 @@ import {
 import type { PlanDetail, TextFile, WorkDetail, WorkItem } from "../api";
 import { PLANS } from "../plans";
 import { cleanUp, Store } from "../store";
-import { ORIGIN, SLIDES, TestApp } from "./harness";
+import { ORIGIN, STAGE, TestApp } from "./harness";
 
 let app: TestApp;
 beforeEach(() => {
@@ -56,11 +56,10 @@ async function create(kind: "article" | "talk", title = "はじめての焚き�
 	return { ann, id, get };
 }
 
-const PUBLISH = {
+const SHARE = {
 	title: "焚き火の話",
 	description: "火を起こす",
 	date: "2026-09-29",
-	event: "Takibi Conf",
 };
 
 describe("使える人", () => {
@@ -104,8 +103,8 @@ describe("使える人", () => {
 			["PUT", "/file?path=article.md&base=0", "x"],
 			["DELETE", "/file?path=article.md"],
 			["POST", "/assets?path=assets/a.png", "x"],
-			["POST", "/publish", { ...PUBLISH, listed: false, slug: "" }],
-			["DELETE", "/publish"],
+			["POST", "/share", SHARE],
+			["DELETE", "/share"],
 		] as const) {
 			const res = await bob.send(method, `/api/works/${id}${path}`, body);
 			expect([method, path, res.status]).toEqual([method, path, 404]);
@@ -244,10 +243,9 @@ describe("画像", () => {
 
 describe("スライド", () => {
 	const page = async (path: string) => {
-		const res = await app.fetch(`${SLIDES}${path}`);
+		const res = await app.fetch(`${STAGE}${path}`);
 		return { status: res.status, text: await res.text(), headers: res.headers };
 	};
-	const listed = (slug: string) => ({ ...PUBLISH, listed: true, slug });
 
 	test("書きかけは、本人が持つ URL でだけ開ける", async () => {
 		const { get } = await create("talk");
@@ -258,114 +256,11 @@ describe("スライド", () => {
 		expect((await page("/p/unknown/")).status).toBe(404);
 	});
 
-	test("スライドのサイトは、ログインも作品の API も持たない", async () => {
+	test("コードを動かすサイトは、ログインも作品の API も持たない", async () => {
 		await create("talk");
 		for (const path of ["/api/works", "/api/me", "/auth/login", "/mcp"]) {
 			expect([path, (await page(path)).status]).toEqual([path, 404]);
 		}
-	});
-
-	test("公開しても、覚え書きは出さない", async () => {
-		const { ann, id } = await create("talk");
-		const { call } = await connect();
-		for (const [path, content] of [
-			["materials.md", "外に出さない話"],
-			[
-				"storyboard.md",
-				"# 焚き火\n聴衆: 外に出さない話\n\n## 1. 章\n\n### cover — 表紙\n伝えること: 外に出さない話\n\n1. 焚き火\n   > 話すこと\n",
-			],
-		]) {
-			await call("write_file", { work_id: id, path, content });
-		}
-		await ann.send("POST", `/api/works/${id}/publish`, listed("fire"));
-		const { text } = await page("/fire/deck.js");
-		expect(text).toContain("話すこと");
-		expect(text).not.toContain("外に出さない話");
-	});
-
-	test("公開したあとに直しても、公開し直すまで変わらない", async () => {
-		const { ann, id, get } = await create("talk");
-		const publish = () =>
-			ann.send("POST", `/api/works/${id}/publish`, listed("fire"));
-		await publish();
-		expect(app.started).toEqual([id]);
-		expect((await get()).talk?.published).toMatchObject({
-			url: `${SLIDES}/fire/`,
-			outdated: false,
-			ready: false,
-		});
-		await Bun.sleep(2);
-		await (await connect()).call("write_file", {
-			work_id: id,
-			path: "scenes/extra.tsx",
-			content: "export default 1;",
-		});
-		expect((await page("/fire/deck.js")).text).not.toContain("extra.tsx");
-		expect((await get()).talk?.published?.outdated).toBe(true);
-		await publish();
-		expect((await page("/fire/deck.js")).text).toContain("extra.tsx");
-	});
-
-	test("全員に公開したものだけが、一覧と検索に載る", async () => {
-		const { ann, id, get } = await create("talk");
-		const path = `/api/works/${id}/publish`;
-		await ann.send("POST", path, { ...listed("fire"), listed: false });
-		const url = (await get()).talk?.published?.url ?? "";
-		const { pathname } = new URL(url);
-		expect(pathname.length).toBeGreaterThan(20);
-		expect((await page(pathname)).text).toContain("noindex");
-		expect((await page("/")).text).not.toContain(PUBLISH.title);
-
-		await ann.send("POST", path, listed("fire"));
-		expect((await page(pathname)).status).toBe(404);
-		expect((await page("/fire/")).text).not.toContain("noindex");
-		expect((await page("/")).text).toContain(PUBLISH.title);
-		expect((await page("/sitemap.xml")).text).toContain(`${SLIDES}/fire/`);
-
-		await ann.send("DELETE", path);
-		expect((await page("/fire/")).status).toBe(404);
-	});
-
-	test("使われているアドレスと、使えない文字は断る", async () => {
-		const first = await create("talk");
-		await first.ann.send(
-			"POST",
-			`/api/works/${first.id}/publish`,
-			listed("fire"),
-		);
-		const { ann, id } = await create("talk");
-		const publish = async (slug: string) =>
-			(await ann.send("POST", `/api/works/${id}/publish`, listed(slug))).status;
-		expect(await publish("fire")).toBe(409);
-		expect(await publish("Fire/1")).toBe(400);
-		expect(await publish("p")).toBe(400);
-	});
-
-	test("書き間違いのあるスライドは公開しない", async () => {
-		const { ann, id } = await create("talk");
-		const mcp = await connect();
-		const reply = await mcp.call("write_file", {
-			work_id: id,
-			path: "talk.tsx",
-			content: "export default (",
-		});
-		expect(reply).toContain("syntax error");
-		const res = await ann.send(
-			"POST",
-			`/api/works/${id}/publish`,
-			listed("fire"),
-		);
-		expect(res.status).toBe(400);
-	});
-
-	test("題に HTML を書いても、そのまま文字として出す", async () => {
-		const { ann, id } = await create("talk");
-		await ann.send("POST", `/api/works/${id}/publish`, {
-			...listed("fire"),
-			title: '"><script>alert(1)</script>',
-		});
-		expect((await page("/fire/")).text).not.toContain("<script>alert");
-		expect((await page("/")).text).not.toContain("<script>alert");
 	});
 });
 
@@ -567,21 +462,24 @@ describe("プラン", () => {
 	});
 
 	test("スライドの検査は、今月の回数を使い切ると断る", async () => {
-		await create("talk");
+		const { ann, id } = await create("talk");
 		const store = new Store(app.env, "ann");
-		const ann = await app.device("ann");
-		await store.countCheck();
+		await store.countCheck(id);
 		expect((await planOf(ann)).used.checks).toBe(1);
 		app.db.run("UPDATE checks SET count = ?", [PLANS.free.checks - 1]);
-		await store.countCheck();
-		await expect(store.countCheck()).rejects.toThrow("all 100 slide checks");
+		await store.countCheck(id);
+		await expect(store.countCheck(id)).rejects.toThrow("all 100 slide checks");
 		expect((await planOf(ann)).used.checks).toBe(PLANS.free.checks);
 		setPlan("unlimited");
-		await store.countCheck();
+		await store.countCheck(id);
 		setPlan("free");
 		app.db.run("UPDATE checks SET month = '2026-01'");
-		await store.countCheck();
+		await store.countCheck(id);
 		expect((await planOf(ann)).used.checks).toBe(1);
+		// 1 本作るのに何回使ったかが分かるように、作品ごとにも数える
+		expect(app.db.query("SELECT checks FROM works").get()).toEqual({
+			checks: 4,
+		});
 	});
 
 	test("書き間違いのあるスライドの検査は、回数に数えない", async () => {
@@ -597,11 +495,11 @@ describe("プラン", () => {
 		expect((await planOf(ann)).used.checks).toBe(0);
 	});
 
-	test("古い画像の片づけは、いま使っているもの、公開中のもの、作者の分を残す", async () => {
+	test("古い画像の片づけは、いま使っているもの、共有中のもの、作者の分を残す", async () => {
 		const DAY = 24 * 60 * 60_000;
 		const { ann, id } = await create("talk");
 		const other = await create("article");
-		for (const name of ["gone", "copied", "released", "recent"]) {
+		for (const name of ["gone", "copied", "shared", "recent"]) {
 			await add(ann, id, name);
 		}
 		const key = (name: string) =>
@@ -613,7 +511,7 @@ describe("プラン", () => {
 					.get(`assets/${name}.png`, `assets/${name}.png`) as { asset: string }
 			).asset;
 		const keys = Object.fromEntries(
-			["gone", "copied", "released", "recent"].map((n) => [n, key(n)]),
+			["gone", "copied", "shared", "recent"].map((n) => [n, key(n)]),
 		);
 		const mcp = await connect();
 		await mcp.call("copy_files", {
@@ -634,23 +532,19 @@ describe("プラン", () => {
 			]);
 		savedAt("gone", 50);
 		savedAt("copied", 50);
-		savedAt("released", 35);
+		savedAt("shared", 35);
 		savedAt("recent", 29);
-		await ann.send("POST", `/api/works/${id}/publish`, {
-			...PUBLISH,
-			listed: false,
-			slug: "",
-		});
-		// 40 日前に公開し、そのあとに released を消した
-		app.db.run("UPDATE releases SET snapshot_at = ?", [Date.now() - 40 * DAY]);
+		await ann.send("POST", `/api/works/${id}/share`, SHARE);
+		// 40 日前に共有する版を写し、そのあとに shared を消した
+		app.db.run("UPDATE shares SET snapshot_at = ?", [Date.now() - 40 * DAY]);
 
 		const left = () =>
 			Object.keys(keys).filter((n) => app.bucket.objects.has(keys[n] ?? ""));
 		setPlan("unlimited");
 		await cleanUp(app.env);
-		expect(left()).toEqual(["gone", "copied", "released", "recent"]);
+		expect(left()).toEqual(["gone", "copied", "shared", "recent"]);
 		setPlan("free");
 		await cleanUp(app.env);
-		expect(left()).toEqual(["copied", "released", "recent"]);
+		expect(left()).toEqual(["copied", "shared", "recent"]);
 	});
 });

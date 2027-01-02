@@ -8,6 +8,8 @@
 	"routes": [
 		{ "pattern": "studio.y-kaz.com", "custom_domain": true },
 		// 作品のコードを動かすサイト。ログインの cookie が届かない
+		{ "pattern": "stage.y-kaz.com", "custom_domain": true },
+		// 作者のスライドを並べるサイト
 		{ "pattern": "slides.y-kaz.com", "custom_domain": true }
 	],
 	// PR のプレビューは、下の binding を引き継がない。画面は開くが、ログインと作品は使えない
@@ -17,7 +19,7 @@
 		"directory": "./build/client",
 		"binding": "ASSETS",
 		"not_found_handling": "none",
-		// 2 つのサイトを分けるので、すべて Worker を通す
+		// サイトを分けるので、すべて Worker を通す
 		"run_worker_first": true
 	},
 	"durable_objects": {
@@ -64,6 +66,7 @@
 	// 本番の値。ローカルでは .dev.vars で上書きする（.dev.vars.example を見る）
 	"vars": {
 		"PUBLIC_ORIGIN": "https://studio.y-kaz.com",
+		"STAGE_ORIGIN": "https://stage.y-kaz.com",
 		"SLIDES_ORIGIN": "https://slides.y-kaz.com",
 		"ID_ORIGIN": "https://id.y-kaz.com",
 		"OAUTH_CLIENT_ID": ""

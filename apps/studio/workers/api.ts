@@ -4,21 +4,14 @@ import * as z from "zod";
 import { ARTICLE, importNote, noteKey } from "./notes/import";
 import { type Limits, PLANS, type Plan } from "./plans";
 import {
-	type FileInfo,
 	MAX_ASSET,
 	MAX_TEXT,
 	type Store,
 	StoreError,
 	type Work,
 } from "./store";
-import { previewUrl } from "./talks/check";
-import {
-	assetUrl,
-	publish,
-	type Release,
-	releaseOf,
-	unpublish,
-} from "./talks/release";
+import { assetUrl, previewUrl } from "./talks/deck";
+import { share, shareOf, shareUrl, stopSharing } from "./talks/share";
 import type { Env } from "./types";
 import { viewingOf } from "./viewing";
 import { createWork } from "./works";
@@ -48,13 +41,9 @@ export interface WorkDetail extends WorkItem {
 	article: TextFile | null;
 	talk: {
 		previewUrl: string;
-		published: {
+		shared: {
 			url: string;
-			slug: string;
-			listed: boolean;
-			/** 公開したあとに直したか */
-			outdated: boolean;
-			/** 画像と PDF を作り終えたか */
+			/** リンクの画像と PDF を作り終えたか */
 			ready: boolean;
 		} | null;
 	} | null;
@@ -74,21 +63,13 @@ const toItem = (work: Work): WorkItem => ({
 	updatedAt: work.updated_at,
 });
 
-const publishedOf = (env: Env, release: Release, files: FileInfo[]) => ({
-	url: `${env.SLIDES_ORIGIN}/${release.slug}/`,
-	slug: release.slug,
-	listed: release.listed === 1,
-	outdated: files.some((f) => f.updated_at > release.snapshot_at),
-	ready: release.pages !== null,
-});
-
 async function detail(env: Env, store: Store, id: string): Promise<WorkDetail> {
 	const work = await store.get(id);
 	const files = await store.files(id);
 	const isTalk = work.kind === "talk";
-	const [article, release] = await Promise.all([
+	const [article, shared] = await Promise.all([
 		work.kind === "article" ? store.find(id, ARTICLE) : null,
-		isTalk ? releaseOf(env, id) : null,
+		isTalk ? shareOf(env, id) : null,
 	]);
 	return {
 		...toItem(work),
@@ -109,7 +90,10 @@ async function detail(env: Env, store: Store, id: string): Promise<WorkDetail> {
 		talk: isTalk
 			? {
 					previewUrl: previewUrl(env, work.preview_key),
-					published: release && publishedOf(env, release, files),
+					shared: shared && {
+						url: shareUrl(env, shared.id),
+						ready: shared.pages !== null,
+					},
 				}
 			: null,
 	};
@@ -132,13 +116,10 @@ const ViewBody = z.object({
 	state: z.string().max(200).nullable(),
 	touched: z.boolean(),
 });
-const PublishBody = z.object({
-	listed: z.boolean(),
-	slug: z.string().max(80),
+const ShareBody = z.object({
 	title,
 	description: z.string().max(500),
 	date,
-	event: z.string().max(200).nullable(),
 });
 
 async function bodyOf<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
@@ -222,10 +203,10 @@ const ROUTES: Record<string, Handler> = {
 		await store.update(id, { url });
 		await importNote(store, url);
 	},
-	"POST works/:id/publish": async ({ request, env, store, id }) => {
-		await publish(env, store, id, await bodyOf(request, PublishBody));
+	"POST works/:id/share": async ({ request, env, store, id }) => {
+		await share(env, store, id, await bodyOf(request, ShareBody));
 	},
-	"DELETE works/:id/publish": ({ env, store, id }) => unpublish(env, store, id),
+	"DELETE works/:id/share": ({ env, store, id }) => stopSharing(env, store, id),
 	"GET plan": async ({ store }): Promise<PlanDetail> => ({
 		...(await store.usage()),
 		limits: PLANS,

@@ -1,6 +1,7 @@
 import { Component, type ReactNode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { CONFIG, MODE, SHOT, setMotionScale } from "./config";
+import { FramedPlayer } from "./framed";
 import { frameTexts, inspect } from "./inspect";
 import { tellPage } from "./page";
 import { Player, Presenter } from "./player";
@@ -83,7 +84,6 @@ class Guard extends Component<{
 export const talkInfo = (talk: TalkDef) => ({
 	title: talk.title,
 	description: talk.description ?? "",
-	slug: talk.slug ?? null,
 	date: talk.date ?? null,
 	event: talk.event?.name ?? null,
 	eventTitle: talk.event?.title ?? null,
@@ -103,11 +103,13 @@ export function mount(talk: TalkDef, onError: (error: unknown) => void) {
 	document.title = talk.title;
 	document.body.dataset.mode = MODE;
 	window.__stage = { ready: false, talk: talkInfo(talk), inspect, frameTexts };
-	// 作品の画面が、題と日付を公開の欄に入れるのに使う
+	// 作品の画面が、共有するときに題と日付を伝えるのに使う
 	tellPage({ type: "stage:talk", talk: talkInfo(talk) });
 	const view =
 		MODE === "shot" ? (
 			<Shots talk={talk} />
+		) : CONFIG.view === "framed" ? (
+			<FramedPlayer talk={talk} />
 		) : CONFIG.view === "public" ? (
 			<PublicPlayer talk={talk} />
 		) : MODE === "presenter" ? (

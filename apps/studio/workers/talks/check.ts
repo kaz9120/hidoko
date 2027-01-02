@@ -2,11 +2,8 @@ import type { Store } from "../store";
 import type { Env } from "../types";
 import { DeckError, withShots } from "./capture";
 import { STORYBOARD, sourceProblems } from "./compile";
-import { deckFiles } from "./release";
+import { deckFiles, previewUrl } from "./deck";
 import { compareBoard, parseStoryboard } from "./storyboard";
-
-export const previewUrl = (env: Env, previewKey: string) =>
-	`${env.SLIDES_ORIGIN}/p/${previewKey}/`;
 
 /** スライドの検査。ブラウザで開く前に分かる間違いがあれば、そこで返す */
 export async function checkTalk(
@@ -17,7 +14,7 @@ export async function checkTalk(
 	const files = await deckFiles(env, work.id);
 	const problems = sourceProblems(files);
 	if (problems.length > 0) return { ok: false, problems };
-	await store.countCheck();
+	await store.countCheck(work.id);
 	try {
 		return await withShots(
 			env,

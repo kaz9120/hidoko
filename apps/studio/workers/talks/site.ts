@@ -1,16 +1,27 @@
-// slides.y-kaz.com。作品のコードを動かすのはここだけで、cookie も API も持たない。
+// slides.y-kaz.com。作者のスライドを並べるサイト。公開したときに写した中身をそのまま出し、
+// 共有を止めたものは出さない。cookie も API も持たない。
 
 import type { StageConfig } from "../../stage/config";
 import type { Env } from "../types";
-import { deckScript } from "./compile";
-import { deckPage, indexPage, notFoundPage, sitemap } from "./pages";
-import { assetUrl, deckFiles, type Release, releaseKey } from "./release";
-
-const IMMUTABLE = "public, max-age=31536000, immutable";
-// 公開し直したあと、古いものが長く残らないようにする
-const SHORT = "public, max-age=300";
-
-const HTML = "text/html; charset=utf-8";
+import {
+	HTML,
+	IMMUTABLE,
+	isRead,
+	pageNumber,
+	readOnly,
+	redirect,
+	respond,
+	SHORT,
+	stagePart,
+	stored,
+} from "./http";
+import {
+	deckPage,
+	indexPage,
+	notFoundPage,
+	type Release,
+	sitemap,
+} from "./pages";
 
 /** 作品のコードを、読み込んでよいもの以外と通信させず、アプリの画面のほかには埋め込ませない */
 const deckPolicy = (env: Env) =>
@@ -27,49 +38,7 @@ const deckPolicy = (env: Env) =>
 		`frame-ancestors 'self' ${env.PUBLIC_ORIGIN}`,
 	].join("; ");
 
-const respond = (
-	body: BodyInit | null,
-	type: string,
-	cache: string,
-	extra: Record<string, string> = {},
-) =>
-	new Response(body, {
-		headers: {
-			"Content-Type": type,
-			"Cache-Control": cache,
-			"X-Content-Type-Options": "nosniff",
-			"Referrer-Policy": "strict-origin-when-cross-origin",
-			...extra,
-		},
-	});
-
-async function stored(
-	env: Env,
-	request: Request,
-	key: string,
-	cache: string,
-	extra: Record<string, string> = {},
-): Promise<Response | null> {
-	const object = await env.FILES.get(key, { onlyIf: request.headers });
-	if (!object) return null;
-	const headers = {
-		ETag: object.httpEtag,
-		...(object.httpMetadata?.contentType === "image/svg+xml"
-			? {
-					// SVG は単独で開くとスクリプトを動かせるので、閉じ込めておく
-					"Content-Security-Policy":
-						"default-src 'none'; style-src 'unsafe-inline'; sandbox",
-				}
-			: {}),
-		...extra,
-	};
-	const type = object.httpMetadata?.contentType ?? "application/octet-stream";
-	if (!("body" in object)) {
-		const res = respond(null, type, cache, headers);
-		return new Response(null, { status: 304, headers: res.headers });
-	}
-	return respond(object.body, type, cache, headers);
-}
+const RELEASES = `SELECT releases.* FROM releases JOIN shares USING (work_id) WHERE active = 1`;
 
 export async function slidesSite(
 	request: Request,
@@ -84,11 +53,9 @@ export async function slidesSite(
 			status: 404,
 			headers: { "Content-Type": HTML, "Cache-Control": "no-store" },
 		});
-	if (request.method !== "GET" && request.method !== "HEAD") {
-		return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
-	}
+	if (!isRead(request)) return readOnly();
 	const parts = path.split("/").slice(1);
-	const [first = "", second = "", third] = parts;
+	const [first = "", second = ""] = parts;
 	const stage = (file: string) =>
 		`${origin}/_stage/${file}?v=${env.CF_VERSION_METADATA.id}`;
 	const page = (options: Parameters<typeof deckPage>[0], cache: string) =>
@@ -98,7 +65,7 @@ export async function slidesSite(
 
 	if (path === "/" || path === "/sitemap.xml") {
 		const { results } = await env.DB.prepare(
-			"SELECT * FROM releases WHERE listed = 1 ORDER BY date DESC, published_at DESC",
+			`${RELEASES} AND listed = 1 ORDER BY date DESC, published_at DESC`,
 		).all<Release>();
 		return path === "/"
 			? respond(indexPage(origin, results), HTML, SHORT)
@@ -120,45 +87,11 @@ export async function slidesSite(
 			})) ?? notFound()
 		);
 	}
-	if (first === "_stage" && /^player\.(js|css)$/.test(second)) {
-		const res = await env.ASSETS.fetch(new URL(`/_stage/${second}`, url));
-		if (!res.ok) return notFound();
-		return respond(
-			res.body,
-			second.endsWith(".js")
-				? "text/javascript; charset=utf-8"
-				: "text/css; charset=utf-8",
-			url.searchParams.get("v") === env.CF_VERSION_METADATA.id
-				? IMMUTABLE
-				: "no-store",
-		);
+	if (first === "_stage" && parts.length === 2) {
+		return (await stagePart(env, request, second)) ?? notFound();
 	}
-	// 書きかけのスライド。URL を知っている人だけが開ける
-	if (first === "p" && second) {
-		const work = await env.DB.prepare(
-			"SELECT id, date FROM works WHERE preview_key = ? AND kind = 'talk'",
-		)
-			.bind(second)
-			.first<{ id: string; date: string | null }>();
-		if (!work) return notFound();
-		if (third === "deck.js") {
-			const files = await deckFiles(env, work.id);
-			return respond(
-				deckScript(files, work.date, assetUrl(env)),
-				"text/javascript; charset=utf-8",
-				"no-store",
-			);
-		}
-		if (third !== "" || parts.length !== 3) return notFound();
-		return page(
-			{
-				config: { view: "present" },
-				deckUrl: `${origin}/p/${second}/deck.js`,
-				stage,
-			},
-			"no-store",
-		);
-	}
+	// 書きかけのスライドは、前はここにあった
+	if (first === "p") return redirect(`${env.STAGE_ORIGIN}${path}`, "no-store");
 	return (await released(request, env, parts, page, stage)) ?? notFound();
 }
 
@@ -170,19 +103,19 @@ async function released(
 	stage: (file: string) => string,
 ): Promise<Response | null> {
 	const [slug = "", second, third] = parts;
-	const release = await env.DB.prepare("SELECT * FROM releases WHERE slug = ?")
+	const release = await env.DB.prepare(`${RELEASES} AND slug = ?`)
 		.bind(slug)
 		.first<Release>();
 	if (!release) return null;
 	const root = `${env.SLIDES_ORIGIN}/${slug}/`;
-	const redirect = (to: string) =>
-		new Response(null, {
-			status: 302,
-			headers: { Location: to, "Cache-Control": SHORT },
-		});
 	if (second === undefined) return redirect(root);
 	const file = (name: string) =>
-		stored(env, request, `${releaseKey(release)}/${name}`, SHORT);
+		stored(
+			env,
+			request,
+			`r/${release.work_id}/${release.version}/${name}`,
+			SHORT,
+		);
 
 	if (parts.length === 2) {
 		if (second === "deck.js") return file("deck.js");
@@ -190,7 +123,7 @@ async function released(
 		if (second === "talk.md") return file("talk.md");
 		if (second === `${slug}.pdf`) return file("slides.pdf");
 	}
-	const number = /^[1-9]\d{0,3}$/.test(second) ? Number(second) : null;
+	const number = pageNumber(second);
 	if (number && parts.length === 2) return redirect(`${root}${number}/`);
 	if (number && third === "og.png" && parts.length === 3) {
 		return file(`${number}.png`);
@@ -214,6 +147,7 @@ async function released(
 			deckUrl: `${root}deck.js?v=${release.version}`,
 			stage,
 			meta: {
+				siteName: "slides.y-kaz.com",
 				title:
 					number && release.pages
 						? `${release.title} (${number} / ${release.pages})`

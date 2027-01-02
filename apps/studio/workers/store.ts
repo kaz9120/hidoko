@@ -55,8 +55,8 @@ const KEEP_VERSIONS = 50;
 const UPLOAD_MINUTES = 60;
 /** 置き換えた画像と消した画像を、戻せるように残しておく日数 */
 const KEEP_ASSET_DAYS = 30;
-/** 公開と同時に置き換えた画像も残すための余裕（ミリ秒） */
-const PUBLISH_SLACK = 10 * 60_000;
+/** 共有する版を写すのと同時に置き換えた画像も残すための余裕（ミリ秒） */
+const SNAPSHOT_SLACK = 10 * 60_000;
 /** 1 人が書ける文字の合計 */
 const MAX_TEXT_TOTAL = 100_000_000;
 
@@ -99,7 +99,7 @@ export class Store {
 
 	/**
 	 * いま置いてある画像と動画の合計。作品の間で写したものは 1 つと数える。
-	 * 前の版と、公開のときに作る画像と PDF は、本人には減らせないので数えない。
+	 * 前の版と、共有のために作る画像と PDF は、本人には減らせないので数えない。
 	 * except は、これから置き換えるファイル
 	 */
 	private async storageUsed(except?: {
@@ -172,7 +172,7 @@ export class Store {
 	}
 
 	/** スライドを検査、撮影する前に 1 回と数える。今月の分を使い切っていれば断る */
-	async countCheck(): Promise<void> {
+	async countCheck(workId: string): Promise<void> {
 		const { checks } = await this.limits();
 		const row = await this.db
 			.prepare(
@@ -182,7 +182,13 @@ export class Store {
 			)
 			.bind(this.userId, thisMonth(), checks)
 			.first();
-		if (row) return;
+		if (row) {
+			await this.db
+				.prepare("UPDATE works SET checks = checks + 1 WHERE id = ?")
+				.bind(workId)
+				.run();
+			return;
+		}
 		throw new StoreError(
 			"over_plan",
 			`The user has used all ${checks} slide checks for this month. The user can still look at the slides on the work's page.`,
@@ -275,6 +281,7 @@ export class Store {
 				id,
 			)
 			.run();
+		await this.changed(id);
 		return this.get(id);
 	}
 
@@ -291,7 +298,7 @@ export class Store {
 			.bind(id)
 			.all<{ asset: string }>();
 		await this.db.batch(
-			["files", "versions", "releases", "uploads"]
+			["files", "versions", "shares", "releases", "uploads"]
 				.map((table) =>
 					this.db.prepare(`DELETE FROM ${table} WHERE work_id = ?`).bind(id),
 				)
@@ -301,7 +308,9 @@ export class Store {
 			this.env.FILES,
 			results.map((r) => r.asset),
 		);
-		await deletePrefix(this.env.FILES, `r/${id}/`);
+		for (const root of ["s", "r"]) {
+			await deletePrefix(this.env.FILES, `${root}/${id}/`);
+		}
 	}
 
 	// ファイル
@@ -428,6 +437,7 @@ export class Store {
 				.bind(id, path, file.body, file.asset, file.js, file.error, size, now),
 			this.touch(id, now),
 		]);
+		await this.changed(id);
 		return {
 			path,
 			size,
@@ -435,6 +445,21 @@ export class Store {
 			error: file.error,
 			updated_at: now,
 		};
+	}
+
+	/** 共有中なら、リンクの画像、全文、PDF を作り直させる。頼めなくても、保存は済んでいる */
+	private async changed(id: string) {
+		try {
+			const shared = await this.db
+				.prepare("SELECT 1 FROM shares WHERE work_id = ? AND active = 1")
+				.bind(id)
+				.first();
+			if (!shared) return;
+			const { RELEASE_FILES } = this.env;
+			await RELEASE_FILES.get(RELEASE_FILES.idFromName(id)).edited(id);
+		} catch (err) {
+			console.error("[studio] couldn't refresh the share", err);
+		}
 	}
 
 	private touch(id: string, now: number) {
@@ -484,6 +509,7 @@ export class Store {
 				.bind(id, path),
 			this.touch(id, now),
 		]);
+		await this.changed(id);
 	}
 
 	/** ほかの作品のファイルを写す。同じ名前のファイルは上書きし、前の中身を版に残す */
@@ -512,6 +538,7 @@ export class Store {
 			]),
 			this.touch(to, now),
 		]);
+		await this.changed(to);
 		return files.map((f) => f.path);
 	}
 
@@ -616,15 +643,16 @@ export async function cleanUp(env: Env): Promise<void> {
 
 /**
  * 置き換えた画像と消した画像のうち、日数のたったものを消す。上限のない人の分は残す。
- * 公開したスライドは、公開した時点の画像を読み続けるので、それも残す。
+ * 共有と公開のために写した版は、写した時点の画像を読み続けるので、それも残す。
  * 途中で落ちても次の週にやり直せるように、R2 から消してから、版を消す
  */
 async function removeOldAssets(env: Env): Promise<void> {
 	const { results } = await env.DB.prepare(
 		`SELECT id, asset FROM versions WHERE asset IS NOT NULL AND saved_at < ?
 			AND work_id IN (SELECT works.id FROM works JOIN members USING (user_id) WHERE plan != 'unlimited')
-			AND NOT EXISTS (SELECT 1 FROM releases
-				WHERE releases.work_id = versions.work_id AND snapshot_at - ${PUBLISH_SLACK} <= saved_at)
+			AND NOT EXISTS (SELECT 1 FROM (
+				SELECT work_id, snapshot_at FROM shares UNION ALL SELECT work_id, snapshot_at FROM releases) live
+				WHERE live.work_id = versions.work_id AND snapshot_at - ${SNAPSHOT_SLACK} <= saved_at)
 		LIMIT 5000`,
 	)
 		.bind(Date.now() - KEEP_ASSET_DAYS * 24 * 60 * 60_000)

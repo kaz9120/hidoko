@@ -85,7 +85,8 @@ export function useNav(talk: TalkDef) {
 			? `${CONFIG.root}${done > 1 ? `${done}/` : ""}`
 			: `${location.search}#/${state}`;
 		tellPage({ type: "stage:at", state });
-		history.replaceState(null, "", url);
+		// 共有したページでは、枠の外が URL を変える
+		if (CONFIG.view !== "framed") history.replaceState(null, "", url);
 		const key = `${pos.scene}/${pos.step}`;
 		if (remote.current !== key)
 			chan.current?.postMessage({ scene: pos.scene, step: pos.step });
