@@ -495,9 +495,7 @@ export class Store {
 			this.env.FILES,
 			unused.results.map((r) => r.asset),
 		);
-		for (const root of ["s", "r"]) {
-			await deletePrefix(this.env.FILES, `${root}/${id}/`);
-		}
+		await deletePrefix(this.env.FILES, `s/${id}/`);
 	}
 
 	// ファイル
