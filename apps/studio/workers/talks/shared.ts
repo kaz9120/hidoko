@@ -4,12 +4,12 @@
 import { getCopy } from "../../app/copy";
 import type { FrameConfig } from "../../stage/config";
 import type { Env } from "../types";
-import { deckRoot } from "./deck";
+import { sharedDeckUrl } from "./deck";
 import {
-	framePolicy,
 	HTML,
 	INERT,
 	isRead,
+	outerHeaders,
 	pageNumber,
 	readOnly,
 	redirect,
@@ -63,7 +63,7 @@ export async function sharedTalk(
 	const here = known ? `${root}${number}/` : root;
 	const config: FrameConfig = {
 		view: "shared",
-		src: `${deckRoot(env)}/s/${share.id}/`,
+		src: sharedDeckUrl(env, share.id),
 		root,
 		page: number ?? 1,
 		fallback: ready,
@@ -94,7 +94,7 @@ export async function sharedTalk(
 		HTML,
 		"no-store",
 		{
-			"Content-Security-Policy": framePolicy(env),
+			...outerHeaders(env),
 			Vary: "Accept-Language",
 			"X-Robots-Tag": "noindex",
 		},

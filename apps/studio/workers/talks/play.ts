@@ -3,7 +3,14 @@
 
 import type { Env } from "../types";
 import { draftUrl, playUrl } from "./deck";
-import { framePolicy, HTML, isRead, readOnly, redirect, respond } from "./http";
+import {
+	HTML,
+	isRead,
+	outerHeaders,
+	readOnly,
+	redirect,
+	respond,
+} from "./http";
 import { playPage } from "./pages";
 
 /** path は /p/ のあと。ないものは null */
@@ -34,7 +41,7 @@ export async function playTalk(
 		HTML,
 		"no-store",
 		{
-			"Content-Security-Policy": framePolicy(env),
+			...outerHeaders(env),
 			"X-Robots-Tag": "noindex",
 			// URL を知っている人は開けるので、リンク先に伝えない
 			"Referrer-Policy": "no-referrer",

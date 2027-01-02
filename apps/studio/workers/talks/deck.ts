@@ -13,6 +13,10 @@ export const assetUrl = (env: Env) => (key: string) =>
 export const draftUrl = (env: Env, previewKey: string) =>
 	`${deckRoot(env)}/p/${previewKey}/`;
 
+/** 共有したスライドの中身。共有ページに埋め込むのと、外に渡す画像と PDF の撮影に使う */
+export const sharedDeckUrl = (env: Env, shareId: string) =>
+	`${deckRoot(env)}/s/${shareId}/`;
+
 /** 書きかけのスライドを再生するページ（play.ts） */
 export const playUrl = (env: Env, previewKey: string) =>
 	`${env.PUBLIC_ORIGIN}/p/${previewKey}/`;

@@ -72,6 +72,12 @@ async function screen(request: Request, env: Env): Promise<Response> {
 	const headers = new Headers(page.headers);
 	headers.set("X-Content-Type-Options", "nosniff");
 	headers.set("X-Frame-Options", "DENY");
+	headers.set("Cross-Origin-Opener-Policy", "same-origin");
+	// 書きかけのスライドを映す枠から、ほかのサイトへ移動させない
+	headers.set(
+		"Content-Security-Policy",
+		`frame-src ${env.PUBLIC_ORIGIN}/_deck/; object-src 'none'; base-uri 'none'`,
+	);
 	headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
 	return new Response(page.body, { status: page.status, headers });
 }

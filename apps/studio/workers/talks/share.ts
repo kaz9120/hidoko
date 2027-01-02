@@ -7,7 +7,7 @@ import { deletePrefix, type Store, StoreError } from "../store";
 import type { Env } from "../types";
 import { DeckError, frameNames, withShots } from "./capture";
 import { deckScript, sourceProblems } from "./compile";
-import { assetUrl, draftUrl, sharedFiles } from "./deck";
+import { assetUrl, sharedDeckUrl, sharedFiles } from "./deck";
 import { talkText } from "./text";
 
 export interface Share {
@@ -113,14 +113,13 @@ export class ReleaseFiles extends DurableObject<Env> {
 		const work =
 			workId &&
 			(await env.DB.prepare(
-				`SELECT works.id, works.date, preview_key, shares.id AS share_id, shares.title, shares.description
+				`SELECT works.id, works.date, shares.id AS share_id, shares.title, shares.description
 				FROM works JOIN shares ON work_id = works.id WHERE works.id = ? AND active = 1`,
 			)
 				.bind(workId)
 				.first<{
 					id: string;
 					date: string | null;
-					preview_key: string;
 					share_id: string;
 					title: string;
 					description: string;
@@ -137,7 +136,8 @@ export class ReleaseFiles extends DurableObject<Env> {
 				httpMetadata: { contentType: type },
 			});
 		try {
-			await withShots(env, draftUrl(env, work.preview_key), async (shots) => {
+			// PDF には開いた URL が残りうるので、書きかけの（本人だけの）URL では撮らない
+			await withShots(env, sharedDeckUrl(env, work.share_id), async (shots) => {
 				// 書いた人のコードの値なので、文字とは限らない。題がなければ前のものを使う
 				const talk = {
 					...shots.talk,

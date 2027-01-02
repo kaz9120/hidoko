@@ -244,6 +244,7 @@ describe("閉じ込め", () => {
 			expect(policy).toContain(`script-src ${ORIGIN}/_stage/frame.js;`);
 			expect(policy).toContain(`frame-src ${DECK}/;`);
 			expect(policy).toContain("frame-ancestors 'none'");
+			expect(res.headers.get("cross-origin-opener-policy")).toBe("same-origin");
 			const html = await res.text();
 			expect(html).not.toContain("deck.js");
 			expect(html).toMatch(
@@ -264,6 +265,33 @@ describe("閉じ込め", () => {
 	test("題に HTML を書いても、そのまま文字として出す", async () => {
 		await share({ title: '"><script>alert(1)</script>' });
 		expect(await (await open()).text()).not.toContain("<script>alert");
+	});
+
+	test("外に渡す PDF は、本人だけの URL では撮らない", async () => {
+		await share();
+		const opened: string[] = [];
+		const spy = spyOn(capture, "withShots").mockImplementation((async (
+			_env: unknown,
+			url: string,
+		) => opened.push(url)) as never);
+		const data = new Map([["workId", id]]);
+		await new ReleaseFiles(
+			{
+				storage: {
+					get: async (key: string) => data.get(key),
+					delete: async (key: string) => data.delete(key),
+				},
+			} as never,
+			app.env,
+		).alarm();
+		spy.mockRestore();
+		const url = (await shared())?.url.replace(ORIGIN, DECK) ?? "";
+		expect(opened).toEqual([url]);
+		// 撮影のブラウザは、共有のページへ送らずに中身を見せる
+		const headers = { "sec-fetch-dest": "document" };
+		const res = await app.fetch(`${url}?shot=all`, { headers });
+		expect(res.status).toBe(200);
+		expect(await res.text()).not.toContain("/p/");
 	});
 
 	test("PDF と全文は、このサイトの一部としては動かさない", async () => {

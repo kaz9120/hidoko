@@ -70,19 +70,23 @@ export async function stored(
 /** 中身を、このサイトの一部として動かさない */
 export const INERT = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 
-/** 枠の外側のページで動かしてよいもの。枠の中には、閉じ込めた作品（deck-site.ts）だけを映す */
-export const framePolicy = (env: Env) =>
-	[
+/** 枠の外側のページに付けるもの */
+export const outerHeaders = (env: Env) => ({
+	"Content-Security-Policy": [
 		"default-src 'none'",
 		`script-src ${env.PUBLIC_ORIGIN}/_stage/frame.js`,
 		"style-src 'unsafe-inline'",
 		"img-src data:",
 		"connect-src 'self'",
+		// 枠の中には、閉じ込めた作品（deck-site.ts）だけを映す
 		`frame-src ${env.PUBLIC_ORIGIN}/_deck/`,
 		"base-uri 'none'",
 		"form-action 'none'",
 		"frame-ancestors 'none'",
-	].join("; ");
+	].join("; "),
+	// 作品のコードが開いた窓を、あとから偽のページに差し替えさせない
+	"Cross-Origin-Opener-Policy": "same-origin",
+});
 
 /** 動かす部品（stage/ をまとめたもの） */
 export async function stagePart(

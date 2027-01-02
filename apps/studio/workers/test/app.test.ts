@@ -268,7 +268,12 @@ describe("スライド", () => {
 });
 
 test("画面の URL を直接開いても、画面を返す", async () => {
-	expect((await app.fetch(`${ORIGIN}/works/abc`)).status).toBe(200);
+	const res = await app.fetch(`${ORIGIN}/works/abc`);
+	expect(res.status).toBe(200);
+	// 枠の中の作品を、ほかのサイトへ移動させない
+	expect(res.headers.get("content-security-policy")).toContain(
+		`frame-src ${DECK}/;`,
+	);
 	expect((await app.fetch(`${ORIGIN}/missing.js`)).status).toBe(404);
 });
 

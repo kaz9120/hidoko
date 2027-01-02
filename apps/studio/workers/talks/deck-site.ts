@@ -7,7 +7,14 @@
 
 import type { Env } from "../types";
 import { type DeckFile, deckScript, sourceProblems } from "./compile";
-import { assetUrl, deckFiles, deckRoot, draftUrl, sharedFiles } from "./deck";
+import {
+	assetUrl,
+	deckFiles,
+	deckRoot,
+	draftUrl,
+	sharedDeckUrl,
+	sharedFiles,
+} from "./deck";
 import {
 	HTML,
 	IMMUTABLE,
@@ -131,7 +138,8 @@ async function shared(
 ): Promise<Response | null> {
 	const share = await shareById(env, id);
 	if (!share) return null;
-	const last = new URL(request.url).searchParams.has("last");
+	const { searchParams } = new URL(request.url);
+	const last = searchParams.has("last");
 	if (rest.length === 1 && rest[0] === "deck.js") {
 		const files = last ? [] : await sharedFiles(env, share.work_id);
 		// 書いている途中で動かない版は見せず、前に動いた版を出す
@@ -148,8 +156,11 @@ async function shared(
 		(rest.length === 1 && rest[0] === "") ||
 		(number !== null && rest.length === 2 && rest[1] === "");
 	if (!isPage) return null;
-	// 中身だけを開いた人は、操作の帯があるページへ送る
-	if (request.headers.get("sec-fetch-dest") === "document") {
+	// 中身だけを開いた人は、操作の帯があるページへ送る。撮影のブラウザには、そのまま見せる
+	if (
+		request.headers.get("sec-fetch-dest") === "document" &&
+		!searchParams.has("shot")
+	) {
 		return redirect(
 			`${shareUrl(env, id)}${number ? `${number}/` : ""}`,
 			"no-store",
@@ -158,6 +169,6 @@ async function shared(
 	return page(
 		env,
 		{ view: "framed", ...(number ? { page: number } : {}) },
-		`${deckRoot(env)}/s/${id}/deck.js${last ? "?last" : ""}`,
+		`${sharedDeckUrl(env, id)}deck.js${last ? "?last" : ""}`,
 	);
 }
