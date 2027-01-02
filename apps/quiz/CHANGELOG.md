@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.30.0](https://github.com/kaz9120/hidoko/compare/quiz-v1.29.2...quiz-v1.30.0) (2027-01-02)
+
+
+### Features
+
+* **quiz:** 復習を早押し 5 問にする ([#537](https://github.com/kaz9120/hidoko/issues/537)) ([08648e2](https://github.com/kaz9120/hidoko/commit/08648e20a728ee176c48a7ab2e1fa28f6b6a6d71))
+* **quiz:** 間違えた瞬間から覚えられるように、答えの見せ方と復習の選び方を変える ([#539](https://github.com/kaz9120/hidoko/issues/539)) ([8d31bbb](https://github.com/kaz9120/hidoko/commit/8d31bbb50b542111fe196e871ab9429b13206137))
+
 ## [1.29.2](https://github.com/kaz9120/hidoko/compare/quiz-v1.29.1...quiz-v1.29.2) (2027-01-02)
 
 
