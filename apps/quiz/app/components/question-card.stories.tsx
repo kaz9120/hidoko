@@ -42,3 +42,6 @@ export const Idle: Story = {};
 
 /** @summary 模試で選んだところ（正誤は出さない） */
 export const Chosen: Story = { args: { chosen: "京都府" } };
+
+/** @summary 一度解いた問題で、選択肢を開く前 */
+export const Covered: Story = { args: { onOpen: () => {} } };

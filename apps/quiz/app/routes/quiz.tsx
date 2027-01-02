@@ -107,6 +107,16 @@ function Playing({ session }: { session: QuizSession }) {
 	const answered = item.chosen !== undefined;
 	const revealed = answered && !atEnd;
 	const isLast = index === items.length - 1;
+	// 選択肢を開いた問題。閉じて開き直したときは、もう一度思い出すところから始める
+	const [opened, setOpened] = useState<string>();
+	// 開くボタンを 2 度押ししたときに、下から出た選択肢を選んだことにしない
+	const [settling, setSettling] = useState(false);
+	useEffect(() => {
+		if (!settling) return;
+		const timer = setTimeout(() => setSettling(false), 400);
+		return () => clearTimeout(timer);
+	}, [settling]);
+	const covered = !!item.recall && !answered && opened !== item.questionId;
 	const answerRef = useRef<HTMLDivElement>(null);
 	const nextRef = useRef<HTMLButtonElement>(null);
 	const headingRef = useRef<HTMLHeadingElement>(null);
@@ -121,6 +131,13 @@ function Playing({ session }: { session: QuizSession }) {
 		const upcoming = nextId ? loadedQuestion(nextId) : undefined;
 		if (upcoming) preloadQuestion(upcoming);
 	}, [nextId]);
+
+	const open = () => {
+		setOpened(item.questionId);
+		setSettling(true);
+		// 押したボタンは消えるので、キーボードで選択肢へ進めるように、見出しへ移す
+		headingRef.current?.focus({ preventScroll: true });
+	};
 
 	const next = () => (isLast ? finishQuiz() : moveTo(index + 1));
 
@@ -144,11 +161,11 @@ function Playing({ session }: { session: QuizSession }) {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
 			const option = items[index].options[Number(e.key) - 1];
-			if (option) answerCurrent(option);
+			if (option && !covered) answerCurrent(option);
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [items, index]);
+	}, [items, index, covered]);
 
 	if (!question) {
 		// 収録から外れた問題が、保存した出題に残っている
@@ -276,7 +293,9 @@ function Playing({ session }: { session: QuizSession }) {
 					<QuestionCard
 						chosen={item.chosen}
 						key={question.id}
+						disabled={settling}
 						onChoose={answerCurrent}
+						onOpen={covered ? open : undefined}
 						options={item.options}
 						question={question}
 					/>

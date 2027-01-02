@@ -5,6 +5,7 @@ import {
 	type TopicId,
 } from "./genres";
 import {
+	againAt,
 	isDue,
 	type Progress,
 	type QuizMode,
@@ -20,6 +21,8 @@ export interface QuizItem {
 	options: string[];
 	/** 選んだ選択肢。まだなら undefined、「わからない」は null */
 	chosen?: string | null;
+	/** 答えを思い出してから選べるように、選択肢を隠して始める */
+	recall?: boolean;
 }
 
 /** 出題を始めたときの記録。解き終えたときに、何が進んだかを比べる */
@@ -76,20 +79,22 @@ const leastSeen = (pool: QuestionMeta[], progress: Progress, random: Random) =>
 			(progress.records[a.id]?.seen ?? 0) - (progress.records[b.id]?.seen ?? 0),
 	);
 
-/** 本番と同じく、10 ジャンルを順に一巡させながら選ぶ */
+/**
+ * 本番と同じく、10 ジャンルを順に一巡させながら選ぶ。
+ * first に入れた問題は、そのジャンルの中で先に出す。
+ */
 function rotateGenres(
 	pool: QuestionMeta[],
 	count: number,
 	progress: Progress,
 	random: Random,
+	first: QuestionMeta[] = [],
 ) {
-	const byGenre = EXAM_GENRE_IDS.map((genre) =>
-		leastSeen(
-			pool.filter((q) => q.genre === genre),
-			progress,
-			random,
-		),
-	);
+	const byGenre = EXAM_GENRE_IDS.map((genre) => {
+		const mine = (q: QuestionMeta) => q.genre === genre;
+		const rest = pool.filter((q) => mine(q) && !first.includes(q));
+		return [...first.filter(mine), ...leastSeen(rest, progress, random)];
+	});
 	const picked: QuestionMeta[] = [];
 	for (let round = 0; picked.length < count; round++) {
 		const row = byGenre.flatMap((qs) => (qs[round] ? [qs[round]] : []));
@@ -97,6 +102,38 @@ function rotateGenres(
 		picked.push(...row);
 	}
 	return picked.slice(0, count);
+}
+
+/**
+ * おまかせに混ぜる、もう一度出す問題。間違えた問題を先に、待たせている順に選ぶ。
+ * 新しい問題も進むように半分までにし、ジャンルが偏らないように 1 巡に 1 問までにする。
+ */
+function pickAgain(
+	pool: QuestionMeta[],
+	count: number,
+	progress: Progress,
+	now: number,
+) {
+	const waiting = pool
+		.flatMap((q) => {
+			const record = progress.records[q.id];
+			const at = againAt(record);
+			return isExamGenreId(q.genre) && at !== undefined && at <= now
+				? [{ q, at, missed: record.missed }]
+				: [];
+		})
+		.sort((a, b) => Number(b.missed) - Number(a.missed) || a.at - b.at);
+	const rounds = Math.ceil(count / EXAM_GENRE_IDS.length);
+	const perGenre = new Map<GenreId, number>();
+	const picked: QuestionMeta[] = [];
+	for (const { q } of waiting) {
+		if (picked.length >= Math.floor(count / 2)) break;
+		const used = perGenre.get(q.genre) ?? 0;
+		if (used >= rounds) continue;
+		perGenre.set(q.genre, used + 1);
+		picked.push(q);
+	}
+	return picked;
 }
 
 /** 正答率の低い分野と、間違えた問題が出やすいように重みを付けて選ぶ */
@@ -159,9 +196,16 @@ export function selectQuestions(
 			return request.genre
 				? leastSeen(pool, progress, random).slice(0, request.count)
 				: rotateGenres(pool, request.count, progress, random);
+		case "quick":
+			return rotateGenres(
+				pool,
+				request.count,
+				progress,
+				random,
+				pickAgain(pool, request.count, progress, now),
+			);
 		// 前の版の「今日の学習」。途中の出題から続けて解くときに残っている
 		case "plan":
-		case "quick":
 		case "mock":
 		// 挑戦状の問題はリンクで決まっているので、ここで選ぶのは続けて解くときだけ
 		case "challenge":
@@ -184,10 +228,28 @@ export function nextRequest(
 	return length > 0 ? { ...request, count: length } : quick;
 }
 
+/** 選択肢を見ないと答えが決まらない設問。「次のうち」「どれか」など */
+const NEEDS_OPTIONS = /次の|どれ|正しい|適切|当てはまる|あてはまる/;
+
+/**
+ * 一度解いた問題は、選択肢を見る前に思い出すほうが覚えられる。
+ * 模試は本番と同じ形に、挑戦状は送った人と同じ条件にするので、隠さない。
+ */
+const startsWithRecall = (
+	mode: QuizMode,
+	question: Question,
+	records: Progress["records"],
+) =>
+	mode !== "mock" &&
+	mode !== "challenge" &&
+	records[question.id] !== undefined &&
+	!NEEDS_OPTIONS.test(question.question);
+
 export const createSession = (
 	request: QuizRequest,
 	selected: Question[],
 	now: number,
+	records: Progress["records"] = {},
 	random: Random = Math.random,
 ): QuizSession => ({
 	mode: request.mode,
@@ -197,6 +259,7 @@ export const createSession = (
 	items: selected.map((q) => ({
 		questionId: q.id,
 		options: shuffle([q.answer, ...q.distractors], random),
+		recall: startsWithRecall(request.mode, q, records),
 	})),
 });
 

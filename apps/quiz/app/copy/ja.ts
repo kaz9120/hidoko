@@ -171,6 +171,8 @@ export const ja: Translation<typeof en> = {
 		// 読み上げ用
 		answer: "正解は「{answer}」です",
 		run: "{count}問続けて正解",
+		// 一度解いた問題で、伏せた選択肢の上に出る。押すと選択肢が出る
+		open: "思い出したら開く",
 		dontKnow: "わからない",
 		// 模試で、答えずに進むボタン
 		skip: "わからないので次へ",
