@@ -168,14 +168,8 @@ export const ja: Translation<typeof en> = {
 		notes: "話すこと",
 	},
 
-	// slides.y-kaz.com の一覧。このサイトは日本語だけで出す
-	slidesSite: {
-		description: "焚き火を愛するエンジニア 山本一将の発表資料です。",
-		owner: "山本一将",
-		empty: "公開中の発表はまだありません",
-		notFound: "ページが見つかりません",
-		home: "発表の一覧へ",
-		// 共有したスライドの全文（talk.md）の見出し
+	// 共有したスライドの全文（talk.md）の見出し。中身に合わせて、日本語だけで出す
+	talkText: {
 		speaker: "登壇者",
 		event: "イベント",
 		date: "日付",

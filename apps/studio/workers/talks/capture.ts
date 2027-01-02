@@ -65,7 +65,6 @@ export async function keepInside(page: Page, env: Env, url: string) {
 	const allowed = [
 		`${env.PUBLIC_ORIGIN}/_deck/`,
 		`${env.PUBLIC_ORIGIN}/_stage/`,
-		`${env.SLIDES_ORIGIN}/_a/`,
 		"https://fonts.googleapis.com/",
 		"https://fonts.gstatic.com/",
 		"data:",

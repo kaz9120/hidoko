@@ -35,8 +35,7 @@ import { workOfTicket } from "./ticket";
 const deckPolicy = (env: Env, popups: boolean, isShared: boolean) => {
 	const deck = `${deckRoot(env)}/`;
 	const stage = `${env.PUBLIC_ORIGIN}/_stage/`;
-	// 前に slides.y-kaz.com へ公開したときの中身は、そちらの画像を指している
-	const assets = `${deck}a/ ${env.SLIDES_ORIGIN}/_a/`;
+	const assets = `${deck}a/`;
 	return [
 		"default-src 'none'",
 		`script-src ${deck} ${stage}`,

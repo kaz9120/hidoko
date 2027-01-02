@@ -64,8 +64,6 @@ export type TalkDef = {
 	affiliation?: string;
 	/** 動きの時間の倍率。テーマの倍率に掛かる。リハーサルで速い・遅いと感じたら調整する (既定 1) */
 	tempo?: number;
-	/** slides.y-kaz.com に載せるか。社内向けの発表は false にする (既定は false) */
-	public?: boolean;
 	/** 前の書き方。作品の画面でテーマを選ぶと、そちらを使う */
 	theme?: Theme;
 	/** false にすると、テーマのブランド枠を出さない */

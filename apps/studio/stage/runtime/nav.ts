@@ -6,7 +6,7 @@ import type { TalkDef } from "./types";
 
 export type Pos = { scene: number; step: number; dir: 1 | -1 };
 
-/** 開いたときの位置。公開した画面ではページの番号、作る人の画面では # から読む */
+/** 開いたときの位置。共有した画面ではページの番号、作る人の画面では # から読む */
 function initial(talk: TalkDef): Pos {
 	if (CONFIG.page) {
 		let left = CONFIG.page - 1;
@@ -80,18 +80,11 @@ export function useNav(talk: TalkDef) {
 	);
 
 	useEffect(() => {
-		const { done } = progress(talk, pos);
 		const state = `${talk.scenes[pos.scene].id}/${pos.step}`;
 		tellPage({ type: "stage:at", state });
 		// 枠の中では、外が URL を変える
 		if (embedded) return;
-		history.replaceState(
-			null,
-			"",
-			CONFIG.root
-				? `${CONFIG.root}${done > 1 ? `${done}/` : ""}`
-				: `${location.search}#/${state}`,
-		);
+		history.replaceState(null, "", `${location.search}#/${state}`);
 	}, [pos, talk]);
 
 	const next = useCallback(() => setPos((p) => nextPos(talk, p) ?? p), [talk]);

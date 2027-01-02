@@ -5,11 +5,7 @@
 	// @cloudflare/puppeteer が Node の部品を使う
 	"compatibility_flags": ["nodejs_compat"],
 	"main": "./workers/app.ts",
-	"routes": [
-		{ "pattern": "studio.y-kaz.com", "custom_domain": true },
-		// 作者のスライドを並べるサイト
-		{ "pattern": "slides.y-kaz.com", "custom_domain": true }
-	],
+	"routes": [{ "pattern": "studio.y-kaz.com", "custom_domain": true }],
 	// PR のプレビューは、下の binding を引き継がない。画面は開くが、ログインと作品は使えない
 	"previews": {},
 	"preview_urls": true,
@@ -17,7 +13,7 @@
 		"directory": "./build/client",
 		"binding": "ASSETS",
 		"not_found_handling": "none",
-		// サイトを分けるので、すべて Worker を通す
+		// 共有したページも画面も応答のヘッダーを付けるので、すべて Worker を通す
 		"run_worker_first": true
 	},
 	"durable_objects": {
@@ -64,7 +60,6 @@
 	// 本番の値。ローカルでは .dev.vars で上書きする（.dev.vars.example を見る）
 	"vars": {
 		"PUBLIC_ORIGIN": "https://studio.y-kaz.com",
-		"SLIDES_ORIGIN": "https://slides.y-kaz.com",
 		"EMBED_ORIGIN": "https://slides.y-kaz.com",
 		"ID_ORIGIN": "https://id.y-kaz.com",
 		"OAUTH_CLIENT_ID": ""

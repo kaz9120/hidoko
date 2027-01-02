@@ -72,7 +72,6 @@ INSERT INTO members (user_id) VALUES ('<hidoko-id の利用者の id>');
   - 撮影のブラウザは枠の外側がないので、行き先を 1 つずつ確かめ、窓も開かせない（`keepInside`、[workers/talks/capture.ts](workers/talks/capture.ts)）。
 - ロゴや書体を渡せないテーマは、共有できないようにできる（`no_sharing`）。AI は止めるほうだけができ、許すのは画面で行う。
 - 1 つも持っていない人には、はじめのテーマ（[workers/themes/takibi.ts](workers/themes/takibi.ts)）を写して置く。写したあとは、ほかのテーマと同じように扱う。
-- テーマを選ぶ前に作ったスライドは、`talk.tsx` の `theme` を使い続ける。そのために `hokuchi` と `hokuchi-light` を [stage/themes](stage/themes) に残してある。テーマを選ぶと、そちらが勝つ。
 
 ## 共有
 
@@ -83,7 +82,7 @@ Google スライドの「リンクを知っている全員」と同じ。作品�
 - リンクの画像、全文（`talk.md`）、PDF は撮影が要るので、直し終わって 5 分、直し続けていても 30 分で裏で作り直す（[workers/talks/share.ts](workers/talks/share.ts)）。
 - 題、操作の帯、全文のコピーは、スライドを閉じ込めた枠の外が持つ（[workers/talks/shared.ts](workers/talks/shared.ts)、[stage/frame.ts](stage/frame.ts)）。枠の中から届く知らせは、数と決まった言葉だけを信じる。
 
-`slides.y-kaz.com` は、作者のスライドを並べるサイトで、Studio の機能ではない。[apps/slides](../slides) に分けた。共有したスライドを自分の URL で見せるために、同じアカウントの Worker だけが呼べる窓口（[workers/talks/embed.ts](workers/talks/embed.ts)）を使う。スライドの枠を映してよいほかのサイトは、`EMBED_ORIGIN` の 1 つだけ。ドメインをつなぎ替えるまでは、前の仕組みで公開した中身（`releases`）をこの Worker が出している。
+`slides.y-kaz.com` は、作者のスライドを並べるサイトで、Studio の機能ではない。[apps/slides](../slides) に分けた。共有したスライドを自分の URL で見せるために、同じアカウントの Worker だけが呼べる窓口（[workers/talks/embed.ts](workers/talks/embed.ts)）を使う。スライドの枠を映してよいほかのサイトは、`EMBED_ORIGIN` の 1 つだけ。
 
 ## MCP
 

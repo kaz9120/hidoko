@@ -16,8 +16,6 @@ import { mount } from "./runtime/app";
 import { tellPage } from "./runtime/page";
 import { withStoryboard } from "./runtime/storyboard";
 import type { TalkDef, Theme } from "./runtime/types";
-import { hokuchi } from "./themes/hokuchi";
-import { hokuchiLight } from "./themes/hokuchi-light";
 
 declare global {
 	interface Window {
@@ -54,8 +52,6 @@ function load(deck: Deck): TalkDef {
 		"react/jsx-runtime": jsxRuntime,
 		"motion/react": motion,
 		"@hokuchi/stage": stage,
-		"@hokuchi/stage/themes/hokuchi": { hokuchi },
-		"@hokuchi/stage/themes/hokuchi-light": { hokuchiLight },
 		"virtual:storyboard": asDefault(deck.board),
 	};
 	const loaded = new Map<string, Module>();

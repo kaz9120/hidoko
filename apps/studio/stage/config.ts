@@ -2,16 +2,11 @@
 export interface StageConfig {
 	/**
 	 * present は作る人の画面（発表者ビューとノートつき）、framed は共有したページの枠の中で、
-	 * 操作の帯は枠の外（frame.ts）にある。public は slides.y-kaz.com
+	 * 操作の帯は枠の外（frame.ts）にある
 	 */
-	view: "present" | "framed" | "public";
-	/** ページごとの URL の根。`/<slug>/`。なければ位置は # に持つ */
-	root?: string;
+	view: "present" | "framed";
 	/** 開いたときのページ。1 から数える */
 	page?: number;
-	/** 全文と PDF の URL。作り終えていなければ付けない */
-	text?: string;
-	pdf?: string;
 }
 
 export const CONFIG_ID = "stage-config";

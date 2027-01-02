@@ -6,7 +6,6 @@ import { frameTexts, inspect } from "./inspect";
 import { useFit } from "./nav";
 import { tellPage } from "./page";
 import { Player, Presenter, Scaled } from "./player";
-import { PublicPlayer } from "./public";
 import { StaticFrame } from "./scene";
 import type { TalkDef } from "./types";
 import "./base.css";
@@ -132,8 +131,6 @@ export function mount(talk: TalkDef, onError: (error: unknown) => void) {
 			<Sheet talk={talk} />
 		) : CONFIG.view === "framed" ? (
 			<FramedPlayer talk={talk} />
-		) : CONFIG.view === "public" ? (
-			<PublicPlayer talk={talk} />
 		) : MODE === "presenter" ? (
 			<Presenter talk={talk} />
 		) : (
