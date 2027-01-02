@@ -1,4 +1,5 @@
 import { Palette } from "lucide-react";
+import { useRef } from "react";
 import { useNavigate } from "react-router";
 import {
 	buttonVariants,
@@ -31,7 +32,12 @@ export function ThemePicker({ work, reload }: WorkProps) {
 	const themes = data?.themes ?? [];
 	const current = themes.find((t) => t.id === work.talk?.themeId);
 
-	async function choose(theme_id: string) {
+	// 続けて選ばれたら順に送る。並べて送ると、先に選んだほうが残ることがある
+	const last = useRef(Promise.resolve());
+	const choose = (theme_id: string) => {
+		last.current = last.current.then(() => save(theme_id));
+	};
+	async function save(theme_id: string) {
 		try {
 			await call("PATCH", `/api/works/${work.id}`, { theme_id });
 			await reload();

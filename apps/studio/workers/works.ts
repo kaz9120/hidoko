@@ -13,7 +13,7 @@ export async function createWork(
 	const theme =
 		kind === "talk" ? (themeId ?? (await defaultThemeId(store))) : null;
 	// 使えないテーマなら、作品を作る前に断る
-	if (theme && (await store.get(theme)).kind !== "theme") {
+	if (theme !== null && (await store.get(theme)).kind !== "theme") {
 		throw new StoreError("invalid", "theme_id must be the id of a theme.");
 	}
 	const work = await store.create(kind, title);

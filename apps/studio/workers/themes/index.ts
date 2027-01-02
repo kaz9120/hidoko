@@ -2,7 +2,7 @@
 // ほかの人のテーマは、リンクから自分のところへ写して使う。
 
 import { type Store, StoreError, type Work } from "../store";
-import { sourceProblems } from "../talks/compile";
+import { type DeckFile, reachable, sourceProblems } from "../talks/compile";
 import { sharedFiles } from "../talks/deck";
 import { THEME_ROOT } from "../talks/resolve";
 import { shareById } from "../talks/share";
@@ -24,7 +24,15 @@ export async function themesOf(store: Store): Promise<Work[]> {
 	const themes = await list();
 	if (themes.length > 0) return themes;
 	const first = await store.createFirstTheme(TAKIBI.title);
-	if (first) await writeTheme(store, first.id);
+	if (first) {
+		try {
+			await writeTheme(store, first.id);
+		} catch (err) {
+			// 書きかけが残ると、次からはそれを使ってしまう
+			await store.remove(first.id);
+			throw err;
+		}
+	}
 	return list();
 }
 
@@ -86,15 +94,13 @@ const VARIABLES = [
 	"font",
 ];
 
-/** テーマの CSS にない変数。スライドはどれを使うか分からないので、全部そろえてもらう */
-export async function missingVariables(store: Store, id: string) {
-	const files = await store.files(id);
-	const css = await Promise.all(
-		files
-			.filter((f) => f.path.endsWith(".css"))
-			.map(async (f) => (await store.read(id, f.path)).body ?? ""),
-	);
-	const all = css.join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+/** テーマが読み込んでいる CSS にない変数。スライドはどれを使うか分からないので、全部そろえてもらう */
+export function missingVariables(files: DeckFile[]) {
+	const all = reachable(files)
+		.filter((f) => f.path.startsWith(THEME_ROOT) && f.path.endsWith(".css"))
+		.map((f) => f.body ?? "")
+		.join("\n")
+		.replace(/\/\*[\s\S]*?\*\//g, "");
 	return VARIABLES.filter((v) => !new RegExp(`--${v}\\s*:`).test(all)).map(
 		(v) => `--${v}`,
 	);

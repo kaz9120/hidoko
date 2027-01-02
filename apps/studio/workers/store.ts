@@ -298,6 +298,18 @@ export class Store {
 		return row?.theme_id ?? null;
 	}
 
+	/** ファイルを最後に書き換えたか消した時刻。題などの変更は数えない */
+	async filesChangedAt(id: string): Promise<number> {
+		const row = await this.db
+			.prepare(
+				`SELECT MAX(at) AS at FROM (SELECT updated_at AS at FROM files WHERE work_id = ?1
+				UNION ALL SELECT saved_at FROM versions WHERE work_id = ?1)`,
+			)
+			.bind(id)
+			.first<{ at: number | null }>();
+		return row?.at ?? 0;
+	}
+
 	/** このテーマを使っているスライドの題 */
 	async usersOfTheme(id: string): Promise<string[]> {
 		const { results } = await this.db
@@ -311,10 +323,11 @@ export class Store {
 
 	/**
 	 * ほかの人のテーマを、共有の中身のまま写す。前に写していれば、いまの中身に置き換える。
-	 * もとの持ち主がテーマを直しても消しても、写したものは変わらない
+	 * もとの持ち主がテーマを直しても消しても、写したものは変わらない。paths は from の版で
+	 * 調べたものなので、そのあとに直されるか、共有を止められていたら断る
 	 */
 	async adopt(
-		from: { id: string; title: string },
+		from: Pick<Work, "id" | "title" | "updated_at">,
 		sourceId: string,
 		paths: string[],
 	): Promise<Work> {
@@ -340,19 +353,25 @@ export class Store {
 		const now = Date.now();
 		// 途中で落ちて空のテーマが残らないように、作るところから 1 つにまとめる。どの文も写した
 		// ものをその場で探すので、先に手を入れられて自分のものになっていれば、新しく写す
-		const MINE = "(SELECT id FROM works WHERE user_id = ?1 AND source_id = ?2)";
+		const UNCHANGED = `EXISTS (SELECT 1 FROM works AS source JOIN shares ON work_id = source.id
+			WHERE shares.id = ?2 AND active = 1 AND source.id = ?3 AND source.updated_at = ?4)`;
+		const MINE = `(SELECT id FROM works WHERE user_id = ?1 AND source_id = ?2 AND ${UNCHANGED})`;
 		const mine = (sql: string, ...more: (string | number)[]) =>
-			this.db.prepare(sql).bind(this.userId, sourceId, ...more);
-		await this.db.batch([
 			this.db
-				.prepare(
-					`INSERT OR IGNORE INTO works (id, user_id, kind, title, preview_key, created_at, updated_at, source_id)
-					VALUES (?1, ?2, 'theme', ?3, ?4, ?5, ?5, ?6)`,
-				)
-				.bind(newId(), this.userId, from.title, randomToken(), now, sourceId),
+				.prepare(sql)
+				.bind(this.userId, sourceId, from.id, from.updated_at, ...more);
+		const done = await this.db.batch([
+			mine(
+				`INSERT OR IGNORE INTO works (id, user_id, kind, title, preview_key, created_at, updated_at, source_id)
+				SELECT ?5, ?1, 'theme', ?6, ?7, ?8, ?8, ?2 WHERE ${UNCHANGED}`,
+				newId(),
+				from.title,
+				randomToken(),
+				now,
+			),
 			mine(
 				`INSERT INTO versions (work_id, path, body, asset, saved_at)
-				SELECT work_id, path, body, asset, ?3 FROM files WHERE work_id = ${MINE}`,
+				SELECT work_id, path, body, asset, ?5 FROM files WHERE work_id = ${MINE}`,
 				now,
 			),
 			mine(
@@ -363,14 +382,16 @@ export class Store {
 			mine(`DELETE FROM files WHERE work_id = ${MINE}`),
 			mine(
 				`INSERT INTO files (work_id, path, body, asset, js, error, size, updated_at)
-				SELECT ${MINE}, path, body, asset, js, error, size, ?3 FROM files
-				WHERE work_id = ?4 AND path IN (SELECT value FROM json_each(?5))`,
+				SELECT ${MINE}, path, body, asset, js, error, size, ?5 FROM files
+				WHERE work_id = ?3 AND path IN (SELECT value FROM json_each(?6)) AND ${UNCHANGED}`,
 				now,
-				from.id,
 				list,
 			),
-			mine(`UPDATE works SET updated_at = ?3 WHERE id = ${MINE}`, now),
+			mine(`UPDATE works SET updated_at = ?5 WHERE id = ${MINE}`, now),
 		]);
+		if (done.at(-1)?.meta.changes === 0) {
+			throw new StoreError("conflict", "The owner is changing this theme.");
+		}
 		const { id } = (await find()) ?? { id: "" };
 		await this.changed(id);
 		return this.get(id);
@@ -444,7 +465,7 @@ export class Store {
 			.bind(id)
 			.all<{ asset: string }>();
 		// 使われているテーマは消さない。同時にスライドへ付けられても、どちらかが断られる
-		await this.db.batch([
+		const [removed] = await this.db.batch([
 			this.db
 				.prepare(
 					"DELETE FROM works WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM works WHERE theme_id = ?1)",
@@ -458,8 +479,9 @@ export class Store {
 					.bind(id),
 			),
 		]);
-		const users = await this.usersOfTheme(id);
-		if (users.length > 0) throw new StoreError("in_use", users.join("\n"));
+		if (removed?.meta.changes === 0) {
+			throw new StoreError("in_use", (await this.usersOfTheme(id)).join("\n"));
+		}
 		// ほかの作品が使っているかは、消したあとに見る。その前に写されていれば残る
 		const unused = await this.db
 			.prepare(

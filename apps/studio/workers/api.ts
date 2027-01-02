@@ -105,15 +105,15 @@ async function detail(env: Env, store: Store, id: string): Promise<WorkDetail> {
 	const files = await store.files(id);
 	const isTheme = work.kind === "theme";
 	const isTalk = work.kind === "talk" || isTheme;
-	const [article, shared, used, outdated, draft] = await Promise.all([
+	const [article, shared, themeChangedAt, outdated, draft] = await Promise.all([
 		work.kind === "article" ? store.find(id, ARTICLE) : null,
 		isTalk ? shareOf(env, id) : null,
-		work.theme_id ? store.get(work.theme_id) : null,
+		work.theme_id ? store.filesChangedAt(work.theme_id) : 0,
 		work.source_id ? store.outdatedThemes() : null,
 		draftUrl(env, work),
 	]);
 	// テーマを直したときも、スライドを映し直し、共有の画像を作り直す
-	const updatedAt = Math.max(work.updated_at, used?.updated_at ?? 0);
+	const updatedAt = Math.max(work.updated_at, themeChangedAt);
 	return {
 		...toItem(work),
 		updatedAt,

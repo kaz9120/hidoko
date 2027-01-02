@@ -18,7 +18,7 @@ export async function checkTalk(env: Env, store: Store, work: Work) {
 	const isTheme = work.kind === "theme";
 	const files = await deckFiles(env, work.id);
 	const problems = deckProblems(files, work);
-	const missing = isTheme ? await missingVariables(store, work.id) : [];
+	const missing = isTheme ? missingVariables(files) : [];
 	if (missing.length > 0) {
 		problems.push(
 			`Define these in the CSS, under .stage: ${missing.join(" ")}`,

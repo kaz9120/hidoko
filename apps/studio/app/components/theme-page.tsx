@@ -9,6 +9,7 @@ import {
 	Share2,
 } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import {
 	Button,
 	buttonVariants,
@@ -36,6 +37,7 @@ export function ThemePage({ work, reload }: WorkProps) {
 	const talk = work.talk as NonNullable<typeof work.talk>;
 	const theme = work.theme as NonNullable<typeof work.theme>;
 	const { shared } = talk;
+	const navigate = useNavigate();
 	const preview = useTalkPreview(talk, work.updatedAt);
 	const { busy, setShared } = useSharing({ work, reload }, preview.info);
 	useViewing(work.id, preview.state);
@@ -52,7 +54,14 @@ export function ThemePage({ work, reload }: WorkProps) {
 	}
 	async function update() {
 		setUpdating(true);
-		await run(() => call("POST", `${THEMES}/${theme.sourceId}`));
+		await run(async () => {
+			const { id } = await call<{ id: string }>(
+				"POST",
+				`${THEMES}/${theme.sourceId}`,
+			);
+			// 開いている間に AI が手を入れていると、新しい中身は別のテーマになる
+			if (id !== work.id) await navigate(`/works/${id}`);
+		});
 		setUpdating(false);
 	}
 	const allowSharing = (allowed: boolean) =>

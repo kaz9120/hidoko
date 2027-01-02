@@ -146,9 +146,16 @@ describe("自分のテーマ", () => {
 			description: "",
 			date: null,
 		});
+		app.db.run("UPDATE shares SET snapshot_at = ?", [Date.now()]);
 		app.edited.length = 0;
+		await Bun.sleep(5);
 		await annStore.update(sea.id, { title: "大海原" });
 		expect(app.edited).toEqual([]);
+		// 作り直さないので、準備中にも戻さない
+		expect((await detail(ann, talk.id)).talk?.shared?.ready).toBe(true);
+
+		await annStore.removeFile(sea.id, "theme.css");
+		expect((await detail(ann, talk.id)).talk?.shared?.ready).toBe(false);
 	});
 
 	test("テーマでない作品を渡すと、作りかけのスライドを残さない", async () => {
@@ -156,7 +163,41 @@ describe("自分のテーマ", () => {
 		await expect(createWork(annStore, "talk", "2", article.id)).rejects.toThrow(
 			"theme",
 		);
+		await expect(createWork(annStore, "talk", "3", "")).rejects.toThrow();
 		expect(await annStore.list()).toHaveLength(1);
+	});
+
+	test("使っていて消せなかったテーマは、直後に使われなくなっても、消したことにしない", async () => {
+		const { id, share } = await shared();
+		await createWork(annStore, "talk", "波の話", id);
+		await app.bucket.put(`s/${id}/x/1.png`, "");
+		// 消す文と、使っているスライドを調べる文の間に、別のテーマへ替えられた
+		spyOn(annStore, "usersOfTheme").mockResolvedValue([]);
+		await expect(annStore.remove(id)).rejects.toThrow();
+		expect(app.bucket.objects.has(`s/${id}/x/1.png`)).toBe(true);
+		expect((await shareOf(app.env, id))?.id).toBe(share);
+	});
+
+	test("はじめのテーマを書けなかったら、作りかけを残さない", async () => {
+		app.db.run(
+			"CREATE TRIGGER broken BEFORE INSERT ON files WHEN NEW.path = 'theme.css' BEGIN SELECT RAISE(ABORT, 'x'); END",
+		);
+		await expect(themesOf(annStore)).rejects.toThrow();
+		app.db.run("DROP TRIGGER broken");
+		const [first] = await themesOf(annStore);
+		expect((await annStore.files(first?.id ?? "")).length).toBe(2);
+	});
+
+	test("入口のないテーマは、スライドとテーマのどちらでも間違いにする", async () => {
+		const sea = await createWork(annStore, "theme", "海");
+		const talk = await createWork(annStore, "talk", "1", sea.id);
+		for (const path of ["theme.tsx", "theme.css"]) {
+			await annStore.removeFile(sea.id, path);
+			for (const { id } of [sea, talk]) {
+				const files = reachable(await deckFiles(app.env, id));
+				expect(sourceProblems(files).join()).toContain("@theme/theme.tsx");
+			}
+		}
 	});
 
 	test("消すのと選ぶのが重なっても、ないテーマを指すスライドは残らない", async () => {
@@ -216,11 +257,17 @@ describe("自分のテーマ", () => {
 			"theme.css",
 			".stage { --fg: navy; /* --font: x */ }",
 		);
-		const { problems } = (await checkTalk(app.env, annStore, sea)) as {
+		const first = (await checkTalk(app.env, annStore, sea)) as {
 			problems: string[];
 		};
+		const { problems } = first;
 		expect(problems.join()).toContain("--font");
 		expect(problems.join()).not.toContain("--fg ");
+
+		// 読み込んでいない CSS に書いても、足りない
+		await annStore.write(sea.id, "unused.css", ".stage { --font: serif; }");
+		const again = (await checkTalk(app.env, annStore, sea)) as typeof first;
+		expect(again.problems.join()).toContain("--font");
 		expect((await annStore.usage()).used.checks).toBe(0);
 	});
 });
@@ -311,6 +358,40 @@ describe("リンクから足す", () => {
 			]);
 			expect(await css(bobStore, mine)).toBe(".stage { --fg: green; }");
 		}
+	});
+
+	test("調べたあとにもとが直されるか、共有が止まったら、写さない", async () => {
+		const { id, share } = await shared();
+		const mine = await added(bob, share);
+		const before = await css(bobStore, mine);
+		const from = await annStore.get(id);
+		const files = ["theme.tsx", "theme.css"];
+		const cara = new Store(app.env, "cara");
+		const refused = async () => {
+			for (const store of [bobStore, cara]) {
+				await expect(store.adopt(from, share, files)).rejects.toThrow(
+					"changing",
+				);
+			}
+			expect(await css(bobStore, mine)).toBe(before);
+			expect(await bobStore.files(mine)).toHaveLength(3);
+			expect(await cara.list({ kind: "theme" })).toEqual([]);
+		};
+		await Bun.sleep(5);
+		await annStore.write(id, "theme.css", "内緒");
+		await refused();
+
+		from.updated_at = (await annStore.get(id)).updated_at;
+		await ann.send("DELETE", `/api/works/${id}/share`);
+		await refused();
+	});
+
+	test("もとの入口が消えている間は、前の中身を残す", async () => {
+		const { id, share } = await shared();
+		const mine = await added(bob, share);
+		await annStore.removeFile(id, "theme.tsx");
+		expect((await add(bob, share)).status).toBe(409);
+		expect(await bobStore.files(mine)).toHaveLength(3);
 	});
 
 	test("作った人が足しても増えない", async () => {

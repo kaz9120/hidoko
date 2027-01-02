@@ -22,7 +22,7 @@ function fakeD1(db: Database) {
 		run: async () => db.query(sql).run(...args),
 		first: async () => db.query(sql).get(...args),
 		all: async () => ({ results: db.query(sql).all(...args) }),
-		runNow: () => db.query(sql).run(...args),
+		runNow: () => ({ meta: { changes: db.query(sql).run(...args).changes } }),
 	});
 	return {
 		prepare,

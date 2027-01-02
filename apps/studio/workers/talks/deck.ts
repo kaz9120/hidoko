@@ -1,10 +1,10 @@
 // 作品のコードと画像の取り出しと、その URL。
 
-import type { Kind, Work } from "../store";
+import type { Work } from "../store";
 import { type Lang, sampleFiles } from "../themes/sample";
 import type { Env } from "../types";
 import { type DeckFile, reachable } from "./compile";
-import { THEME_ROOT } from "./resolve";
+import { THEME_ENTRY, THEME_ROOT } from "./resolve";
 import { ticket } from "./ticket";
 
 /** 閉じ込めて配るもの（deck-site.ts）の根 */
@@ -34,9 +34,9 @@ export async function deckFiles(
 	lang: Lang = "ja",
 ): Promise<DeckFile[]> {
 	const [work, { results }] = await Promise.all([
-		env.DB.prepare("SELECT kind, title FROM works WHERE id = ?")
+		env.DB.prepare("SELECT kind, title, theme_id FROM works WHERE id = ?")
 			.bind(workId)
-			.first<{ kind: Kind; title: string }>(),
+			.first<Pick<Work, "kind" | "title" | "theme_id">>(),
 		env.DB.prepare(
 			// 変えたあとの js があるものは、元の文字を読まない
 			`SELECT work_id, path, CASE WHEN js IS NULL THEN body END AS body, asset, js, error FROM files
@@ -46,7 +46,7 @@ export async function deckFiles(
 			.all<DeckFile & { work_id: string }>(),
 	]);
 	const isTheme = work?.kind === "theme";
-	return [
+	const files = [
 		...(isTheme ? sampleFiles(work.title, lang) : []),
 		...results.map(({ work_id, ...file }) =>
 			isTheme || work_id !== workId
@@ -54,6 +54,20 @@ export async function deckFiles(
 				: file,
 		),
 	];
+	// 入口のないテーマは、置いてあるほかのファイルからは気づけないので、ここで間違いにする
+	if (
+		(isTheme || work?.theme_id) &&
+		!files.some((f) => f.path === THEME_ENTRY)
+	) {
+		files.push({
+			path: THEME_ENTRY,
+			body: null,
+			asset: null,
+			js: null,
+			error: "This file is missing. It must export default defineTheme({...}).",
+		});
+	}
+	return files;
 }
 
 /** 共有するもの。置いてあるだけのファイルは外に出さない */
