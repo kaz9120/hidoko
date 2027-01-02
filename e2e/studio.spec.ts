@@ -52,7 +52,7 @@ const results = [
 export default defineScene({
 	id: "cover",
 	steps: 2,
-	Component: () => <p style={{ fontSize: 40 }}>{self.origin} {results.join("、")}</p>,
+	Component: () => <p style={{ fontSize: 40 }}>{self.origin} {results.join("、")}<a href="https://y-kaz.com/" aria-label="作者のサイト" /></p>,
 });
 `;
 
@@ -90,6 +90,15 @@ test("共有したスライドは誰でも開け、そのコードは見る人�
 		).toHaveText(
 			"null cookie は届かない、保存した値 は届かない、外側の画面 は届かない、データベース は届かない",
 		);
+		// スライドの中のリンクは、キーでも開ける（ページは進まない）
+		const opened = viewer.waitForEvent("popup");
+		await viewer
+			.frameLocator("#stage")
+			.getByRole("link", { name: "作者のサイト" })
+			.first()
+			.press("Enter");
+		await (await opened).close();
+		await expect(viewer.getByText("1 / 2")).toBeVisible();
 		await viewer.getByRole("button", { name: "次へ" }).click();
 		await expect(viewer.getByText("2 / 2")).toBeVisible();
 		await expect(viewer).toHaveURL(`${url}2/`);
