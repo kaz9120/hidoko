@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/kaz9120/hidoko/compare/studio-v1.4.0...studio-v1.5.0) (2027-01-02)
+
+
+### Features
+
+* **studio:** プランごとに容量とスライド検査の上限を設ける ([#504](https://github.com/kaz9120/hidoko/issues/504)) ([b07d35b](https://github.com/kaz9120/hidoko/commit/b07d35bb92ed556d51e8ad016bf3f417ba61bd7a))
+
 ## [1.4.0](https://github.com/kaz9120/hidoko/compare/studio-v1.3.0...studio-v1.4.0) (2027-01-02)
 
 
