@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/kaz9120/hidoko/compare/studio-v1.5.1...studio-v1.6.0) (2027-01-02)
+
+
+### Features
+
+* **studio:** スライドの撮影の回数を、プランの項目に戻す ([#508](https://github.com/kaz9120/hidoko/issues/508)) ([8487dd7](https://github.com/kaz9120/hidoko/commit/8487dd7c69778e4592902d039ce59febeb90068a))
+
 ## [1.5.1](https://github.com/kaz9120/hidoko/compare/studio-v1.5.0...studio-v1.5.1) (2027-01-02)
 
 
