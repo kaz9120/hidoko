@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/kaz9120/hidoko/compare/studio-v1.10.0...studio-v1.11.0) (2027-01-02)
+
+
+### Features
+
+* **studio:** 絵コンテを画面で読んで直せるようにし、発表の当日に備える ([#525](https://github.com/kaz9120/hidoko/issues/525)) ([c6e2513](https://github.com/kaz9120/hidoko/commit/c6e2513f1f39a2a020642f966b29440cf47f668c))
+
 ## [1.10.0](https://github.com/kaz9120/hidoko/compare/studio-v1.9.0...studio-v1.10.0) (2027-01-02)
 
 
