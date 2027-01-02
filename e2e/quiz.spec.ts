@@ -2,7 +2,7 @@
 
 import type { Page } from "@playwright/test";
 import { fillSignIn, signUp } from "./account";
-import { expect, ORIGINS, test } from "./fixtures";
+import { expect, expireLogin, ORIGINS, test } from "./fixtures";
 
 const main = (page: Page) => page.getByRole("main");
 /** 全体の正答率 */
@@ -125,7 +125,6 @@ test("ログインする前に解いた成績が、別の端末にも出る。�
 
 test("途中で新しく登録しても始めた画面に戻り、切れたあとは開いていた画面に戻る", async ({
 	page,
-	context,
 }) => {
 	const allow = () => page.getByRole("button", { name: "許可する" }).click();
 	await page.goto(`${ORIGINS.quiz}/account`);
@@ -140,7 +139,7 @@ test("途中で新しく登録しても始めた画面に戻り、切れたあ�
 	await page.waitForURL(`${ORIGINS.quiz}/account`);
 	await expect(main(page)).toContainText(account.email);
 
-	await context.clearCookies();
+	await expireLogin(page);
 	await openStats(page);
 	await page.getByRole("link", { name: "ログイン", exact: true }).click();
 	await fillSignIn(page, account);
