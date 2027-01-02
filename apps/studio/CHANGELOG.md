@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.1](https://github.com/kaz9120/hidoko/compare/studio-v1.11.0...studio-v1.11.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **studio:** 構成の案や材料の表を、表として見せる ([#527](https://github.com/kaz9120/hidoko/issues/527)) ([0804d82](https://github.com/kaz9120/hidoko/commit/0804d829bf1b770ec1517799847751764a26a562))
+
 ## [1.11.0](https://github.com/kaz9120/hidoko/compare/studio-v1.10.0...studio-v1.11.0) (2027-01-02)
 
 
