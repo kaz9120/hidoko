@@ -4,7 +4,7 @@ import { TopNav } from "./top-nav";
 
 /**
  * ページ最上部に固定表示されるナビゲーション。ロゴ + サイト名、セクション
- * アンカー（About / Notes / Decks / Media / Tools）、X DM 導線で構成する。
+ * アンカー、X DM 導線で構成する。
  * `window.scrollY > 24` で半透明 + 背景ぼかしに切り替える挙動を持つ。
  *
  * react-router の `Link` / `useNavigate` は使っておらず、すべて素の `<a>`

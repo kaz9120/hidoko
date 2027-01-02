@@ -5,17 +5,10 @@ import { Link, useLocation } from "react-router";
 
 import { buttonVariants, cn } from "takibi-design-system";
 import { HidokoMark } from "~/components/hidoko-mark";
-import { MEDIA } from "~/data/media";
-import { X_PROFILE_URL } from "~/data/profile";
+import { X_URL } from "~/data/profile";
 import { useCopy, useLocale } from "~/lib/locale";
 
-const NAV_ITEMS = [
-	{ href: "#about", section: "about" },
-	{ href: "#picks", section: "writing" },
-	{ href: "#decks", section: "talks" },
-	...(MEDIA.length > 0 ? [{ href: "#media", section: "media" } as const] : []),
-	{ href: "#tools", section: "projects" },
-] as const;
+const NAV_ITEMS = ["about", "projects", "talks", "writing", "media"] as const;
 
 export function TopNav() {
 	const { site, sections } = useCopy();
@@ -49,11 +42,11 @@ export function TopNav() {
 			<div className="hidden gap-[26px] min-[880px]:flex">
 				{NAV_ITEMS.map((item) => (
 					<a
-						key={item.href}
-						href={item.href}
+						key={item}
+						href={`#${item}`}
 						className="text-[13.5px] text-fg-muted transition-colors hover:text-fg-strong"
 					>
-						{sections[item.section]}
+						{sections[item]}
 					</a>
 				))}
 			</div>
@@ -66,7 +59,7 @@ export function TopNav() {
 				{site.otherLanguage}
 			</Link>
 			<a
-				href={X_PROFILE_URL}
+				href={X_URL}
 				target="_blank"
 				rel="noreferrer"
 				className={cn(

@@ -1,6 +1,6 @@
 # homepage
 
-`y-kaz.com` 向けの個人ホームページ。山本 一将 / Yamamoto Kazumasa の自己紹介 + 書いたもの・登壇資料・メディア露出・自作ツールへのハブ。
+`y-kaz.com` 向けの個人ホームページ。山本 一将 / Yamamoto Kazumasa の自己紹介 + 作ったもの・登壇・書いたもの・メディア露出へのハブ。
 
 ## 開発
 
@@ -27,36 +27,22 @@ bun --filter homepage preview           # ビルド成果物をローカルで�
 
 Cloudflare Workers Builds の Git 連携で `hidoko-homepage` Worker をデプロイし、ダッシュボード上で apex `y-kaz.com` を Custom Domain として割り当てる。`wrangler.jsonc` に `routes` は書かない (snapcrop と同じ運用)。
 
+## 画像
+
+ページの画像は [app/images](app/images) に WebP で置く。記事は note の見出し画像（幅 800）、登壇はスライドの表紙（幅 960）、作ったものはアプリの画面（幅 1120）、最初の画面は本人が撮った焚き火の写真。
+
+リンクを貼ったときに出る画像は `public/og-ja.jpg` と `public/og-en.jpg`。最初の画面を 1200×630 で撮り、上のメニューを消したもの。最初の画面を変えたら撮り直す。
+
 ## コンテンツの追加フロー
 
-Notes (書いたもの) / Decks (登壇資料) / Media (出ているもの) はそれぞれ `app/data/*.ts` の配列にデータを足すだけで反映される。配列が空のときは、見出しと外部リンク (note / Zenn / Docswell) だけになる。Media はセクションごと出ない。題名と一言コメントは、英語の画面にも書いたままの言葉で出る。
+[app/data](app/data) の配列に足すと、画面に出る。題名は、英語の画面にも書いたままの言葉で出る。
 
-本人が手元で覚えていることだけを起点として、エージェント (Claude Code) 側でメタ情報を補完する役割分担:
+| 中身 | ファイル | 並び |
+|---|---|---|
+| 作ったもの | `projects.ts`（名前と説明は `app/copy`） | 先頭の 1 件が大きく出る |
+| これから話す登壇 | `talks.ts` の `UPCOMING_TALKS` | 日付を過ぎると消える。終わったら `TALKS` へ移す |
+| 話した登壇 | `talks.ts` の `TALKS` | 新しい順。4 件ほどに絞る |
+| 書いたもの | `writing.ts` | 初めて来た人に読んでほしい順。6 件に絞る |
+| 出ているもの | `media.ts` | 新しい順 |
 
-- **本人が決める / 渡す**
-  - URL
-  - featured フラグ (各カテゴリ 1 件まで)
-  - 一言コメント (`excerpt` / `comment` / `note`) — 本人視点の言葉
-  - Decks の `event` (イベント名)、Media の `outlet` / `type` (媒体名・種別)
-- **エージェントが補完する**
-  - title / date / platform — URL から取得
-  - data ファイルへの追加 (`apps/homepage/app/data/*.ts`)
-  - PR の作成からマージ、本番の確認まで
-
-受け渡しフォーマット例 (チャットに投げてもらえれば 1 メッセージから 1 PR を起こす):
-
-```
-書いたもの:
-- https://note.com/.../article-1  ← featured
-  「日々の更新を続けるためのやり方を言葉にしてみた」
-- https://note.com/.../article-2
-  「EM Oasis を 1 年続けて見えてきたこと」
-
-登壇:
-- EM Oasis Meetup #6 / https://www.docswell.com/...  ← featured
-  「EM の役割を、自分の言葉で言い直してみた回」
-
-メディア:
-- インタビュー / Findy Engineer Lab / https://example.com
-  「EM の役割と自分のキャリアについて聞いてもらった」
-```
+本人が URL を渡せば、題名、日付、画像はエージェントが補う。増やすときは、代わりに外すものも決める。全部の一覧は note、Zenn、slides.y-kaz.com、Docswell にある。
