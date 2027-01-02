@@ -2,7 +2,7 @@
 
 import { randomToken, sha256 } from "login";
 import { assetType, isCode, isSvg, pathProblem } from "./paths";
-import { type Limits, PLANS, type Plan, TEXT_SLACK } from "./plans";
+import { type Limits, PLANS, type Plan } from "./plans";
 import { compile } from "./talks/compile";
 import type { Env } from "./types";
 
@@ -55,6 +55,10 @@ const KEEP_VERSIONS = 50;
 const UPLOAD_MINUTES = 60;
 /** 置き換えた画像と消した画像を、戻せるように残しておく日数 */
 const KEEP_ASSET_DAYS = 30;
+/** 公開と同時に置き換えた画像も残すための余裕（ミリ秒） */
+const PUBLISH_SLACK = 10 * 60_000;
+/** 1 人が書ける文字の合計 */
+const MAX_TEXT_TOTAL = 100_000_000;
 
 const COLUMNS =
 	"id, kind, title, tags, cover, url, date, preview_key, created_at, updated_at";
@@ -94,17 +98,22 @@ export class Store {
 	}
 
 	/**
-	 * いま置いてあるファイルの合計。作品の間で写した画像は 1 つと数える。
-	 * 前の版と、公開のときに作る画像と PDF は、本人には減らせないので数えない
+	 * いま置いてある画像と動画の合計。作品の間で写したものは 1 つと数える。
+	 * 前の版と、公開のときに作る画像と PDF は、本人には減らせないので数えない。
+	 * except は、これから置き換えるファイル
 	 */
-	private async storageUsed(): Promise<number> {
+	private async storageUsed(except?: {
+		id: string;
+		path: string;
+	}): Promise<number> {
 		const row = await this.db
 			.prepare(
 				`SELECT SUM(size) AS used FROM (
 					SELECT MAX(files.size) AS size FROM files JOIN works ON works.id = files.work_id
-					WHERE works.user_id = ? GROUP BY COALESCE(asset, work_id || '/' || path))`,
+					WHERE works.user_id = ? AND asset IS NOT NULL AND NOT (work_id = ? AND path = ?)
+					GROUP BY asset)`,
 			)
-			.bind(this.userId)
+			.bind(this.userId, except?.id ?? "", except?.path ?? "")
 			.first<{ used: number | null }>();
 		return row?.used ?? 0;
 	}
@@ -124,17 +133,42 @@ export class Store {
 		};
 	}
 
-	/** adding バイト増やせるか。slack は、上限を超えてよい分 */
-	private async checkStorage(adding: number, slack = 0): Promise<void> {
+	/** 画像を置く前に、容量が足りるかを確かめる。小さくする置き換えは、いっぱいでも通す */
+	private async checkStorage(
+		id: string,
+		path: string,
+		size: number,
+	): Promise<void> {
 		const { storage } = await this.limits();
-		if (storage === null || adding <= 0) return;
-		const used = await this.storageUsed();
-		if (used + adding <= storage + slack) return;
+		if (storage === null) return;
+		const [used, others] = await Promise.all([
+			this.storageUsed(),
+			this.storageUsed({ id, path }),
+		]);
+		if (others + size <= Math.max(storage, used)) return;
 		const mb = (bytes: number) => Math.ceil(bytes / 1024 / 1024);
 		throw new StoreError(
 			"over_plan",
 			`The user's storage is full: ${mb(used)} of ${mb(storage)} MB used. Ask the user to delete images or works they no longer need.`,
 		);
+	}
+
+	/** 文字は容量に数えず、ふつうは届かない上限だけを置く */
+	private async checkText(adding: number): Promise<void> {
+		if (adding <= 0 || (await this.limits()).storage === null) return;
+		const row = await this.db
+			.prepare(
+				`SELECT SUM(size) AS used FROM files JOIN works ON works.id = files.work_id
+				WHERE works.user_id = ? AND asset IS NULL`,
+			)
+			.bind(this.userId)
+			.first<{ used: number | null }>();
+		if ((row?.used ?? 0) + adding > MAX_TEXT_TOTAL) {
+			throw new StoreError(
+				"over_plan",
+				"The user has too much text. Ask the user to delete works they no longer need.",
+			);
+		}
 	}
 
 	/** スライドを検査、撮影する前に 1 回と数える。今月の分を使い切っていれば断る */
@@ -340,8 +374,7 @@ export class Store {
 		if (bytes.byteLength === 0) {
 			throw new StoreError("invalid", "The file is empty.");
 		}
-		const old = await this.find(id, path);
-		await this.checkStorage(bytes.byteLength - (old?.size ?? 0));
+		await this.checkStorage(id, path, bytes.byteLength);
 		const asset = `a/${randomToken()}`;
 		await this.env.FILES.put(asset, bytes, {
 			httpMetadata: { contentType: type },
@@ -380,8 +413,7 @@ export class Store {
 		if (!old) await this.checkRoom(id, 1);
 		const size = file.size ?? new TextEncoder().encode(file.body ?? "").length;
 		// 画像は、R2 に置く前に確かめてある
-		if (!file.asset)
-			await this.checkStorage(size - (old?.size ?? 0), TEXT_SLACK);
+		if (!file.asset) await this.checkText(size - (old?.size ?? 0));
 		// 同じミリ秒に続けて書いても、base で見分けられるようにする
 		const now = Math.max(Date.now(), (old?.updated_at ?? 0) + 1);
 		await this.db.batch([
@@ -411,7 +443,7 @@ export class Store {
 			.bind(now, id);
 	}
 
-	/** いまの中身を版に写し、古すぎる版を捨てる */
+	/** いまの中身を版に写し、古すぎる版を捨てる。画像の版は、実物と一緒に removeOldAssets が捨てる */
 	private keepVersion(id: string, path: string, now: number) {
 		return [
 			this.db
@@ -422,7 +454,7 @@ export class Store {
 				.bind(now, id, path),
 			this.db
 				.prepare(
-					`DELETE FROM versions WHERE work_id = ?1 AND path = ?2 AND id NOT IN (
+					`DELETE FROM versions WHERE work_id = ?1 AND path = ?2 AND asset IS NULL AND id NOT IN (
 						SELECT id FROM versions WHERE work_id = ?1 AND path = ?2 ORDER BY id DESC LIMIT ${KEEP_VERSIONS})`,
 				)
 				.bind(id, path),
@@ -466,7 +498,7 @@ export class Store {
 		await this.checkRoom(to, files.length);
 		// 画像は元と同じものを指すので、増えるのは文字の分だけ
 		const added = files.reduce((n, f) => n + (f.asset ? 0 : f.size), 0);
-		await this.checkStorage(added, TEXT_SLACK);
+		await this.checkText(added);
 		const now = Date.now();
 		await this.db.batch([
 			...files.flatMap(({ path }) => [
@@ -525,8 +557,8 @@ export class Store {
 				"Uploads are for images and video. Use write_file for text.",
 			);
 		}
-		// いっぱいなら、送る前に伝える
-		await this.checkStorage(1);
+		// いっぱいなら、送る前に伝える。置き換えは、小さくなるかもしれないので通す
+		if (!(await this.find(id, path))) await this.checkStorage(id, path, 1);
 		const token = randomToken();
 		await this.db
 			.prepare(
@@ -584,31 +616,39 @@ export async function cleanUp(env: Env): Promise<void> {
 
 /**
  * 置き換えた画像と消した画像のうち、日数のたったものを消す。上限のない人の分は残す。
- * 公開したスライドは、公開した時点の画像を読み続けるので、それも残す
+ * 公開したスライドは、公開した時点の画像を読み続けるので、それも残す。
+ * 途中で落ちても次の週にやり直せるように、R2 から消してから、版を消す
  */
 async function removeOldAssets(env: Env): Promise<void> {
 	const { results } = await env.DB.prepare(
-		`DELETE FROM versions WHERE asset IS NOT NULL AND saved_at < ?
+		`SELECT id, asset FROM versions WHERE asset IS NOT NULL AND saved_at < ?
 			AND work_id IN (SELECT works.id FROM works JOIN members USING (user_id) WHERE plan != 'unlimited')
 			AND NOT EXISTS (SELECT 1 FROM releases
-				WHERE releases.work_id = versions.work_id AND snapshot_at <= saved_at)
-		RETURNING asset`,
+				WHERE releases.work_id = versions.work_id AND snapshot_at - ${PUBLISH_SLACK} <= saved_at)
+		LIMIT 5000`,
 	)
 		.bind(Date.now() - KEEP_ASSET_DAYS * 24 * 60 * 60_000)
-		.all<{ asset: string }>();
+		.all<{ id: number; asset: string }>();
 	if (results.length === 0) return;
+	const ids = JSON.stringify(results.map((r) => r.id));
 	// 写した先の作品や、新しい版でまだ使っているものは残す
 	const unused = await env.DB.prepare(
-		`SELECT value AS asset FROM json_each(?)
+		`SELECT value AS asset FROM json_each(?1)
 		EXCEPT SELECT asset FROM files WHERE asset IS NOT NULL
-		EXCEPT SELECT asset FROM versions WHERE asset IS NOT NULL`,
+		EXCEPT SELECT asset FROM versions WHERE asset IS NOT NULL
+			AND id NOT IN (SELECT value FROM json_each(?2))`,
 	)
-		.bind(JSON.stringify(results.map((r) => r.asset)))
+		.bind(JSON.stringify(results.map((r) => r.asset)), ids)
 		.all<{ asset: string }>();
 	await deleteKeys(
 		env.FILES,
 		unused.results.map((r) => r.asset),
 	);
+	await env.DB.prepare(
+		"DELETE FROM versions WHERE id IN (SELECT value FROM json_each(?))",
+	)
+		.bind(ids)
+		.run();
 }
 
 async function deleteKeys(bucket: R2Bucket, keys: string[]) {

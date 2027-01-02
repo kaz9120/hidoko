@@ -3,7 +3,7 @@
 const MB = 1024 * 1024;
 
 export interface Limits {
-	/** 本人が置いたファイルの合計（バイト）。null は上限なし */
+	/** 本人が置いた画像と動画の合計（バイト）。null は上限なし */
 	storage: number | null;
 	/** AI がスライドを検査、撮影する回数。1 か月あたり。ブラウザを動かす費用がかかる */
 	checks: number | null;
@@ -17,6 +17,3 @@ export const PLANS = {
 } satisfies Record<string, Limits>;
 
 export type Plan = keyof typeof PLANS;
-
-/** 容量がいっぱいでも、文章を直せるようにする余裕 */
-export const TEXT_SLACK = 10 * MB;

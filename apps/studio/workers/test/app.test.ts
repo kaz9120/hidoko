@@ -465,7 +465,6 @@ test("アカウントを消した人の作品は、片づけのときに消え�
 });
 
 describe("プラン", () => {
-	const MB = 1024 * 1024;
 	const setPlan = (plan: string) =>
 		app.db.run("UPDATE members SET plan = ? WHERE user_id = 'ann'", [plan]);
 	/** 置いてあるファイルの大きさを、実物を置かずに変える */
@@ -496,7 +495,7 @@ describe("プラン", () => {
 		]);
 	});
 
-	test("容量がいっぱいなら、画像は断り、文章は直せる", async () => {
+	test("容量がいっぱいなら、新しい画像は断る", async () => {
 		const { ann, id } = await create("article");
 		const mcp = await connect();
 		expect(await add(ann, id, "a")).toBe(200);
@@ -506,11 +505,6 @@ describe("プラン", () => {
 		await expect(
 			mcp.call("create_upload", { work_id: id, path: "assets/b.png" }),
 		).rejects.toThrow("500 of 500 MB");
-		await mcp.call("write_file", {
-			work_id: id,
-			path: "article.md",
-			content: "火を起こす",
-		});
 		// 小さなものへの置き換えと、上のプランでは置ける
 		expect(await add(ann, id, "a", Uint8Array.of(1, 2))).toBe(200);
 		expect(await add(ann, id, "b")).toBe(200);
@@ -523,17 +517,38 @@ describe("プラン", () => {
 		expect(await add(ann, id, "d")).toBe(200);
 	});
 
-	test("文章も、余裕を超えては増やせない", async () => {
+	test("上限を大きく超えていても、文章は直せて、画像は小さくできる", async () => {
 		const { ann, id } = await create("article");
+		const mcp = await connect();
 		await add(ann, id, "a");
-		resize("assets/a.png", PLANS.free.storage + 10 * MB);
-		await expect(
-			(await connect()).call("write_file", {
-				work_id: id,
-				path: "article.md",
-				content: "火",
-			}),
-		).rejects.toThrow("storage is full");
+		resize("assets/a.png", 2 * PLANS.free.storage);
+		await mcp.call("write_file", {
+			work_id: id,
+			path: "article.md",
+			content: "火",
+		});
+		await mcp.call("create_upload", { work_id: id, path: "assets/a.png" });
+		expect(await add(ann, id, "a")).toBe(200);
+	});
+
+	test("写した画像を置き換えると、増える分を数える", async () => {
+		const { ann, id } = await create("article");
+		const other = await create("article");
+		await add(ann, id, "a");
+		await (await connect()).call("copy_files", {
+			from_work_id: id,
+			to_work_id: other.id,
+			prefix: "assets/a",
+		});
+		resize("assets/a.png", PLANS.free.storage);
+		expect(await add(ann, other.id, "a")).toBe(507);
+	});
+
+	test("画像を何度置き換えても、作品を消せば実物が残らない", async () => {
+		const { ann, id } = await create("article");
+		for (let i = 0; i < 55; i++) await add(ann, id, "a", Uint8Array.of(i));
+		await ann.send("DELETE", `/api/works/${id}`);
+		expect(app.bucket.objects.size).toBe(0);
 	});
 
 	test("写した画像は 1 つと数え、ほかの人の分は数えない", async () => {
