@@ -115,6 +115,7 @@ test("モザイクをかけた所は、保存した画像でも読めない", as
 	await page.getByRole("button", { name: /^モザイク/ }).click();
 	await drag([100, 100], [300, 250]);
 	const saved = await download(page);
+	expect(saved).toMatchObject(SIZE);
 	expect(saved.flat).toBeGreaterThan(0.8);
 	expect(saved.changed.outside).toBe(0);
 });

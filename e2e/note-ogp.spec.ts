@@ -10,11 +10,10 @@ async function download(page: Page) {
 		page.getByRole("button", { name: "PNG でダウンロード" }).click(),
 	]);
 	const png = await readFile(await file.path());
-	return {
-		width: png.readUInt32BE(16),
-		height: png.readUInt32BE(20),
-		png: png.toString("base64"),
-	};
+	expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([2560, 1340]);
+	// 何も描かれていない画像は、とても小さく縮む
+	expect(png.length).toBeGreaterThan(15_000);
+	return png.toString("base64");
 }
 
 test("題を変えると画像も変わり、開き直しても書きかけが残る", async ({
@@ -23,15 +22,11 @@ test("題を変えると画像も変わり、開き直しても書きかけが�
 	await page.goto(ORIGINS["note-ogp"]);
 	await started(page);
 	const before = await download(page);
-	expect(before).toMatchObject({ width: 2560, height: 1340 });
-	// 何も描かれていない画像は、とても小さく縮む
-	expect(before.png.length).toBeGreaterThan(20_000);
 
 	const title = page.getByRole("textbox", { name: "タイトル" });
 	await title.fill("薪の割り方");
 	const after = await download(page);
-	expect(after).toMatchObject({ width: 2560, height: 1340 });
-	expect(after.png).not.toBe(before.png);
+	expect(after).not.toBe(before);
 
 	await page.reload();
 	await expect(title).toHaveValue("薪の割り方");

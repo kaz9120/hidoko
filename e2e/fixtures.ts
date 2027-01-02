@@ -6,6 +6,7 @@ import {
 	expect,
 	type Page,
 	type Request,
+	type Response,
 } from "@playwright/test";
 import { MEMBER } from "./member";
 import { ORIGINS } from "./origins";
@@ -14,8 +15,10 @@ export { expect, MEMBER, ORIGINS };
 
 const isLocal = (url: string) => new URL(url).hostname === "localhost";
 
-/** 画面が知っていて扱う応答。ログインしていないときの 401 など */
-const EXPECTED = new Set([401]);
+/** ログインの印を付けずに頼んで、断られた。画面はこれを見てログインへ案内する */
+const isSignedOut = async (res: Response) =>
+	res.status() === 401 &&
+	!/session=/.test((await res.request().headerValue("cookie")) ?? "");
 
 /** 画面が動き出すのを待つ。HTML だけが先に出るので、すぐ押しても何も起きない */
 export const started = (page: Page) =>
@@ -29,7 +32,7 @@ export const started = (page: Page) =>
 const randomIp = () =>
 	`10.${crypto.getRandomValues(new Uint8Array(3)).join(".")}`;
 
-/** フォントや計測を読みに行かせず、エラーを集める */
+/** フォントや計測を読みに行かせず、エラーを集める。返す関数で、集め終わるのを待つ */
 async function watch(context: BrowserContext, problems: string[]) {
 	await context.setExtraHTTPHeaders({ "CF-Connecting-IP": randomIp() });
 	await context.route(
@@ -72,13 +75,18 @@ async function watch(context: BrowserContext, problems: string[]) {
 			problems.push(`${reason} ${req.url()}`);
 		}
 	});
+	const responses: Promise<void>[] = [];
+	const inspect = async (res: Response) => {
+		if (!(await isSignedOut(res))) {
+			problems.push(`${res.status()} ${res.url()}`);
+		}
+	};
 	context.on("response", (res) => {
 		if (isLocal(res.url()) && res.status() >= 400) {
-			if (!EXPECTED.has(res.status())) {
-				problems.push(`${res.status()} ${res.url()}`);
-			}
+			responses.push(inspect(res));
 		}
 	});
+	return () => Promise.all(responses);
 }
 
 export const test = base.extend<{
@@ -93,17 +101,18 @@ export const test = base.extend<{
 		expect(problems).toEqual([]);
 	},
 	context: async ({ context, problems }, use) => {
-		await watch(context, problems);
+		const finish = await watch(context, problems);
 		await use(context);
+		await finish();
 	},
 	newDevice: async ({ browser, problems, contextOptions }, use) => {
-		const devices: BrowserContext[] = [];
+		const closers: (() => Promise<unknown>)[] = [];
 		await use(async () => {
 			const device = await browser.newContext(contextOptions);
-			await watch(device, problems);
-			devices.push(device);
+			const finish = await watch(device, problems);
+			closers.push(finish, () => device.close());
 			return device;
 		});
-		for (const device of devices) await device.close();
+		for (const close of closers) await close();
 	},
 });

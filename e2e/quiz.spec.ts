@@ -44,9 +44,10 @@ const openStats = async (page: Page) => {
 
 test("10 問解くと結果が出て、開き直しても成績が残る", async ({ page }) => {
 	const correct = await solve(page);
-	await expect(main(page)).toContainText(`${correct}/10問正解`);
+	const score = main(page).getByText(`${correct}/10問正解`, { exact: true });
+	await expect(score).toBeVisible();
 	await page.reload();
-	await expect(main(page)).toContainText(`${correct}/10問正解`);
+	await expect(score).toBeVisible();
 
 	await openStats(page);
 	await expect(main(page)).toContainText("これまでの学習日数1日");
