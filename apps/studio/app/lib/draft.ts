@@ -8,21 +8,52 @@ interface Draft {
 	base: number;
 }
 
-const keyOf = (workId: string) => `hidoko-hokuchi:draft:${workId}`;
+const keyOf = (id: string) => `hidoko-hokuchi:draft:${id}`;
 /** 開いている書きかけ */
-const unsaved = new Map<string, Draft>();
+const unsaved = new Map<string, unknown>();
+let leaving = false;
 
-/** ログインの画面へ移る前に、書きかけを残す。このタブの中だけに置き、戻ってきたら消す */
-export function keepDrafts(): void {
-	for (const [workId, draft] of unsaved) {
-		sessionStorage.setItem(keyOf(workId), JSON.stringify(draft));
+const forget = (id: string) => sessionStorage.removeItem(keyOf(id));
+
+/** 書きかけを残して、ログインの画面へ移る。このタブの中だけに置き、戻ってきたら消す */
+export function leaveToLogin(url: string): void {
+	for (const [id, draft] of unsaved) {
+		sessionStorage.setItem(keyOf(id), JSON.stringify(draft));
 	}
-	unsaved.clear();
+	leaving = true;
+	window.location.assign(url);
 }
 
-export function keptDraft(workId: string): Draft | null {
-	const json = sessionStorage.getItem(keyOf(workId));
+/** 残しておいた書きかけ */
+export function keptDraft<T = Draft>(id: string): T | null {
+	const json = sessionStorage.getItem(keyOf(id));
 	return json && JSON.parse(json);
+}
+
+/** 保存していない変更（なければ null）を、ログインの間も残し、ページを閉じる前に確かめる */
+export function useUnsaved(id: string, draft: unknown): void {
+	useEffect(() => {
+		// 残した写しは、読んだあとに変わった文章より古い
+		forget(id);
+		leaving = false;
+		if (draft === null) return;
+		unsaved.set(id, draft);
+		const warn = (e: BeforeUnloadEvent) => {
+			if (!leaving) e.preventDefault();
+		};
+		// ログインせずに「戻る」で帰ってくると、ページが元のまま現れる
+		const back = () => {
+			forget(id);
+			leaving = false;
+		};
+		window.addEventListener("beforeunload", warn);
+		window.addEventListener("pageshow", back);
+		return () => {
+			unsaved.delete(id);
+			window.removeEventListener("beforeunload", warn);
+			window.removeEventListener("pageshow", back);
+		};
+	}, [id, draft]);
 }
 
 /**
@@ -41,20 +72,7 @@ export function useDraft(
 	const body = current?.body ?? file.body;
 	const dirty = current !== null && current.body !== file.body;
 
-	useEffect(() => sessionStorage.removeItem(keyOf(workId)), [workId]);
-
-	useEffect(() => {
-		if (!dirty || !current) return;
-		unsaved.set(workId, current);
-		const warn = (e: BeforeUnloadEvent) => {
-			if (unsaved.has(workId)) e.preventDefault();
-		};
-		window.addEventListener("beforeunload", warn);
-		return () => {
-			unsaved.delete(workId);
-			window.removeEventListener("beforeunload", warn);
-		};
-	}, [workId, dirty, current]);
+	useUnsaved(workId, dirty ? current : null);
 
 	// 元に戻したら変更はないものとして、AI の書き換えが出るようにする
 	const setBody = (next: string) =>

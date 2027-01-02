@@ -79,6 +79,24 @@ describe("ログイン", () => {
 		);
 	});
 
+	test("2 つのタブで同時にログインしても、それぞれ始めた画面に戻る", async () => {
+		const stats = await device.startLogin("/auth/login?return_to=/stats");
+		const review = await device.startLogin("/auth/login?return_to=/review");
+		expect(await device.finishLogin(A, stats)).toBe(
+			`${ORIGIN}/stats#logged-in`,
+		);
+		expect(await device.finishLogin(A, review)).toBe(
+			`${ORIGIN}/review#logged-in`,
+		);
+		expect(await me()).not.toBeNull();
+	});
+
+	test("途中でやめたログインの cookie は積もらず、新しいものが残る", async () => {
+		for (let i = 0; i < 10; i++) await device.request("/auth/login");
+		expect(device.cookies.size).toBe(4);
+		expect(await device.login(A)).toBe(OK);
+	});
+
 	test("公開している文書の戻り先は、送り出すときの戻り先と同じ", async () => {
 		const res = await device.request("/oauth/client.json");
 		expect(res.headers.get("cache-control")).toBe("public, max-age=3600");

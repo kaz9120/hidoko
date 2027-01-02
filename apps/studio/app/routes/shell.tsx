@@ -43,7 +43,7 @@ import {
 	useResource,
 	type WorkItem,
 } from "~/lib/api";
-import { keepDrafts } from "~/lib/draft";
+import { leaveToLogin } from "~/lib/draft";
 import { setLocale, useCopy, useLocale } from "~/lib/locale";
 
 const ACCOUNT_URL = "https://id.y-kaz.com/account";
@@ -112,9 +112,10 @@ function LoginDialog({ open }: { open: boolean }) {
 					<AlertDialogDescription>{expired.lead}</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<a className={buttonVariants()} href={loginUrl} onClick={keepDrafts}>
+					{/* 別のタブで開くと書きかけを渡せないので、リンクにしない */}
+					<Button onClick={() => leaveToLogin(loginUrl)}>
 						{welcome.login}
-					</a>
+					</Button>
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>

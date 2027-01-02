@@ -50,6 +50,8 @@ test("ログインが切れても、書きかけを持ったまま元の画面�
 	await page.getByRole("button", { name: "新しい記事" }).first().click();
 	const body = page.getByRole("textbox", { name: "本文" });
 	await body.fill("書きかけの文");
+	const title = page.getByRole("textbox", { name: "タイトル" });
+	await title.fill("書きかけの題");
 	const url = page.url();
 
 	await context.clearCookies();
@@ -57,10 +59,12 @@ test("ログインが切れても、書きかけを持ったまま元の画面�
 		name: "ログインが切れました",
 	});
 	await expect(expired).toBeVisible();
-	await expired.getByRole("link", { name: "ログイン" }).click();
+	await expired.getByRole("button", { name: "ログイン" }).click();
 	await logIn();
 	await page.waitForURL(url);
 	await expect(body).toHaveValue("書きかけの文");
+	await expect(title).toHaveValue("書きかけの題");
+	await expect(page).toHaveTitle(/^書きかけの題/);
 	await page.getByRole("button", { name: "保存" }).click();
 	await expect(page.getByText("保存しました")).toBeVisible();
 
