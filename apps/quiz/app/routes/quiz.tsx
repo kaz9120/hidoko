@@ -308,11 +308,11 @@ function Playing({ session }: { session: QuizSession }) {
 
 			<div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 pb-[env(safe-area-inset-bottom)]">
 				<div
-					className={`absolute inset-x-0 bottom-0 -z-10 bg-linear-to-t from-surface via-surface to-transparent ${revealed && !isCorrect ? "h-44 via-70%" : "h-36"}`}
+					className={`absolute inset-x-0 bottom-0 -z-10 bg-linear-to-t from-surface via-surface to-transparent ${revealed && !isCorrect ? "h-56" : "h-36"}`}
 				/>
 				{revealed && !isCorrect && (
 					<p className="text-center text-fg-muted text-sm">
-						{session.mode === "review" ? memory.stays : memory.added}
+						{item.inReview ? memory.stays : memory.added}
 					</p>
 				)}
 				<div className="pointer-events-auto mx-auto flex w-full max-w-narrow gap-3 px-5 pt-3 pb-6">

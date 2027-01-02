@@ -1,4 +1,4 @@
-import { dayKey } from "./exam";
+import { dayKey, daysBetween } from "./exam";
 import type { GenreId, TopicId } from "./genres";
 import type { QuestionMeta } from "./question-index";
 
@@ -15,6 +15,10 @@ const INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
 
 /** 日付が変わっても、これより短ければ、夜を越えたとはみなさない */
 const OVERNIGHT = 8 * 60 * 60 * 1000;
+
+/** 前に解いてから、夜を越えた日数。日付が変わっても、数時間しかたっていなければ 0 */
+export const daysSince = ({ lastAt }: AnswerRecord, now: number) =>
+	now - lastAt < OVERNIGHT ? 0 : daysBetween(lastAt, now);
 
 /** 覚えきるまでの段の数。間隔をあけて思い出せるたびに、1 つ進む */
 export const MEMORY_STEPS = INTERVAL_DAYS.length - 1;

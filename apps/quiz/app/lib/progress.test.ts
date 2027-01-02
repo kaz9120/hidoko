@@ -194,6 +194,57 @@ describe("出題", () => {
 		expect(pick(20)).toEqual([...ids].sort());
 	});
 
+	test("今日の間違いを何度復習しても、同じ問題だけが続かない", () => {
+		const ids = QUESTION_INDEX.slice(0, 10).map((q) => q.id);
+		let p = ids.reduce(
+			(acc, id, i) => applyAnswer(acc, id, false, NOW + i),
+			EMPTY_PROGRESS,
+		);
+		const seen = new Set<string>();
+		for (let round = 1; round <= 2; round++) {
+			const now = NOW + round * 60_000;
+			for (const { id } of selectQuestions(
+				{ mode: "review", count: 5 },
+				QUESTION_INDEX,
+				p,
+				now,
+			)) {
+				seen.add(id);
+				p = applyAnswer(p, id, false, now);
+			}
+		}
+		expect(seen.size).toBe(10);
+	});
+
+	test("日付をまたいでも、数時間しかたっていなければ、きのうとは数えない", async () => {
+		const questions = await loadQuestions([QUESTION_INDEX[0].id]);
+		const { id } = questions[0];
+		const night = new Date(2026, 5, 1, 23, 50).getTime();
+		const p = applyAnswer(EMPTY_PROGRESS, id, false, night);
+		const daysAt = (now: number) =>
+			createSession({ mode: "review", count: 1 }, questions, now, p).items[0]
+				.last?.days;
+		expect(daysAt(night + 20 * 60_000)).toBe(0);
+		expect(daysAt(night + 9 * 60 * 60_000)).toBe(1);
+		const soon = applyAnswer(p, id, true, night + 20 * 60_000);
+		expect(memorySteps(soon.records[id])).toBe(0);
+	});
+
+	test("おまかせは、解き終えたジャンルがあっても、解いた問題を混ぜない", () => {
+		const p = QUESTION_INDEX.filter((q) => q.genre === "kotoba").reduce(
+			(acc, q) => applyAnswer(acc, q.id, true, NOW),
+			EMPTY_PROGRESS,
+		);
+		const picked = selectQuestions(
+			{ mode: "quick", count: 10 },
+			QUESTION_INDEX,
+			p,
+			NOW,
+		);
+		expect(picked).toHaveLength(10);
+		expect(picked.some((q) => p.records[q.id])).toBe(false);
+	});
+
 	test("苦手克服は、解いたことのある問題を出さない", () => {
 		const p = QUESTION_INDEX.slice(0, 2000).reduce(
 			(acc, q) => applyAnswer(acc, q.id, false, NOW),

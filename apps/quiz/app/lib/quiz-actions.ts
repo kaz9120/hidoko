@@ -106,6 +106,7 @@ export function answerCurrent(chosen: string | null) {
 	const session = sessionStore.get();
 	if (!session || session.finishedAt) return;
 	const item = session.items[session.index];
+	const inReview = progressStore.get().records[item.questionId]?.missed;
 	if (!revealsAtEnd(session)) {
 		if (item.chosen !== undefined) return;
 		const question = loadedQuestion(item.questionId);
@@ -113,7 +114,7 @@ export function answerCurrent(chosen: string | null) {
 			commit(answerOf(question, chosen === question.answer, Date.now()));
 		}
 	}
-	sessionStore.set(chooseOption(session, chosen));
+	sessionStore.set(chooseOption(session, chosen, inReview));
 }
 
 export function moveTo(index: number) {

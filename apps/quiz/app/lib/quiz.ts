@@ -1,4 +1,3 @@
-import { dayKey, daysBetween } from "./exam";
 import {
 	EXAM_GENRE_IDS,
 	type GenreId,
@@ -7,6 +6,7 @@ import {
 } from "./genres";
 import {
 	type AnswerRecord,
+	daysSince,
 	dueAt,
 	isDue,
 	type Progress,
@@ -25,6 +25,8 @@ export interface QuizItem {
 	chosen?: string | null;
 	/** 復習で出した問題の、前に解いたときのこと。復習でなければ undefined */
 	last?: { days: number; correct: boolean };
+	/** 答える前から、復習に入っていたか */
+	inReview?: boolean;
 }
 
 /** 出題を始めたときの記録。解き終えたときに、何が進んだかを比べる */
@@ -146,10 +148,9 @@ function pickReview(
 	now: number,
 	random: Random,
 ) {
-	const today = dayKey(now);
-	const rank = ({ streak, lastAt }: AnswerRecord) =>
+	const rank = (record: AnswerRecord) =>
 		// 今日間違えた問題は、答えを見たばかりなので後に回す
-		streak > 0 ? 0 : dayKey(lastAt) === today ? 2 : 1;
+		record.streak > 0 ? 0 : daysSince(record, now) > 0 ? 1 : 2;
 	return shuffle(
 		pool.flatMap((q) => {
 			const record = progress.records[q.id];
@@ -160,9 +161,10 @@ function pickReview(
 		.sort(
 			(a, b) =>
 				rank(a.record) - rank(b.record) ||
-				(a.record.streak > 0
-					? (dueAt(a.record) ?? 0) - (dueAt(b.record) ?? 0)
-					: b.record.lastAt - a.record.lastAt),
+				// 今日の間違いは古い順にして、同じ問題だけが続けて出ないようにする
+				(rank(a.record) === 1
+					? b.record.lastAt - a.record.lastAt
+					: (dueAt(a.record) ?? 0) - (dueAt(b.record) ?? 0)),
 		)
 		.slice(0, count)
 		.map(({ q }) => q);
@@ -190,6 +192,9 @@ export function selectQuestions(
 				progress,
 				random,
 			);
+		// 前の版の「今日の学習」。途中の出題から続けて解くときに残っている
+		case "plan":
+		case "quick":
 		case "train": {
 			// 解いた問題は、選んだ範囲を解き終えるまで混ぜない
 			const fresh = hasUnseen(request, questions, progress)
@@ -199,9 +204,6 @@ export function selectQuestions(
 				? leastSeen(fresh, progress, random).slice(0, request.count)
 				: rotateGenres(fresh, request.count, progress, random);
 		}
-		// 前の版の「今日の学習」。途中の出題から続けて解くときに残っている
-		case "plan":
-		case "quick":
 		case "mock":
 		// 挑戦状の問題はリンクで決まっているので、ここで選ぶのは続けて解くときだけ
 		case "challenge":
@@ -270,7 +272,7 @@ export const recallTime = (question: string) =>
 
 const lastOf = (record: AnswerRecord | undefined, now: number) =>
 	record && {
-		days: daysBetween(record.lastAt, now),
+		days: daysSince(record, now),
 		correct: record.streak > 0,
 	};
 
@@ -299,9 +301,10 @@ export const revealsAtEnd = (session: QuizSession) => session.mode === "mock";
 export const chooseOption = (
 	session: QuizSession,
 	chosen: string | null,
+	inReview?: boolean,
 ): QuizSession => ({
 	...session,
 	items: session.items.map((item, i) =>
-		i === session.index ? { ...item, chosen } : item,
+		i === session.index ? { ...item, chosen, inReview } : item,
 	),
 });

@@ -30,6 +30,7 @@ export function QuizResult({ session }: { session: QuizSession }) {
 						question,
 						genre: question.genre,
 						chosen: item.chosen,
+						inReview: item.inReview,
 						correct: item.chosen === question.answer,
 					},
 				]
@@ -138,9 +139,12 @@ export function QuizResult({ session }: { session: QuizSession }) {
 					{isRecap && (
 						<div className="flex flex-col gap-3">
 							<h2 className="font-semibold text-base text-fg-strong">
-								{fill(session.mode === "review" ? text.stays : text.added, {
-									count: missed.length,
-								})}
+								{fill(
+									missed.every((m) => m.inReview) ? text.stays : text.added,
+									{
+										count: missed.length,
+									},
+								)}
 							</h2>
 							<QuestionList
 								isRecap

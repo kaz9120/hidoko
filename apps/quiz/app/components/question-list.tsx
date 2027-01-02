@@ -78,8 +78,8 @@ function Row({
 				// 読み飛ばされたら、下の行が待ったままにならないように先へ進める
 				else if (entry.boundingClientRect.top < 0) recalled.current();
 			},
-			// 下のほうは、ボタンとタブに隠れている
-			{ rootMargin: "0px 0px -35% 0px" },
+			// 下の 240px は、ボタンとタブに隠れている
+			{ rootMargin: "0px 0px -240px 0px" },
 		);
 		observer.observe(row.current);
 		return () => {
