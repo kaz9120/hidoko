@@ -31,6 +31,7 @@ hidoko/
 ├── packages/
 │   ├── app-kit/           # 計測タグなど、見た目を持たない共通部品
 │   └── login/             # アプリの Worker を hidoko-id へのログインにつなぐ部品
+├── e2e/                   # 全アプリを実際のブラウザで動かす検査
 └── plugins/
     └── brand-studio/      # ブランドスタジオへの接続と、書くための skill（Claude Code の plugin）
 ```

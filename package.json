@@ -9,8 +9,9 @@
 	"scripts": {
 		"check": "biome check --write .",
 		"check:ci": "biome check . && bun run copy:check",
-		"typecheck": "bun run --filter '*' typecheck && tsc -p scripts",
+		"typecheck": "bun run --filter '*' typecheck && tsc -p scripts && tsc -p e2e",
 		"test": "bun run --filter '*' test",
+		"e2e": "bun run --filter './apps/*' --filter '!hidoko-storybook' build && playwright test -c e2e",
 		"cf:watch-paths": "bun scripts/sync-build-watch-paths.ts",
 		"fonts": "bun scripts/build-fonts.ts",
 		"copy:check": "bun scripts/check-copy.ts",
@@ -20,6 +21,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.4.16",
+		"@playwright/test": "~1.59.1",
 		"@types/bun": "^1.4.4",
 		"typescript": "^6.0.3"
 	},
