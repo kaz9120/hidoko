@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/kaz9120/hidoko/compare/studio-v1.3.0...studio-v1.4.0) (2027-01-02)
+
+
+### Features
+
+* **studio:** skill を 2 つに減らし、手引きは仕事に合うものだけ読めるようにする ([#502](https://github.com/kaz9120/hidoko/issues/502)) ([8701d6a](https://github.com/kaz9120/hidoko/commit/8701d6addf3705070e1c0241898eded50938c4e3))
+
 ## [1.3.0](https://github.com/kaz9120/hidoko/compare/studio-v1.2.0...studio-v1.3.0) (2027-01-02)
 
 
