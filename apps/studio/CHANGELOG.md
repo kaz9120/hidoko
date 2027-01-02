@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/kaz9120/hidoko/compare/studio-v1.11.1...studio-v1.12.0) (2027-01-02)
+
+
+### Features
+
+* **studio:** スライドをめくる、見渡す、再生する操作を速くする ([#529](https://github.com/kaz9120/hidoko/issues/529)) ([acaf098](https://github.com/kaz9120/hidoko/commit/acaf098efed8f9d515a338141aab263aa3bbb3b4))
+
 ## [1.11.1](https://github.com/kaz9120/hidoko/compare/studio-v1.11.0...studio-v1.11.1) (2027-01-02)
 
 
