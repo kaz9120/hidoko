@@ -10,6 +10,8 @@ const HEIGHT = 720;
 const TIMEOUT = 30_000;
 const SHEET_COLUMNS = 3;
 const SHEET_ROWS = 4;
+/** 1 回に返す一覧の合計（base64 の文字数）。1MB を超える答えを受け取れないアシスタントがある */
+const SHEETS_MAX = 900_000;
 /** 遷移の始まりから撮るまでの時間（ミリ秒） */
 export const MOTION_TIMES = [0, 150, 300, 500, 800, 1400];
 
@@ -22,6 +24,12 @@ export interface Frame {
 	image: string;
 }
 
+interface Sheet {
+	/** number は、全体で何枚目か。1 から */
+	frames: { number: number; name: string }[];
+	image: string;
+}
+
 /** ブラウザで開いたスライド。テストでは偽物に替える */
 export interface Shots {
 	talk: TalkInfo;
@@ -30,8 +38,8 @@ export interface Shots {
 	texts(): Promise<{ frame: string; lines: string[] }[]>;
 	/** 1 状態ずつの画像 */
 	shoot(frame: string, type: "png" | "jpeg"): Promise<string>;
-	/** 12 状態ずつ並べた画像 */
-	sheets(): Promise<{ frames: string[]; image: string }[]>;
+	/** 12 状態ずつ並べた画像。大きくなりすぎるときは途中で止め、続きの状態を next で返す */
+	sheets(from?: string): Promise<{ sheets: Sheet[]; next: string | null }>;
 	/** 1 つ前の状態から進むときの動き */
 	motion(frame: string): Promise<string[]>;
 	pdf(): Promise<Uint8Array>;
@@ -99,15 +107,22 @@ export async function withShots<T>(
 					...(type === "jpeg" ? { quality: 80 } : {}),
 				}) as Promise<string>;
 			},
-			async sheets() {
+			async sheets(from) {
+				const start = from === undefined ? 0 : names.indexOf(from);
+				if (start < 0) throw new DeckError(`There is no frame "${from}".`);
 				await evaluate(
 					page,
 					`document.querySelector('.shots').style.gridTemplateColumns = 'repeat(${SHEET_COLUMNS}, ${WIDTH}px)'`,
 				);
 				const size = SHEET_COLUMNS * SHEET_ROWS;
-				const sheets: { frames: string[]; image: string }[] = [];
-				for (let i = 0; i < names.length; i += size) {
-					const frames = names.slice(i, i + size);
+				const sheets: Sheet[] = [];
+				let total = 0;
+				// 行の途中からは撮れないので、from のある行の頭から撮る
+				const first = start - (start % SHEET_COLUMNS);
+				for (let i = first; i < names.length; i += size) {
+					const frames = names
+						.slice(i, i + size)
+						.map((name, j) => ({ number: i + j + 1, name }));
 					const rows = Math.ceil(frames.length / SHEET_COLUMNS);
 					const image = (await page.screenshot({
 						type: "jpeg",
@@ -122,9 +137,13 @@ export async function withShots<T>(
 							scale: 0.4,
 						},
 					})) as string;
+					total += image.length;
+					if (sheets.length > 0 && total > SHEETS_MAX) {
+						return { sheets, next: names[i] ?? null };
+					}
 					sheets.push({ frames, image });
 				}
-				return sheets;
+				return { sheets, next: null };
 			},
 			async motion(frame) {
 				const before = names[names.indexOf(frame) - 1];

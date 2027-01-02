@@ -55,6 +55,8 @@ interface Entry {
 const entries = new Map<string, Entry>();
 const listeners = new Set<() => void>();
 const NONE: Entry = {};
+/** 開いている間に読み直す間隔。AI が書いたものが、すぐに出るようにする */
+const FOLLOW = 3000;
 
 /** 読んで、見せている画面に知らせる */
 function load(path: string): Promise<void> {
@@ -65,7 +67,12 @@ function load(path: string): Promise<void> {
 		for (const notify of listeners) notify();
 	};
 	const loading = call("GET", path).then(
-		(data) => set({ data }),
+		(data) => {
+			// 読み直しても変わっていなければ、画面を描き直さない
+			if (!old.error && JSON.stringify(data) === JSON.stringify(old.data)) {
+				entries.set(path, old);
+			} else set({ data });
+		},
 		(error) => set({ data: old.data, error }),
 	);
 	entries.set(path, { ...old, loading });
@@ -89,7 +96,7 @@ const subscribe = (notify: () => void) => {
 };
 
 /**
- * API から読んで見せる。タブに戻ってきたときも読み直すので、その間に AI が書いたものが出る。
+ * API から読んで見せる。見えている間は読み直し続けるので、AI が書いたものがそのまま出る。
  */
 export function useResource<T>(path: string) {
 	const entry = useSyncExternalStore(
@@ -105,9 +112,11 @@ export function useResource<T>(path: string) {
 		};
 		document.addEventListener("visibilitychange", onFocus);
 		window.addEventListener("focus", onFocus);
+		const timer = setInterval(onFocus, FOLLOW);
 		return () => {
 			document.removeEventListener("visibilitychange", onFocus);
 			window.removeEventListener("focus", onFocus);
+			clearInterval(timer);
 		};
 	}, [path]);
 	return { data: entry.data as T | undefined, error: entry.error, reload };

@@ -9,7 +9,7 @@ A talk is React code. It is made of scenes, and each scene has states ("steps").
 - storyboard.md: the plan the user approves, and the only place for speaker notes
 - other *.md: working notes, such as plot.md and materials.md. They are never part of the published talk
 - *.css: import "./talk.css". Prefix class names with the talk name so they don't clash with the built-in classes (.card .label .chip .tile .bullet .headline .source .frame .world)
-- assets/*: images and mp4. import photo from "../assets/photo.jpg" gives a URL. In CSS, url(./assets/x.png) works. "./data.csv?raw" gives the text, and .json gives the parsed value
+- assets/*: images and mp4. import photo from "../assets/photo.jpg" gives a URL. In CSS, url(./assets/x.png) works. Photos wider than 2560 px only make the talk slow. "./data.csv?raw" gives the text, and .json gives the parsed value
 
 Only these can be imported: react, motion/react, @hokuchi/stage, @hokuchi/stage/themes/hokuchi, @hokuchi/stage/themes/hokuchi-light, virtual:storyboard, and files in this work. There is no network access except Google Fonts (@import in CSS).
 

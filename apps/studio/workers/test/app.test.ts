@@ -385,6 +385,35 @@ test("手引きは一覧に出ず、AI には場所を教える", async () => {
 	expect(files.map((f) => f.body)).toEqual(["短く書く"]);
 });
 
+test("利用者がいま見ているところを、AI が知る", async () => {
+	const mcp = await connect();
+	const create = async (title: string) =>
+		(await mcp.json("create_work", { kind: "talk", title })).id as string;
+	const [a, b] = [await create("焚き火"), await create("薪")];
+	expect(await mcp.json("list_works")).not.toHaveProperty("userIsViewing");
+
+	const ann = await app.device("ann");
+	const see = async (id: string, state: string, touched: boolean) =>
+		expect(
+			(await ann.send("PUT", `/api/works/${id}/view`, { state, touched }))
+				.status,
+		).toBe(204);
+	await see(a, "cover/0", true);
+	await Bun.sleep(2);
+	await see(b, "problem/1", true);
+	// 裏に開いたままのページの知らせは、いま見ているものを変えない
+	await see(a, "cover/0", false);
+
+	const { userIsViewing } = await mcp.json("list_works");
+	expect(userIsViewing).toEqual({ work_id: b, state: "problem/1" });
+	expect(await mcp.json("get_work", { work_id: b })).toMatchObject({
+		userIsViewing,
+	});
+	expect(await mcp.json("get_work", { work_id: a })).not.toHaveProperty(
+		"userIsViewing",
+	);
+});
+
 test("ツールを、画面で決める公開と削除を除いてそろえている", async () => {
 	const { client } = await connect();
 	const { tools } = await client.listTools();

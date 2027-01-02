@@ -31,12 +31,17 @@ export function useDraft(
 		return () => window.removeEventListener("beforeunload", warn);
 	}, [dirty]);
 
+	// 元に戻したら変更はないものとして、AI の書き換えが出るようにする
 	const setBody = (next: string) =>
-		setDraft({
-			path: file.path,
-			body: next,
-			base: current?.base ?? file.updatedAt,
-		});
+		setDraft(
+			next === file.body
+				? null
+				: {
+						path: file.path,
+						body: next,
+						base: current?.base ?? file.updatedAt,
+					},
+		);
 
 	/** 保存できたら true。ほかで書き換えられていたら conflict を立てる */
 	async function save(base = current?.base ?? file.updatedAt) {

@@ -19,6 +19,7 @@ import {
 	unpublish,
 } from "./talks/release";
 import type { Env } from "./types";
+import { viewingOf } from "./viewing";
 import { createWork } from "./works";
 
 export interface WorkItem {
@@ -120,6 +121,10 @@ const UpdateBody = z.object({
 		.optional(),
 	date: date.optional(),
 });
+const ViewBody = z.object({
+	state: z.string().max(200).nullable(),
+	touched: z.boolean(),
+});
 const PublishBody = z.object({
 	listed: z.boolean(),
 	slug: z.string().max(80),
@@ -175,6 +180,11 @@ const ROUTES: Record<string, Handler> = {
 	"GET works/:id": ({ env, store, id }) => detail(env, store, id),
 	"PATCH works/:id": async ({ request, store, id }) => {
 		await store.update(id, await bodyOf(request, UpdateBody));
+	},
+	// いま見ているところ。AI に「これ」がどれかを教える
+	"PUT works/:id/view": async ({ request, env, store, id }) => {
+		const { state, touched } = await bodyOf(request, ViewBody);
+		await viewingOf(env, store.userId).see({ workId: id, state }, touched);
 	},
 	"DELETE works/:id": ({ store, id }) => store.remove(id),
 	"PUT works/:id/file": async ({ request, store, id, params }) => {

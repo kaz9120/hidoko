@@ -2,6 +2,7 @@ import { Component, type ReactNode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { CONFIG, MODE, SHOT, setMotionScale } from "./config";
 import { frameTexts, inspect } from "./inspect";
+import { tellPage } from "./page";
 import { Player, Presenter } from "./player";
 import { PublicPlayer } from "./public";
 import { StaticFrame } from "./scene";
@@ -103,11 +104,7 @@ export function mount(talk: TalkDef, onError: (error: unknown) => void) {
 	document.body.dataset.mode = MODE;
 	window.__stage = { ready: false, talk: talkInfo(talk), inspect, frameTexts };
 	// 作品の画面が、題と日付を公開の欄に入れるのに使う
-	if (window.parent !== window)
-		window.parent.postMessage(
-			{ type: "stage:talk", talk: talkInfo(talk) },
-			"*",
-		);
+	tellPage({ type: "stage:talk", talk: talkInfo(talk) });
 	const view =
 		MODE === "shot" ? (
 			<Shots talk={talk} />

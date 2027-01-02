@@ -1,6 +1,7 @@
 // 再生位置。URL のハッシュ (#/<scene-id>/<step>) と、同じトークを開いた別ウィンドウ (発表者ビュー) と同期する
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CONFIG } from "./config";
+import { tellPage } from "./page";
 import type { TalkDef } from "./types";
 
 export type Pos = { scene: number; step: number; dir: 1 | -1 };
@@ -79,9 +80,11 @@ export function useNav(talk: TalkDef) {
 
 	useEffect(() => {
 		const { done } = progress(talk, pos);
+		const state = `${talk.scenes[pos.scene].id}/${pos.step}`;
 		const url = CONFIG.root
 			? `${CONFIG.root}${done > 1 ? `${done}/` : ""}`
-			: `${location.search}#/${talk.scenes[pos.scene].id}/${pos.step}`;
+			: `${location.search}#/${state}`;
+		tellPage({ type: "stage:at", state });
 		history.replaceState(null, "", url);
 		const key = `${pos.scene}/${pos.step}`;
 		if (remote.current !== key)
