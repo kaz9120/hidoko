@@ -471,7 +471,7 @@ export class Store {
 					"DELETE FROM works WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM works WHERE theme_id = ?1)",
 				)
 				.bind(id),
-			...["files", "versions", "shares", "releases", "uploads"].map((table) =>
+			...["files", "versions", "shares", "uploads"].map((table) =>
 				this.db
 					.prepare(
 						`DELETE FROM ${table} WHERE work_id = ?1 AND NOT EXISTS (SELECT 1 FROM works WHERE id = ?1)`,
