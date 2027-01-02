@@ -93,6 +93,36 @@ test("一度解いた問題は、選択肢を開いてから選ぶ", async ({ pa
 	).toBeVisible();
 });
 
+test("思い出せなかった問題は、選択肢から正解しても、翌日の復習に残る", async ({
+	page,
+}) => {
+	await page.goto(ORIGINS.quiz);
+	await page.evaluate(() => {
+		const lastAt = Date.now() - 9 * 24 * 60 * 60 * 1000;
+		const record = { seen: 4, correct: 3, streak: 3, missed: true, lastAt };
+		localStorage.setItem(
+			"hidoko-shinra:progress:v1",
+			JSON.stringify({
+				records: { "geo-history-001": record },
+				sessions: [],
+				bookmarks: [],
+			}),
+		);
+	});
+	await page.reload();
+	await main(page).getByRole("button", { name: /^復習/ }).click();
+	// 2 度押ししても、同じ場所に出る「わからない」を選んだことにしない
+	await page.getByRole("button", { name: "思い出せない" }).dblclick();
+	await main(page)
+		.getByRole("listitem")
+		.getByRole("button", { name: "奈良県" })
+		.click();
+	await page.getByRole("button", { name: "結果を見る" }).click();
+	await expect(main(page).getByText("1/1問正解")).toBeVisible();
+	await page.goto(`${ORIGINS.quiz}/review`);
+	await expect(main(page)).toContainText("次の復習は1日後");
+});
+
 test("最初の版が端末に残した成績を、今の画面で開ける", async ({ page }) => {
 	const at = Date.now() - 24 * 60 * 60 * 1000;
 	await page.addInitScript((lastAt) => {

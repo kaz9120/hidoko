@@ -24,6 +24,8 @@ export type Change =
 			correct: boolean;
 			at: number;
 			day: string;
+			/** 選択肢を見る前に思い出せなかったときだけ false */
+			recalled?: false;
 	  }
 	| { type: "session"; session: SessionSummary }
 	| { type: "bookmark"; questionId: string; on: boolean }
@@ -69,6 +71,7 @@ export function applyChange(state: StudyState, change: Change): StudyState {
 					change.correct,
 					change.at,
 					change.day,
+					change.recalled,
 				),
 			};
 		case "session":
@@ -115,7 +118,7 @@ function parseSession(v: unknown): SessionSummary | undefined {
 
 function parseRecord(v: unknown): AnswerRecord | undefined {
 	if (!isObject(v)) return undefined;
-	const { seen, correct, streak, missed, first, lastAt } = v;
+	const { seen, correct, streak, missed, first, lastAt, day } = v;
 	return isCount(seen) && isCount(correct) && isCount(streak) && isCount(lastAt)
 		? {
 				seen,
@@ -124,6 +127,7 @@ function parseRecord(v: unknown): AnswerRecord | undefined {
 				missed: missed === true,
 				...(typeof first === "boolean" ? { first } : {}),
 				lastAt,
+				...(isDay(day) ? { day } : {}),
 			}
 		: undefined;
 }
@@ -184,12 +188,20 @@ export function parseChange(v: unknown): SentChange | undefined {
 	if (typeof id !== "string" || !/^[\w-]{8,64}$/.test(id)) return undefined;
 	switch (v.type) {
 		case "answer": {
-			const { questionId, correct, at, day } = v;
+			const { questionId, correct, at, day, recalled } = v;
 			return isQuestionId(questionId) &&
 				typeof correct === "boolean" &&
 				isCount(at) &&
 				isDay(day)
-				? { id, type: "answer", questionId, correct, at, day }
+				? {
+						id,
+						type: "answer",
+						questionId,
+						correct,
+						at,
+						day,
+						...(recalled === false ? { recalled } : {}),
+					}
 				: undefined;
 		}
 		case "session": {

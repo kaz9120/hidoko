@@ -4,7 +4,9 @@ import {
 	EMPTY_STATE,
 	parseChange,
 	parseProgress,
+	type SentChange,
 } from "./changes";
+import { dayKey } from "./exam";
 import { applyAnswer, dueAt, EMPTY_PROGRESS, mergeProgress } from "./progress";
 
 const NOW = 1_800_000_000_000;
@@ -33,6 +35,7 @@ describe("成績の足し合わせ", () => {
 			missed: true,
 			first: false,
 			lastAt: NOW + 1,
+			day: dayKey(NOW + 1),
 		});
 		expect(merged.records["art-002"]).toEqual(b.records["art-002"]);
 		expect(Object.values(merged.days ?? {})).toEqual([{ seen: 3, correct: 2 }]);
@@ -121,4 +124,26 @@ describe("外から届いた値", () => {
 			expect(parseChange({ ...answer, ...bad })).toBeUndefined();
 		}
 	});
+});
+
+test("思い出せなかったことが、サーバーにも端末にも同じに伝わる", () => {
+	const answer = {
+		id: "answer-1",
+		type: "answer",
+		questionId: "art-001",
+		correct: true,
+		at: NOW,
+		day: "2027-01-02",
+	};
+	const sent = parseChange({ ...answer, recalled: false });
+	expect(sent).toEqual({ ...answer, recalled: false } as typeof sent);
+	const { progress } = applyChange(EMPTY_STATE, sent as SentChange);
+	expect(progress.records["art-001"]).toMatchObject({
+		correct: 1,
+		missed: true,
+		day: "2027-01-02",
+	});
+	expect(parseProgress(JSON.parse(JSON.stringify(progress)))).toEqual(progress);
+	// 前の版の端末から届いた解答は、思い出せたものとして数える
+	expect(parseChange(answer)).toEqual(answer as typeof sent);
 });

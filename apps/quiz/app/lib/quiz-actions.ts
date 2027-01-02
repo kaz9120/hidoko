@@ -95,13 +95,26 @@ export function useStartQuiz() {
 }
 
 /** 成績への変更を作り、全員の正答率にも数える。初めてかを見るので、commit の前に呼ぶ */
-function answerOf(question: Question, correct: boolean, at: number): Change {
+function answerOf(
+	question: Question,
+	correct: boolean,
+	at: number,
+	recalled = true,
+): Change {
 	const { id } = question;
 	countAnswer(question, correct, !progressStore.get().records[id]);
-	return { type: "answer", questionId: id, correct, at, day: dayKey(at) };
+	return {
+		type: "answer",
+		questionId: id,
+		correct,
+		at,
+		day: dayKey(at),
+		...(recalled ? {} : { recalled }),
+	};
 }
 
-export function answerCurrent(chosen: string | null) {
+/** 選択肢を見る前に思い出せなかったら、recalled を false にする */
+export function answerCurrent(chosen: string | null, recalled = true) {
 	const session = sessionStore.get();
 	if (!session || session.finishedAt) return;
 	const item = session.items[session.index];
@@ -109,7 +122,9 @@ export function answerCurrent(chosen: string | null) {
 		if (item.chosen !== undefined) return;
 		const question = loadedQuestion(item.questionId);
 		if (question) {
-			commit(answerOf(question, chosen === question.answer, Date.now()));
+			commit(
+				answerOf(question, chosen === question.answer, Date.now(), recalled),
+			);
 		}
 	}
 	sessionStore.set(chooseOption(session, chosen));

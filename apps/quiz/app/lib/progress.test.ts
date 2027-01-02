@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import trends from "~/data/exam-trends.json";
+import { dayKey } from "./exam";
 import { EXAM_GENRE_IDS, GENRE_IDS, topicIdsOf } from "./genres";
 import {
 	againAt,
@@ -28,25 +29,53 @@ describe("復習の間隔", () => {
 		expect(isDue(p.records[id], NOW + 365 * DAY)).toBe(false);
 	});
 
-	test("間違えるとすぐ、正解を重ねると 1 日後、3 日後に出る", () => {
+	test("間違えるとすぐ、日を分けて正解を重ねると 1 日後、3 日後に出る", () => {
 		let p = applyAnswer(EMPTY_PROGRESS, id, false, NOW);
 		expect(dueAt(p.records[id])).toBe(NOW);
 		p = applyAnswer(p, id, true, NOW);
 		expect(dueAt(p.records[id])).toBe(NOW + DAY);
-		p = applyAnswer(p, id, true, NOW);
-		expect(dueAt(p.records[id])).toBe(NOW + 3 * DAY);
-		p = applyAnswer(p, id, false, NOW);
-		expect(dueAt(p.records[id])).toBe(NOW);
+		p = applyAnswer(p, id, true, NOW + DAY);
+		expect(dueAt(p.records[id])).toBe(NOW + 4 * DAY);
+		p = applyAnswer(p, id, false, NOW + 4 * DAY);
+		expect(dueAt(p.records[id])).toBe(NOW + 4 * DAY);
+	});
+
+	test("同じ日に何度正解しても、1 回だけ数える", () => {
+		let p = applyAnswer(EMPTY_PROGRESS, id, false, NOW);
+		for (let i = 1; i <= 4; i++) p = applyAnswer(p, id, true, NOW + i);
+		expect(p.records[id]).toMatchObject({ seen: 5, correct: 4, streak: 1 });
+		expect(dueAt(p.records[id])).toBe(NOW + 4 + DAY);
+	});
+
+	test("解いた日のない古い記録も、次の正解から続けて数える", () => {
+		const old = { seen: 2, correct: 1, streak: 1, missed: true, lastAt: NOW };
+		const p = { ...EMPTY_PROGRESS, records: { [id]: old } };
+		expect(applyAnswer(p, id, true, NOW + DAY).records[id].streak).toBe(2);
+	});
+
+	test("思い出せずに選択肢から正解したら、何回続けていても翌日に出す", () => {
+		const key = (days: number) => dayKey(NOW + days * DAY);
+		const known = [0, 1, 4].reduce(
+			(p, d) => applyAnswer(p, id, true, NOW + d * DAY),
+			EMPTY_PROGRESS,
+		);
+		const at = NOW + 11 * DAY;
+		const p = applyAnswer(known, id, true, at, key(11), false);
+		expect(p.records[id]).toMatchObject({ correct: 4, streak: 1, first: true });
+		expect(dueAt(p.records[id])).toBe(at + DAY);
+		// 次の日も思い出せなければ、また翌日
+		const again = applyAnswer(p, id, true, at + DAY, key(12), false);
+		expect(dueAt(again.records[id])).toBe(at + 2 * DAY);
 	});
 
 	test("初めに正解した問題も、7 日後、30 日後におまかせで確かめる", () => {
 		expect(againAt(undefined)).toBeUndefined();
 		let p = applyAnswer(EMPTY_PROGRESS, id, true, NOW);
 		expect(againAt(p.records[id])).toBe(NOW + 7 * DAY);
-		p = applyAnswer(p, id, true, NOW);
-		expect(againAt(p.records[id])).toBe(NOW + 30 * DAY);
-		p = applyAnswer(p, id, false, NOW);
-		expect(againAt(p.records[id])).toBe(NOW);
+		p = applyAnswer(p, id, true, NOW + 7 * DAY);
+		expect(againAt(p.records[id])).toBe(NOW + 37 * DAY);
+		p = applyAnswer(p, id, false, NOW + 37 * DAY);
+		expect(againAt(p.records[id])).toBe(NOW + 37 * DAY);
 	});
 });
 

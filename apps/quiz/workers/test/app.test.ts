@@ -349,6 +349,7 @@ describe("同期", () => {
 						missed: true,
 						first: true,
 						lastAt: 5,
+						day: "2027-01-01",
 					},
 					"art-002": {
 						seen: 1,
@@ -357,6 +358,7 @@ describe("同期", () => {
 						missed: false,
 						first: true,
 						lastAt: 6,
+						day: "2027-01-01",
 					},
 				},
 				sessions: [

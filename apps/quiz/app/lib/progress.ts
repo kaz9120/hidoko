@@ -16,11 +16,13 @@ export interface AnswerRecord {
 	correct: number;
 	/** 続けて正解した回数。間違えると 0 に戻る */
 	streak: number;
-	/** 一度でも間違えたか。「復習」で出すのは間違えたことのある問題だけにする */
+	/** 一度でも、間違えたか、思い出せなかったか。「復習」で出すのは、この問題だけにする */
 	missed: boolean;
 	/** 初めて解いたときに正解したか。途中から残し始めたので、古い記録にはない */
 	first?: boolean;
 	lastAt: number;
+	/** 最後に解いた日。途中から残し始めたので、古い記録にはない */
+	day?: string;
 }
 
 export interface SessionSummary {
@@ -59,10 +61,26 @@ export const EMPTY_PROGRESS: Progress = {
 
 const MAX_SESSIONS = 50;
 
-function nextStreak(streak: number, isCorrect: boolean, isLatest: boolean) {
-	if (isLatest) return isCorrect ? streak + 1 : 0;
+/** 答え方。選択肢を見る前に思い出せなかったら、正解しても recalled を false にする */
+interface Outcome {
+	isCorrect: boolean;
+	recalled: boolean;
+}
+
+function nextStreak(
+	prev: AnswerRecord | undefined,
+	{ isCorrect, recalled }: Outcome,
+	key: string,
+	isLatest: boolean,
+) {
+	const streak = prev?.streak ?? 0;
 	// 遅れて届いた不正解のあとに何回正解したかは分からないので、早めに復習するほうへ寄せる
-	return isCorrect ? streak : Math.min(streak, 1);
+	if (!isLatest) return isCorrect && recalled ? streak : Math.min(streak, 1);
+	if (!isCorrect) return 0;
+	// 選べただけの問題は、次の日にもう一度出す
+	if (!recalled) return 1;
+	// 同じ日に何度も正解しても、日をまたいで覚えているかは分からないので、1 回だけ数える
+	return prev?.day === key ? Math.max(streak, 1) : streak + 1;
 }
 
 export function applyAnswer(
@@ -72,6 +90,7 @@ export function applyAnswer(
 	now: number,
 	/** 解いた日。日付は端末の時刻で決まるので、サーバーでは端末から届いた値を渡す */
 	key = dayKey(now),
+	recalled = true,
 ): Progress {
 	const prev = progress.records[questionId];
 	// 通信できなかった端末の解答は遅れて届く。古い解答で、復習の予定を戻さない
@@ -91,10 +110,11 @@ export function applyAnswer(
 			[questionId]: {
 				seen: (prev?.seen ?? 0) + 1,
 				correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
-				streak: nextStreak(prev?.streak ?? 0, isCorrect, isLatest),
-				missed: (prev?.missed ?? false) || !isCorrect,
+				streak: nextStreak(prev, { isCorrect, recalled }, key, isLatest),
+				missed: (prev?.missed ?? false) || !isCorrect || !recalled,
 				first: prev ? firstTryCorrect(prev) : isCorrect,
 				lastAt: isLatest ? now : prev.lastAt,
+				day: isLatest ? key : prev.day,
 			},
 		},
 	};
@@ -139,6 +159,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
 			missed: x.missed || y.missed,
 			first: firstTryCorrect(older),
 			lastAt: newer.lastAt,
+			day: newer.day,
 		};
 	}
 	const days = { ...a.days };
