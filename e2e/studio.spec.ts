@@ -264,15 +264,17 @@ test("絵コンテで話すことを直し、回線が切れても最後まで�
 		.getByRole("textbox", { name: "話すこと two/0" })
 		.fill("斧の話\n\nそれから、薪の話");
 	await note.fill("焚き火の話");
-	await expect(async () => {
+	const saved = async () => {
 		const res = await page.request.get(
 			`${ORIGINS.studio}/api/works/${id}/file?path=storyboard.md`,
 		);
-		const { body } = await res.json();
-		expect(body).toBe(
-			BOARD.replace("1. 斧", "1. 斧\n   > 斧の話\n   >\n   > それから、薪の話"),
-		);
-	}).toPass();
+		return (await res.json()).body as string;
+	};
+	const twoNoted = BOARD.replace(
+		"1. 斧",
+		"1. 斧\n   > 斧の話\n   >\n   > それから、薪の話",
+	);
+	await expect.poll(saved).toBe(twoNoted);
 
 	// 書いている間に AI がほかの所を変えても、両方が残る
 	await page.evaluate(async (path) => {
@@ -286,6 +288,14 @@ test("絵コンテで話すことを直し、回線が切れても最後まで�
 	await expect(
 		page.getByRole("textbox", { name: "話すこと two/0" }),
 	).toHaveValue("斧の話\n\nそれから、薪の話");
+	// 保存が終わる前にページを閉じようとすると、ブラウザが確かめる。ここでは終わるのを待つ
+	await expect
+		.poll(saved)
+		.toBe(
+			twoNoted
+				.replace("火を見たい人", "薪を割る人")
+				.replace("はじめの話", "焚き火の話"),
+		);
 	await check(page, url);
 	await expect(note).toHaveValue("焚き火の話");
 	await page.getByRole("button", { name: "絵コンテ" }).click();
