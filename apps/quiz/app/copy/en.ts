@@ -130,6 +130,7 @@ export const en = {
 		wrong: "Incorrect",
 		answer: "The answer is “{answer}”",
 		run: "{count} in a row",
+		open: "Recall it, then look",
 		dontKnow: "I don’t know",
 		skip: "Skip",
 		previous: "Previous question",

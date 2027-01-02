@@ -2,10 +2,13 @@ import { describe, expect, test } from "bun:test";
 import trends from "~/data/exam-trends.json";
 import { EXAM_GENRE_IDS, GENRE_IDS, topicIdsOf } from "./genres";
 import {
+	againAt,
 	applyAnswer,
 	dueAt,
 	EMPTY_PROGRESS,
 	isDue,
+	type Progress,
+	type QuizMode,
 	topicPriorities,
 } from "./progress";
 import { QUESTION_INDEX } from "./question-index";
@@ -34,6 +37,89 @@ describe("復習の間隔", () => {
 		expect(dueAt(p.records[id])).toBe(NOW + 3 * DAY);
 		p = applyAnswer(p, id, false, NOW);
 		expect(dueAt(p.records[id])).toBe(NOW);
+	});
+
+	test("初めに正解した問題も、7 日後、30 日後におまかせで確かめる", () => {
+		expect(againAt(undefined)).toBeUndefined();
+		let p = applyAnswer(EMPTY_PROGRESS, id, true, NOW);
+		expect(againAt(p.records[id])).toBe(NOW + 7 * DAY);
+		p = applyAnswer(p, id, true, NOW);
+		expect(againAt(p.records[id])).toBe(NOW + 30 * DAY);
+		p = applyAnswer(p, id, false, NOW);
+		expect(againAt(p.records[id])).toBe(NOW);
+	});
+});
+
+describe("おまかせに混ぜる復習", () => {
+	const quick = (progress: Progress, now: number) =>
+		selectQuestions(
+			{ mode: "quick", count: 10 },
+			QUESTION_INDEX,
+			progress,
+			now,
+		);
+	const solve = (ids: string[], correct: boolean, from = EMPTY_PROGRESS) =>
+		ids.reduce((p, id) => applyAnswer(p, id, correct, NOW), from);
+	const idsOf = (genre: string, count: number) =>
+		QUESTION_INDEX.filter((q) => q.genre === genre)
+			.slice(0, count)
+			.map((q) => q.id);
+
+	test("待っている復習が多くても半分までで、10 ジャンルの一巡は崩さない", () => {
+		const missed = EXAM_GENRE_IDS.flatMap((g) => idsOf(g, 5));
+		const picked = quick(solve(missed, false), NOW);
+		expect(picked.map((q) => q.genre)).toEqual([...EXAM_GENRE_IDS]);
+		expect(picked.filter((q) => missed.includes(q.id))).toHaveLength(5);
+	});
+
+	test("間違えた問題を、確かめる問題より先に出す", () => {
+		const missed = EXAM_GENRE_IDS.slice(0, 3).flatMap((g) => idsOf(g, 1));
+		const known = EXAM_GENRE_IDS.slice(3).flatMap((g) => idsOf(g, 1));
+		const progress = solve(known, true, solve(missed, false));
+		const picked = quick(progress, NOW + 7 * DAY).map((q) => q.id);
+		expect(missed.every((id) => picked.includes(id))).toBe(true);
+		expect(known.filter((id) => picked.includes(id))).toHaveLength(2);
+	});
+
+	test("時期が来ていない問題は出さず、時事も混ぜない", () => {
+		const known = EXAM_GENRE_IDS.flatMap((g) => idsOf(g, 1));
+		const news = idsOf("news-2026", 3);
+		const progress = solve(news, false, solve(known, true));
+		const picked = quick(progress, NOW + 6 * DAY).map((q) => q.id);
+		expect(picked.some((id) => [...known, ...news].includes(id))).toBe(false);
+	});
+
+	test("1 つのジャンルだけを間違えていても、出すのは 1 巡に 1 問", () => {
+		const missed = idsOf("science", 8);
+		const picked = quick(solve(missed, false), NOW);
+		expect(picked).toHaveLength(10);
+		expect(picked.filter((q) => missed.includes(q.id))).toHaveLength(1);
+	});
+});
+
+describe("選択肢を隠して始める問題", () => {
+	test("一度解いた問題だけ。模試、挑戦状と、選択肢がないと解けない設問では隠さない", async () => {
+		const [seen, fresh] = await loadQuestions(["geo-history-001", "art-003"]);
+		const pick = {
+			...seen,
+			id: "pick",
+			question: "次のうち、正しいのはどれか。",
+		};
+		const { records } = [seen.id, pick.id].reduce(
+			(p, id) => applyAnswer(p, id, true, NOW),
+			EMPTY_PROGRESS,
+		);
+		const recall = (mode: QuizMode) =>
+			createSession(
+				{ mode, count: 3 },
+				[seen, fresh, pick],
+				NOW,
+				records,
+			).items.map((i) => i.recall);
+		for (const mode of ["quick", "review", "weak", "train"] as const)
+			expect(recall(mode)).toEqual([true, false, false]);
+		for (const mode of ["mock", "challenge"] as const)
+			expect(recall(mode)).toEqual([false, false, false]);
 	});
 });
 

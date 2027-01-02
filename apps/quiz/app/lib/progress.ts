@@ -7,13 +7,16 @@ const DAY = 24 * 60 * 60 * 1000;
 /** 続けて正解した回数ごとの、次に復習するまでの日数。間違えるとすぐ復習に入る */
 const INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
 
+/** 一度も間違えていない問題を、忘れる前に確かめるまでの日数。続けて正解するほど延ばす */
+const CHECK_DAYS = [7, 30, 90, 180];
+
 /** 1 問ごとの成績 */
 export interface AnswerRecord {
 	seen: number;
 	correct: number;
 	/** 続けて正解した回数。間違えると 0 に戻る */
 	streak: number;
-	/** 一度でも間違えたか。復習の対象は間違えたことのある問題だけにする */
+	/** 一度でも間違えたか。「復習」で出すのは間違えたことのある問題だけにする */
 	missed: boolean;
 	/** 初めて解いたときに正解したか。途中から残し始めたので、古い記録にはない */
 	first?: boolean;
@@ -170,6 +173,16 @@ export const isDue = (record: AnswerRecord | undefined, now: number) => {
 	const due = dueAt(record);
 	return due !== undefined && due <= now;
 };
+
+/**
+ * おまかせに混ぜて、もう一度出す時刻。まだ解いていなければ undefined。
+ * 初めに正解した問題も、勘で当たったものや忘れかけたものがあるので、間を空けて出す。
+ */
+export function againAt(record: AnswerRecord | undefined): number | undefined {
+	if (!record || record.missed) return dueAt(record);
+	const step = Math.min(Math.max(record.streak, 1), CHECK_DAYS.length) - 1;
+	return record.lastAt + CHECK_DAYS[step] * DAY;
+}
 
 export interface Tally {
 	seen: number;
