@@ -20,7 +20,8 @@ export function resolvePath(from: string, spec: string): string | null {
 		} else if (part !== "." && part !== "") parts.push(part);
 	}
 	const path = parts.join("/");
-	return path.startsWith(THEME_ROOT) === from.startsWith(THEME_ROOT)
+	// 「./@theme」だけでも index.tsx を読めてしまうので、フォルダーそのものもテーマの中とみなす
+	return `${path}/`.startsWith(THEME_ROOT) === from.startsWith(THEME_ROOT)
 		? path
 		: null;
 }

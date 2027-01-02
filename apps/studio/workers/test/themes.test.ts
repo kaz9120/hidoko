@@ -247,6 +247,13 @@ describe("自分のテーマ", () => {
 				{ ...own, path: "@theme/theme.tsx", js: "" },
 			]).join(),
 		).toContain("./@theme/theme");
+		expect(
+			sourceProblems([
+				{ ...own, js: 'require("./@theme")' },
+				{ ...own, path: "@theme/theme.tsx", js: "" },
+				{ ...own, path: "@theme/index.tsx", js: "" },
+			]).join(),
+		).toContain("./@theme");
 		await expect(annStore.write(talk.id, "@theme/a.css", "")).rejects.toThrow();
 	});
 
