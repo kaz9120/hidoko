@@ -32,7 +32,7 @@ import { shareById, shareUrl } from "./share";
 import { workOfTicket } from "./ticket";
 
 /** 読み込んでよいものも、同じホスト名の中の、作品の置き場所と動かす部品だけにする */
-const deckPolicy = (env: Env, popups: boolean) => {
+const deckPolicy = (env: Env, popups: boolean, isShared: boolean) => {
 	const deck = `${deckRoot(env)}/`;
 	const stage = `${env.PUBLIC_ORIGIN}/_stage/`;
 	// 前に slides.y-kaz.com へ公開したときの中身は、そちらの画像を指している
@@ -47,7 +47,7 @@ const deckPolicy = (env: Env, popups: boolean) => {
 		`connect-src ${assets}`,
 		"base-uri 'none'",
 		"form-action 'none'",
-		`frame-ancestors ${env.PUBLIC_ORIGIN} ${env.EMBED_ORIGIN}`,
+		`frame-ancestors ${env.PUBLIC_ORIGIN}${isShared ? ` ${env.EMBED_ORIGIN}` : ""}`,
 		`sandbox allow-scripts${popups ? " allow-popups allow-popups-to-escape-sandbox" : ""}`,
 	].join("; ");
 };
@@ -69,7 +69,11 @@ const page = (
 		"no-store",
 		{
 			// 枠の中では、スライドのリンクを開けるようにする。撮影では、窓を開かせない
-			"Content-Security-Policy": deckPolicy(env, !isDirect(request)),
+			"Content-Security-Policy": deckPolicy(
+				env,
+				!isDirect(request),
+				config.view === "framed",
+			),
 		},
 	);
 

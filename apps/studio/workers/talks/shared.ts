@@ -59,7 +59,13 @@ export async function sharedTalk(
 	const number = pageNumber(first);
 	if (second === undefined) {
 		if (first === "og.png") return file("1.png");
-		if (first === "talk.md") return file("talk.md");
+		if (first === "talk.md") {
+			const res = await file("talk.md");
+			if (!site || !res?.ok) return res;
+			// 作ったときは、共有の URL を書いてある
+			const text = await res.text();
+			return new Response(text.replaceAll(shareUrl(env, share.id), root), res);
+		}
 		if (/^[\w-]+\.pdf$/.test(first)) {
 			return file("slides.pdf", {
 				"Content-Disposition": `attachment; filename="slides.pdf"; filename*=UTF-8''${encodeURIComponent(share.title).replace(/['()*]/g, escape)}.pdf`,

@@ -6,6 +6,7 @@ import { Store } from "../store";
 import * as capture from "../talks/capture";
 import { Sharing } from "../talks/embed";
 import { ReleaseFiles } from "../talks/share";
+import { ticket } from "../talks/ticket";
 import { DECK, ORIGIN, SLIDES, TestApp } from "./harness";
 
 const PNG = Uint8Array.of(137, 80, 78, 71);
@@ -505,6 +506,9 @@ describe("ほかのサイトの URL で見せる", () => {
 		expect((await page("fire.pdf"))?.headers.get("content-type")).toBe(
 			"application/pdf",
 		);
+		const text = `- URL: ${ORIGIN}/s/${await shareId()}/`;
+		await app.env.FILES.put(`s/${id}/v1/talk.md`, text);
+		expect(await (await page("talk.md"))?.text()).toBe(`- URL: ${SITE.root}`);
 		// ページごとの URL は、全体の URL にまとめる
 		expect(await (await page("2/"))?.text()).toContain("noindex");
 	});
@@ -515,6 +519,13 @@ describe("ほかのサイトの URL で見せる", () => {
 		expect(policy).toContain(`frame-ancestors ${ORIGIN} ${SLIDES};`);
 		expect(policy).toContain("sandbox allow-scripts");
 		expect(policy).not.toContain("allow-same-origin");
+		const draft = await app.fetch(
+			`${DECK}/p/${await ticket(await store.get(id))}/`,
+		);
+		expect(draft.status).toBe(200);
+		expect(draft.headers.get("content-security-policy")).toContain(
+			`frame-ancestors ${ORIGIN};`,
+		);
 	});
 
 	test("共有を止めると、開けなくなり、一覧にも入らない", async () => {
