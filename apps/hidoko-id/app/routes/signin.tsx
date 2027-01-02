@@ -182,7 +182,8 @@ export default function SigninRoute() {
 
 				<Divider>{copy.common.or}</Divider>
 
-				{ready && supportsPasskeys() ? (
+				{/* あとから出すと、下のボタンとリンクが動いて押し間違える。使えないブラウザでだけ消す */}
+				{!ready || supportsPasskeys() ? (
 					<AuthButton
 						type="button"
 						className="w-full gap-2.5"
