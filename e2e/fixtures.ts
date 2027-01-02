@@ -15,10 +15,28 @@ export { expect, MEMBER, ORIGINS };
 
 const isLocal = (url: string) => new URL(url).hostname === "localhost";
 
-/** ログインの印を付けずに頼んで、断られた。画面はこれを見てログインへ案内する */
-const isSignedOut = async (res: Response) =>
-	res.status() === 401 &&
-	!/session=/.test((await res.request().headerValue("cookie")) ?? "");
+/** 検査の中で切れたことにした、ログインの cookie */
+const expired = new Set<string>();
+
+/** ログインの印を付けずに、または切れた印で頼んで、断られた。画面はこれを見てログインへ案内する */
+const isSignedOut = async (res: Response) => {
+	if (res.status() !== 401) return false;
+	const cookie = (await res.request().headerValue("cookie")) ?? "";
+	const token = /session=([^;]*)/.exec(cookie)?.[1];
+	return token === undefined || expired.has(token);
+};
+
+/**
+ * 開いているアプリのログインが切れたことにする。cookie を消すだけだと、途中だった読み込みの
+ * 返事が cookie を延ばして元に戻すので、サーバーの側で終わらせる。
+ */
+export async function expireLogin(page: Page) {
+	for (const { name, value } of await page.context().cookies(page.url())) {
+		if (name === "__Host-session") expired.add(value);
+	}
+	await page.evaluate(() => fetch("/api/signout", { method: "POST" }));
+	await page.context().clearCookies();
+}
 
 /** 画面が動き出すのを待つ。HTML だけが先に出るので、すぐ押しても何も起きない */
 export const started = (page: Page) =>
