@@ -26,7 +26,7 @@ export function TopNav() {
 	return (
 		<nav
 			className={cn(
-				"fixed inset-x-0 top-0 z-50 flex items-center gap-8 px-[var(--ykz-pad)] py-3.5 transition-all duration-200",
+				"fixed inset-x-0 top-0 z-50 flex items-center gap-4 px-[var(--ykz-pad)] min-[880px]:gap-8 py-3.5 transition-all duration-200",
 				// 一定スクロール後だけ半透明 + ぼかしで地のヒーローと分離する
 				scrolled &&
 					"border-b border-line-subtle bg-surface/82 [backdrop-filter:blur(14px)_saturate(140%)]",

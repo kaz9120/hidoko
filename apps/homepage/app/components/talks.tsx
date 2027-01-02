@@ -48,14 +48,14 @@ export function Talks() {
 					/>
 				</External>
 			))}
-			<div className="grid gap-x-7 gap-y-6 min-[640px]:grid-cols-2 min-[640px]:gap-y-10">
+			<div className="grid grid-cols-1 gap-x-7 gap-y-6 min-[640px]:grid-cols-2 min-[640px]:gap-y-10">
 				{TALKS.map((talk) => (
 					<External className={ROW} href={talk.href} key={talk.href}>
 						<Picture
 							className={cn("aspect-video", ROW_PICTURE)}
 							src={talk.image}
 						/>
-						<div>
+						<div className="min-w-0 [overflow-wrap:anywhere]">
 							<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
 								<DateText date={talk.date} />
 								<span className="text-fg-muted" lang="ja">

@@ -8,7 +8,7 @@ import { useCopy } from "~/lib/locale";
 export function Projects() {
 	const { projects } = useCopy();
 	return (
-		<div className="grid gap-x-7 gap-y-8 min-[640px]:grid-cols-2 min-[640px]:gap-y-10 min-[960px]:grid-cols-3">
+		<div className="grid grid-cols-1 gap-x-7 gap-y-8 min-[640px]:grid-cols-2 min-[640px]:gap-y-10 min-[960px]:grid-cols-3">
 			{PROJECTS.map(({ id, href, image }, i) => (
 				<External
 					className={cn(
