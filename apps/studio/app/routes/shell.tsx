@@ -11,7 +11,7 @@ import {
 	Search,
 	UserRound,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
 	Link,
 	NavLink,
@@ -51,7 +51,7 @@ import {
 	WORKS,
 	type WorkItem,
 } from "~/lib/api";
-import { leaveToLogin } from "~/lib/draft";
+import { forgetDrafts, leaveToLogin } from "~/lib/draft";
 import { setLocale, useCopy, useLocale } from "~/lib/locale";
 import { shortcutOf } from "../../stage/shortcuts";
 
@@ -78,6 +78,11 @@ export default function Shell() {
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
 	}, [ready]);
+	const isShowing = useSyncExternalStore(
+		onFullscreen,
+		isFullscreen,
+		() => false,
+	);
 	const context: ShellContext = { openSearch: () => setSearching(true) };
 
 	// リンクから開いた人は、そのままログインへ送る。戻ってきたばかりなら、繰り返さない
@@ -108,10 +113,17 @@ export default function Shell() {
 				</div>
 			)}
 			<SearchDialog onClose={() => setSearching(false)} open={searching} />
-			<LoginDialog open={status === 401} />
+			{/* 再生している間は、見えない所でキーを奪うので、終わるまで待つ */}
+			<LoginDialog open={status === 401 && !isShowing} />
 		</>
 	);
 }
+
+const isFullscreen = () => document.fullscreenElement !== null;
+const onFullscreen = (notify: () => void) => {
+	document.addEventListener("fullscreenchange", notify);
+	return () => document.removeEventListener("fullscreenchange", notify);
+};
 
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -265,6 +277,7 @@ function LanguageButton() {
 /** 読んだものを残さないように、ページごと開き直す */
 async function logOut() {
 	await call("POST", "/api/signout").catch(() => {});
+	forgetDrafts();
 	window.location.assign("/");
 }
 

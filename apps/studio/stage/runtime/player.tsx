@@ -161,7 +161,8 @@ export function Player({ talk }: { talk: TalkDef }) {
 		extra: {
 			o: () => setOverview((v) => !v),
 			g: () => setOverview((v) => !v),
-			Escape: () => setOverview(false),
+			Escape: () =>
+				overview ? setOverview(false) : tellPage({ type: "stage:close" }),
 			n: () => setReader((v) => !v),
 			p: () => tellPage({ type: "stage:presenter" }),
 			f: () => tellPage({ type: "stage:fullscreen" }),

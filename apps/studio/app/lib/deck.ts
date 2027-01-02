@@ -1,7 +1,7 @@
 // 作品の画面で、いま見ているスライドを決める。スライドと縮小版の並びの枠、再生、発表者ビューの
 // 窓は、どれもここに合わせて動く。
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TalkInfo } from "../../stage/runtime/app";
 import type { PageCommand } from "../../stage/runtime/page";
 import { type Shortcut, shortcutOf } from "../../stage/shortcuts";
@@ -56,6 +56,8 @@ export function useDeck({ talk, version, active, onShortcut }: Options) {
 	/** 枠の中からの知らせは、描き直す前にも届くので、いまの位置は ref で持つ */
 	const at = useRef(state);
 	const scenes = useRef<Scenes>([]);
+	/** 最後に見ていたのが何枚目か。いまの版にない所へ移っても、その近くから送れるようにする */
+	const near = useRef(0);
 	const top = useRef(0);
 	/** 再生の枠 */
 	const show = useRef<HTMLIFrameElement>(null);
@@ -69,7 +71,7 @@ export function useDeck({ talk, version, active, onShortcut }: Options) {
 			if (info) settle(info.scenes);
 		},
 		onMessage: (message, frame) => {
-			if (message.type === "stage:press") press(message.shortcut);
+			if (message.type === "stage:press") pressInFrame(message.shortcut);
 			// 裏で開いている間に先へ送られていたら、いまの所へ連れていく
 			else if (
 				message.type === "stage:at" &&
@@ -91,7 +93,7 @@ export function useDeck({ talk, version, active, onShortcut }: Options) {
 		version,
 		view: () => `?strip&top=${Math.round(top.current)}${hash()}`,
 		onMessage: (message) => {
-			if (message.type === "stage:press") press(message.shortcut);
+			if (message.type === "stage:press") pressInFrame(message.shortcut);
 			else if (message.type === "stage:scroll") top.current = message.top;
 			else if (message.type === "stage:pick") {
 				openScene(scenes.current.findIndex((s) => s.id === message.scene));
@@ -113,14 +115,18 @@ export function useDeck({ talk, version, active, onShortcut }: Options) {
 		cut?: boolean;
 		/** 先に移っているもの。送り返さない */
 		from?: "window" | "show";
+		/** 再生と発表者ビューは動かさない */
+		alone?: boolean;
 	}
-	function move(to: string, { cut = false, from }: How = {}) {
+	function move(to: string, { cut = false, from, alone }: How = {}) {
 		if (to === at.current) return;
 		at.current = to;
+		near.current = placeOf(scenes.current, to)?.scene ?? near.current;
 		setState(to);
 		const command: PageCommand = { type: "page:at", state: to, cut };
 		stage.send(command);
 		strip.send(command);
+		if (alone) return;
 		if (from !== "show") {
 			show.current?.contentWindow?.postMessage(command, "*");
 		}
@@ -132,27 +138,34 @@ export function useDeck({ talk, version, active, onShortcut }: Options) {
 		if (scene) move(`${scene.id}/${place.step}`, how);
 	};
 	/** そのスライドの、全部が出そろった姿を見せる。縮小版と同じ絵になる */
-	const openScene = (scene: number) => {
+	const openScene = (scene: number, how?: How) => {
 		const last = (scenes.current[scene]?.steps ?? 1) - 1;
-		moveTo({ scene, step: last }, { cut: true });
+		moveTo({ scene, step: last }, { cut: true, ...how });
 	};
 
-	/** スライドが新しくなった。見ていたスライドがなくなっていたら、同じあたりに留まる */
+	/**
+	 * スライドが新しくなった。見ていたスライドがなくなっていたら、同じあたりに留まる。
+	 * 再生と発表者ビューは前の版を映し続けるので、動かさない
+	 */
 	function settle(next: Scenes) {
-		const before = placeOf(scenes.current, at.current)?.scene ?? 0;
 		scenes.current = next;
+		near.current = Math.min(near.current, next.length - 1);
 		if (at.current && !placeOf(next, at.current)) {
-			return openScene(Math.min(before, next.length - 1));
+			return openScene(near.current, { alone: true });
 		}
 		// 状態の数が減っていたら、最後の状態に合わせる
 		const place = placeOf(next, at.current) ?? { scene: 0, step: 0 };
+		near.current = place.scene;
 		at.current = `${next[place.scene]?.id}/${place.step}`;
 		setState(at.current);
 	}
 
 	function press(shortcut: Shortcut) {
-		const now = placeOf(scenes.current, at.current);
-		if (now) {
+		const now = placeOf(scenes.current, at.current) ?? {
+			scene: near.current,
+			step: 0,
+		};
+		if (scenes.current.length > 0) {
 			const last = scenes.current.length - 1;
 			const jumps: Partial<Record<Shortcut, number>> = {
 				nextSlide: Math.min(now.scene + 1, last),
@@ -168,6 +181,11 @@ export function useDeck({ talk, version, active, onShortcut }: Options) {
 			}
 		}
 		onShortcut(shortcut);
+	}
+
+	/** ほかの画面を出している間は、枠の中から来たキーも受け取らない */
+	function pressInFrame(shortcut: Shortcut) {
+		if (active) press(shortcut);
 	}
 
 	const latest = useRef(press);
@@ -187,17 +205,21 @@ export function useDeck({ talk, version, active, onShortcut }: Options) {
 
 	const { shown, broken } = stage;
 	const place = shown && placeOf(shown.scenes, state);
-	// 読み直したときに戻れるように、URL に残す。はじめのスライドでは付けない
+	// 読み直したときに戻れるように、URL に残す。はじめのスライドでは付けない。続けて書き換えると
+	// 断るブラウザがあるので、止まるのを待つ
 	const isStart = !place || (place.scene === 0 && place.step === 0);
-	useLayoutEffect(() => {
+	useEffect(() => {
 		if (!shown) return;
-		const { pathname, search } = window.location;
-		const mark = isStart || !state ? "" : `#${encodeURI(state)}`;
-		window.history.replaceState(
-			window.history.state,
-			"",
-			pathname + search + mark,
-		);
+		const timer = setTimeout(() => {
+			const { pathname, search } = window.location;
+			const mark = isStart || !state ? "" : `#${encodeURI(state)}`;
+			window.history.replaceState(
+				window.history.state,
+				"",
+				pathname + search + mark,
+			);
+		}, 300);
+		return () => clearTimeout(timer);
 	}, [state, shown, isStart]);
 
 	return {

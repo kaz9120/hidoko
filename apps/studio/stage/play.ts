@@ -21,7 +21,8 @@ export function play(
 		const message = e.data;
 		if (message.type === "stage:at") {
 			const state = String(message.state);
-			tell(state);
+			// ほかの窓に合わせて動いた分を送り返すと、速く送ったときに、前の所へ引き戻してしまう
+			if (!message.led) tell(state);
 			history.replaceState(null, "", `${location.search}#/${encodeURI(state)}`);
 		} else if (message.type === "stage:fullscreen") {
 			if (document.fullscreenElement) document.exitFullscreen();

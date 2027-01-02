@@ -16,6 +16,8 @@ export type StageMessage =
 	| { type: "stage:overview"; open: boolean }
 	/** 枠の中の人が頼むこと */
 	| { type: "stage:fullscreen" }
+	/** 再生を終える。画面いっぱいの間の Esc は、ブラウザが受け取る */
+	| { type: "stage:close" }
 	| { type: "stage:presenter" }
 	| { type: "stage:error" }
 	/** 作品の画面の枠の中で押されたキー。どこへ移るかは、枠の外が決める */

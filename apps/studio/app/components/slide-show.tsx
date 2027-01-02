@@ -38,12 +38,17 @@ export function SlideShow({
 	const [src] = useState(`${talk.draftUrl}?play${at(from)}`);
 	const latest = useRef({ deck, onClose });
 	latest.current = { deck, onClose };
+	/** 発表者ビューを開いたとき。ブラウザは、窓を開くと画面いっぱいを解く */
+	const left = useRef(0);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: 開いたときの位置から、1 回だけ始める
 	useEffect(() => {
 		const close = () => latest.current.onClose();
 		const onChange = () => {
-			if (!document.fullscreenElement) close();
+			// 客席に話すことを見せないように、窓を開いたせいで解けたときは、スライドを出したままにする
+			if (document.fullscreenElement) return;
+			if (Date.now() - left.current > 2000) close();
+			left.current = 0;
 		};
 		document.addEventListener("fullscreenchange", onChange);
 		// 画面いっぱいにできなければ、別のタブで再生する
@@ -64,10 +69,15 @@ export function SlideShow({
 			if (!e.data || e.source !== show.current?.contentWindow) return;
 			const message = e.data;
 			if (message.type === "stage:at" && !message.led) {
-				latest.current.deck.move(message.state, { from: "show", cut: true });
+				const state = String(message.state);
+				latest.current.deck.move(state, { from: "show", cut: true });
 			} else if (message.type === "stage:fullscreen") {
-				document.exitFullscreen();
+				if (document.fullscreenElement) document.exitFullscreen();
+				else box.current?.requestFullscreen().catch(() => {});
+			} else if (message.type === "stage:close") {
+				if (!document.fullscreenElement) latest.current.onClose();
 			} else if (message.type === "stage:presenter") {
+				left.current = Date.now();
 				openPresenter(playUrl, latest.current.deck.state);
 			}
 		};

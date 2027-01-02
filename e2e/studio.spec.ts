@@ -54,8 +54,18 @@ test("ログインして記事を書き、開き直しても残る", async ({ pa
 	await check(page, page.url());
 	await check(page, `${ORIGINS.studio}/nowhere`);
 
+	// 保存しないまま一覧へ戻っても、開き直すと続きから書ける
 	await page.goto(`${ORIGINS.studio}/articles`);
-	await expect(page.getByRole("link", { name })).toBeVisible();
+	await page.getByRole("link", { name }).click();
+	await body.fill("## 道具\n\n斧とくさびを使う。");
+	await page.getByRole("link", { name: "記事", exact: true }).click();
+	await page.getByRole("link", { name }).click();
+	await expect(body).toHaveValue("## 道具\n\n斧とくさびを使う。");
+	await page.getByRole("button", { name: "保存" }).click();
+	await expect(page.getByText("保存しました")).toBeVisible();
+	await page.getByRole("link", { name: "記事", exact: true }).click();
+	await page.getByRole("link", { name }).click();
+	await expect(page.getByRole("button", { name: "保存" })).toBeDisabled();
 });
 
 test("ログインが切れても、書きかけを持ったまま元の画面に戻る", async ({
@@ -210,7 +220,11 @@ test("テーマを選び、共有のリンクを開ける。テーマのコー�
 });
 
 /** 4 枚のスライドを、縮小版、キー、その場の再生、発表者ビューで送る */
-async function flip(page: Page, url: string) {
+async function flip(
+	page: Page,
+	url: string,
+	writeTalk: (code: string) => Promise<void>,
+) {
 	const count = page.locator("output");
 	const strip = stripOf(page);
 	const view = (name: string) =>
@@ -247,13 +261,18 @@ async function flip(page: Page, url: string) {
 	await expect(show.locator(".pan:not([aria-hidden=true])")).toHaveText("two");
 	await show.locator("body").press("ArrowRight");
 	await expect(count).toHaveText("3 / 4");
+	// 再生の途中で発表者ビューを開いても、客席にはスライドを出したままにする
+	const opened = page.waitForEvent("popup");
+	await show.locator("body").press("p");
+	const presenter = await opened;
 	await page.evaluate(() => document.exitFullscreen());
+	await expect.poll(isFull).toBe(false);
+	await show.locator("body").press("f");
+	await expect.poll(isFull).toBe(true);
+	await show.locator("body").press("f");
 	await expect(show.locator("body")).toHaveCount(0);
 
 	// 発表者ビューは同じ所から始まり、どちらで送っても付いてくる
-	const opened = page.waitForEvent("popup");
-	await page.keyboard.press("p");
-	const presenter = await opened;
 	await expect(presenter).toHaveURL(/#\/three\/0$/);
 	await expect(
 		presenter.frameLocator("#stage").locator(".pan").first(),
@@ -262,7 +281,30 @@ async function flip(page: Page, url: string) {
 	await expect(presenter).toHaveURL(/#\/two\/0$/);
 	await presenter.frameLocator("#stage").locator("body").press("ArrowRight");
 	await expect(count).toHaveText("3 / 4");
+
+	// 続けて速く送っても、前の所へ引き戻されない
+	for (const key of ["Home", "ArrowDown", "ArrowDown", "ArrowDown"]) {
+		await page.keyboard.press(key);
+	}
+	await expect(presenter).toHaveURL(/#\/last\/0$/);
+	await expect(count).toHaveText("4 / 4");
+
+	// 発表している間に AI がそのスライドを消しても、発表は動かない
+	await page.keyboard.press("ArrowUp");
+	await expect(presenter).toHaveURL(/#\/three\/0$/);
+	await writeTalk(TALK.replace('text("three"), ', ""));
+	await expect(count).toHaveText("3 / 3");
+	await expect(presenter).toHaveURL(/#\/three\/0$/);
+	await page.keyboard.press("ArrowUp");
+	await expect(presenter).toHaveURL(/#\/two\/0$/);
+	// 前の版にしかないスライドへ移られても、近くから送れる
+	await presenter.frameLocator("#stage").locator("body").press("ArrowRight");
+	await expect(presenter).toHaveURL(/#\/three\/0$/);
+	await page.keyboard.press("ArrowUp");
+	await expect(count).toHaveText("1 / 3");
 	await presenter.close();
+	await writeTalk(TALK);
+	await expect(count).toHaveText("1 / 4");
 
 	await page.keyboard.press("Home");
 	await expect(page).toHaveURL(url);
@@ -380,7 +422,15 @@ test("絵コンテで話すことを直し、回線が切れても最後まで�
 	await expect(page.getByText("聴衆: 薪を割る人")).toBeVisible();
 	await page.getByRole("button", { name: "スライド", exact: true }).click();
 
-	await flip(page, url);
+	await flip(page, url, async (code) => {
+		const path = `${ORIGINS.studio}/api/works/${id}/file?path=talk.tsx`;
+		const { updatedAt } = await (await page.request.get(path)).json();
+		const res = await page.request.put(`${path}&base=${updatedAt}`, {
+			data: code,
+			headers: { "sec-fetch-site": "same-origin" },
+		});
+		expect(res.ok()).toBe(true);
+	});
 
 	const play = await page
 		.getByRole("link", { name: "再生" })
