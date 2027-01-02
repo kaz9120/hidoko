@@ -5,17 +5,10 @@ import { Link, useLocation } from "react-router";
 
 import { buttonVariants, cn } from "takibi-design-system";
 import { HidokoMark } from "~/components/hidoko-mark";
-import { MEDIA } from "~/data/media";
-import { X_PROFILE_URL } from "~/data/profile";
+import { X_URL } from "~/data/profile";
 import { useCopy, useLocale } from "~/lib/locale";
 
-const NAV_ITEMS = [
-	{ href: "#about", section: "about" },
-	{ href: "#picks", section: "writing" },
-	{ href: "#decks", section: "talks" },
-	...(MEDIA.length > 0 ? [{ href: "#media", section: "media" } as const] : []),
-	{ href: "#tools", section: "projects" },
-] as const;
+const NAV_ITEMS = ["about", "projects", "talks", "writing", "media"] as const;
 
 export function TopNav() {
 	const { site, sections } = useCopy();
@@ -33,7 +26,7 @@ export function TopNav() {
 	return (
 		<nav
 			className={cn(
-				"fixed inset-x-0 top-0 z-50 flex items-center gap-8 px-[var(--ykz-pad)] py-3.5 transition-all duration-200",
+				"fixed inset-x-0 top-0 z-50 flex items-center gap-4 px-[var(--ykz-pad)] min-[880px]:gap-8 py-3.5 transition-all duration-200",
 				// 一定スクロール後だけ半透明 + ぼかしで地のヒーローと分離する
 				scrolled &&
 					"border-b border-line-subtle bg-surface/82 [backdrop-filter:blur(14px)_saturate(140%)]",
@@ -49,11 +42,11 @@ export function TopNav() {
 			<div className="hidden gap-[26px] min-[880px]:flex">
 				{NAV_ITEMS.map((item) => (
 					<a
-						key={item.href}
-						href={item.href}
+						key={item}
+						href={`#${item}`}
 						className="text-[13.5px] text-fg-muted transition-colors hover:text-fg-strong"
 					>
-						{sections[item.section]}
+						{sections[item]}
 					</a>
 				))}
 			</div>
@@ -66,7 +59,7 @@ export function TopNav() {
 				{site.otherLanguage}
 			</Link>
 			<a
-				href={X_PROFILE_URL}
+				href={X_URL}
 				target="_blank"
 				rel="noreferrer"
 				className={cn(
