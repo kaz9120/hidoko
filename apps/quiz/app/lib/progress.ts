@@ -4,7 +4,13 @@ import type { QuestionMeta } from "./question-index";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** 続けて正解した回数ごとの、次に復習するまでの日数。間違えるとすぐ復習に入る */
+/**
+ * 解答から復習の予定を決める計算の版。計算を変えたら増やす。
+ * 前の版の画面が計算した予定は、サーバーとずれたまま残るので、全体を受け取り直す。
+ */
+export const RULES = 2;
+
+/** 続けて正解した回数（1 日に 1 回まで）ごとの、次に復習するまでの日数。間違えるとすぐ復習に入る */
 const INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
 
 /** 1 問ごとの成績 */
@@ -18,6 +24,8 @@ export interface AnswerRecord {
 	/** 初めて解いたときに正解したか。途中から残し始めたので、古い記録にはない */
 	first?: boolean;
 	lastAt: number;
+	/** 最後に解いた日。途中から残し始めたので、古い記録にはない */
+	day?: string;
 }
 
 export interface SessionSummary {
@@ -56,10 +64,18 @@ export const EMPTY_PROGRESS: Progress = {
 
 const MAX_SESSIONS = 50;
 
-function nextStreak(streak: number, isCorrect: boolean, isLatest: boolean) {
-	if (isLatest) return isCorrect ? streak + 1 : 0;
+function nextStreak(
+	prev: AnswerRecord | undefined,
+	isCorrect: boolean,
+	key: string,
+	isLatest: boolean,
+) {
+	const streak = prev?.streak ?? 0;
 	// 遅れて届いた不正解のあとに何回正解したかは分からないので、早めに復習するほうへ寄せる
-	return isCorrect ? streak : Math.min(streak, 1);
+	if (!isLatest) return isCorrect ? streak : Math.min(streak, 1);
+	if (!isCorrect) return 0;
+	// 同じ日に何度も正解しても、日をまたいで覚えているかは分からないので、1 回だけ数える
+	return prev?.day === key ? Math.max(streak, 1) : streak + 1;
 }
 
 export function applyAnswer(
@@ -88,10 +104,11 @@ export function applyAnswer(
 			[questionId]: {
 				seen: (prev?.seen ?? 0) + 1,
 				correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
-				streak: nextStreak(prev?.streak ?? 0, isCorrect, isLatest),
+				streak: nextStreak(prev, isCorrect, key, isLatest),
 				missed: (prev?.missed ?? false) || !isCorrect,
 				first: prev ? firstTryCorrect(prev) : isCorrect,
 				lastAt: isLatest ? now : prev.lastAt,
+				day: isLatest ? key : prev.day,
 			},
 		},
 	};
@@ -136,6 +153,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
 			missed: x.missed || y.missed,
 			first: firstTryCorrect(older),
 			lastAt: newer.lastAt,
+			day: newer.day,
 		};
 	}
 	const days = { ...a.days };

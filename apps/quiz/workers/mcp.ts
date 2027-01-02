@@ -127,7 +127,7 @@ function createServer(env: Env, userId: string) {
 		{
 			title: "Reviews due",
 			description:
-				"Reviews due now with a breakdown by genre, how many days they are overdue, and how many come due in the next 14 days. Any question missed at least once goes into review.",
+				"Reviews due now with a breakdown by genre, how many days they are overdue, and how many come due in the next 14 days. Any question missed at least once goes into review. Only the first correct answer of a day counts toward the next interval.",
 			inputSchema: z.object({}),
 			annotations: READ_ONLY,
 		},

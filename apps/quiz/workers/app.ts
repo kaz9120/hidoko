@@ -11,6 +11,7 @@ import {
 import { getCopy } from "../app/copy";
 import { MAX_ANSWERS, parseAnswerStat } from "../app/lib/answer-stats";
 import { MAX_CHANGES, parseChange } from "../app/lib/changes";
+import { RULES } from "../app/lib/progress";
 import { parseReport, reportQuery } from "../app/lib/report";
 import { REPORT_IMAGE, shareMeta } from "../app/lib/share-meta";
 import { ogDir, ogImage, SITE_URL } from "../app/lib/site";
@@ -46,7 +47,12 @@ async function handleSync(request: Request, env: Env): Promise<Response> {
 
 	const text = await request.text();
 	if (text.length > MAX_BODY_BYTES) return error(413, "too_large");
-	let body: { accountId?: unknown; revision?: unknown; changes?: unknown };
+	let body: {
+		accountId?: unknown;
+		revision?: unknown;
+		rules?: unknown;
+		changes?: unknown;
+	};
 	try {
 		body = JSON.parse(text) ?? {};
 	} catch {
@@ -58,9 +64,12 @@ async function handleSync(request: Request, env: Env): Promise<Response> {
 		return error(400, "invalid_body");
 	}
 	const changes = body.changes.flatMap((c) => parseChange(c) ?? []);
-	// 読めない変更は捨てる。端末には当たっているので、成績の全体を返して合わせる
+	// 読めない変更は捨てる。端末には当たっているので、成績の全体を返して合わせる。
+	// 前の版の画面は復習の予定を違う計算で出しているので、同じように合わせる
 	const revision =
-		changes.length === body.changes.length && typeof body.revision === "number"
+		changes.length === body.changes.length &&
+		body.rules === RULES &&
+		typeof body.revision === "number"
 			? body.revision
 			: undefined;
 

@@ -104,6 +104,26 @@ describe("ログインと同期", () => {
 		expect(goalStore.get().target).toBe(400);
 	});
 
+	test("前の版の画面が計算した予定は、次に開いたときにアカウントの成績で直す", async () => {
+		await pc.signIn(A);
+		commit(answer("art-001", false), answer("art-001"), answer("art-001"));
+		await sync();
+		const key = "hidoko-shinra:sync:v1";
+		// 前の版は、同じ日の正解を 2 回と数え、計算の版を残していなかった
+		const { rules: _, ...old } = JSON.parse(pc.storage.get(key) ?? "{}");
+		pc.storage.set(key, JSON.stringify(old));
+		const progress = progressStore.get();
+		progressStore.set({
+			...progress,
+			records: {
+				"art-001": { ...progress.records["art-001"], streak: 2 },
+			},
+		});
+		await sync();
+		expect(progressStore.get().records["art-001"].streak).toBe(1);
+		expect(JSON.parse(pc.storage.get(key) ?? "{}").rules).toBe(2);
+	});
+
 	test("通信が切れていた間の解答は、つながったときに 1 度だけ届く", async () => {
 		await pc.signIn(A);
 		pc.offline = true;

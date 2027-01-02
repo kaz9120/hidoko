@@ -5,6 +5,7 @@ import {
 	parseChange,
 	parseProgress,
 } from "./changes";
+import { dayKey } from "./exam";
 import { applyAnswer, dueAt, EMPTY_PROGRESS, mergeProgress } from "./progress";
 
 const NOW = 1_800_000_000_000;
@@ -33,6 +34,7 @@ describe("成績の足し合わせ", () => {
 			missed: true,
 			first: false,
 			lastAt: NOW + 1,
+			day: dayKey(NOW + 1),
 		});
 		expect(merged.records["art-002"]).toEqual(b.records["art-002"]);
 		expect(Object.values(merged.days ?? {})).toEqual([{ seen: 3, correct: 2 }]);

@@ -115,7 +115,7 @@ function parseSession(v: unknown): SessionSummary | undefined {
 
 function parseRecord(v: unknown): AnswerRecord | undefined {
 	if (!isObject(v)) return undefined;
-	const { seen, correct, streak, missed, first, lastAt } = v;
+	const { seen, correct, streak, missed, first, lastAt, day } = v;
 	return isCount(seen) && isCount(correct) && isCount(streak) && isCount(lastAt)
 		? {
 				seen,
@@ -124,6 +124,7 @@ function parseRecord(v: unknown): AnswerRecord | undefined {
 				missed: missed === true,
 				...(typeof first === "boolean" ? { first } : {}),
 				lastAt,
+				...(isDay(day) ? { day } : {}),
 			}
 		: undefined;
 }

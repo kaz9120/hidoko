@@ -25,15 +25,28 @@ describe("復習の間隔", () => {
 		expect(isDue(p.records[id], NOW + 365 * DAY)).toBe(false);
 	});
 
-	test("間違えるとすぐ、正解を重ねると 1 日後、3 日後に出る", () => {
+	test("間違えるとすぐ、日を分けて正解を重ねると 1 日後、3 日後に出る", () => {
 		let p = applyAnswer(EMPTY_PROGRESS, id, false, NOW);
 		expect(dueAt(p.records[id])).toBe(NOW);
 		p = applyAnswer(p, id, true, NOW);
 		expect(dueAt(p.records[id])).toBe(NOW + DAY);
-		p = applyAnswer(p, id, true, NOW);
-		expect(dueAt(p.records[id])).toBe(NOW + 3 * DAY);
-		p = applyAnswer(p, id, false, NOW);
-		expect(dueAt(p.records[id])).toBe(NOW);
+		p = applyAnswer(p, id, true, NOW + DAY);
+		expect(dueAt(p.records[id])).toBe(NOW + 4 * DAY);
+		p = applyAnswer(p, id, false, NOW + 4 * DAY);
+		expect(dueAt(p.records[id])).toBe(NOW + 4 * DAY);
+	});
+
+	test("同じ日に何度正解しても、1 回だけ数える", () => {
+		let p = applyAnswer(EMPTY_PROGRESS, id, false, NOW);
+		for (let i = 1; i <= 4; i++) p = applyAnswer(p, id, true, NOW + i);
+		expect(p.records[id]).toMatchObject({ seen: 5, correct: 4, streak: 1 });
+		expect(dueAt(p.records[id])).toBe(NOW + 4 + DAY);
+	});
+
+	test("解いた日のない古い記録も、次の正解から続けて数える", () => {
+		const old = { seen: 2, correct: 1, streak: 1, missed: true, lastAt: NOW };
+		const p = { ...EMPTY_PROGRESS, records: { [id]: old } };
+		expect(applyAnswer(p, id, true, NOW + DAY).records[id].streak).toBe(2);
 	});
 });
 
