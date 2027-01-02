@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/kaz9120/hidoko/compare/studio-v1.6.0...studio-v1.7.0) (2027-01-02)
+
+
+### Features
+
+* **studio:** スライドを、作品ごとの URL で共有する ([#510](https://github.com/kaz9120/hidoko/issues/510)) ([ab59152](https://github.com/kaz9120/hidoko/commit/ab591528b90302f2dbb27b9d0adc4bc77c43488c))
+
 ## [1.6.0](https://github.com/kaz9120/hidoko/compare/studio-v1.5.1...studio-v1.6.0) (2027-01-02)
 
 

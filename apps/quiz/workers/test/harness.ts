@@ -208,12 +208,25 @@ export class Device {
 		overrides: Record<string, string> = {},
 		path = "/auth/login",
 	) {
+		return this.finishLogin(user, await this.startLogin(path), overrides);
+	}
+
+	/** ログインを始め、その state を返す */
+	async startLogin(path: string) {
 		const start = await this.request(path);
 		const authorize = new URL(start.headers.get("location") ?? "");
+		return authorize.searchParams.get("state") ?? "";
+	}
+
+	async finishLogin(
+		user: string,
+		state: string,
+		overrides: Record<string, string> = {},
+	) {
 		const res = await this.request(
 			`/auth/callback?${new URLSearchParams({
 				code: user,
-				state: authorize.searchParams.get("state") ?? "",
+				state,
 				iss: ID_ORIGIN,
 				...overrides,
 			})}`,

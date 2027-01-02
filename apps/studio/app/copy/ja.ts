@@ -28,6 +28,12 @@ export const ja: Translation<typeof en> = {
 		notMember: "ブランドスタジオは、まだ公開の準備中です",
 	},
 
+	// 開いている間にログインが切れたとき。画面の上に重ねて出す
+	expired: {
+		title: "ログインが切れました",
+		lead: "もう一度ログインすると、続きから始められます。",
+	},
+
 	// 右上のメニュー
 	menu: {
 		open: "メニュー",

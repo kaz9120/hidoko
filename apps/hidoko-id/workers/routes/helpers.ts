@@ -107,7 +107,9 @@ function mergeHeaders(
 	if (!b) return a;
 	const h = new Headers(a);
 	for (const [key, value] of new Headers(b)) {
-		h.set(key, value);
+		// cookie は 1 つずつ別の行で送る。
+		if (key === "set-cookie") h.append(key, value);
+		else h.set(key, value);
 	}
 	return h;
 }

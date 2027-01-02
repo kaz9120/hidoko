@@ -23,6 +23,7 @@ import {
 	THEMES,
 	type WorkDetail,
 } from "~/lib/api";
+import { keptDraft, useUnsaved } from "~/lib/draft";
 import { useCopy } from "~/lib/locale";
 
 export interface WorkProps {
@@ -33,22 +34,30 @@ export interface WorkProps {
 /** 題。その場で書き換え、欄を離れると保存する */
 export function TitleField({ work, reload }: WorkProps) {
 	const copy = useCopy();
-	const [title, setTitle] = useState(work.title);
+	const draftId = `${work.id}:title`;
+	const [draft, setDraft] = useState(() => keptDraft<string>(draftId));
+	const title = draft ?? work.title;
+	useUnsaved(draftId, draft);
 	useEffect(() => {
-		setTitle(work.title);
 		document.title = `${work.title} | ${copy.site.name}`;
 	}, [work.title, copy]);
 
 	async function save() {
 		const next = title.trim();
-		if (!next || next === work.title) return setTitle(work.title);
+		if (!next || next === work.title) return setDraft(null);
 		try {
 			await call("PATCH", `/api/works/${work.id}`, { title: next });
 			await reload();
+			// 保存している間に打った分は残す
+			setDraft((now) => (now === draft ? null : now));
 		} catch (err) {
 			toast.add({ title: errorText(copy, err), type: "danger" });
 		}
 	}
+	// biome-ignore lint/correctness/useExhaustiveDependencies: ログインが切れて保存できなかった題を、戻ったときに 1 回だけ保存する
+	useEffect(() => {
+		if (draft !== null) save();
+	}, []);
 	return (
 		<h1>
 			<textarea
@@ -56,7 +65,7 @@ export function TitleField({ work, reload }: WorkProps) {
 				className="field-sizing-content w-full resize-none rounded-md bg-transparent font-semibold text-2xl text-fg-strong leading-snug outline-none focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-4"
 				maxLength={200}
 				onBlur={save}
-				onChange={(e) => setTitle(e.target.value.replace(/\n/g, ""))}
+				onChange={(e) => setDraft(e.target.value.replace(/\n/g, ""))}
 				onFocus={(e) => title === copy.works.untitled && e.target.select()}
 				onKeyDown={(e) => {
 					if (e.key === "Enter" && !e.nativeEvent.isComposing) {

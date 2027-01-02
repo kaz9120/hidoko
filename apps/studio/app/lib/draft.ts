@@ -8,6 +8,54 @@ interface Draft {
 	base: number;
 }
 
+const keyOf = (id: string) => `hidoko-hokuchi:draft:${id}`;
+/** 開いている書きかけ */
+const unsaved = new Map<string, unknown>();
+let leaving = false;
+
+const forget = (id: string) => sessionStorage.removeItem(keyOf(id));
+
+/** 書きかけを残して、ログインの画面へ移る。このタブの中だけに置き、戻ってきたら消す */
+export function leaveToLogin(url: string): void {
+	for (const [id, draft] of unsaved) {
+		sessionStorage.setItem(keyOf(id), JSON.stringify(draft));
+	}
+	leaving = true;
+	window.location.assign(url);
+}
+
+/** 残しておいた書きかけ */
+export function keptDraft<T = Draft>(id: string): T | null {
+	const json = sessionStorage.getItem(keyOf(id));
+	return json && JSON.parse(json);
+}
+
+/** 保存していない変更（なければ null）を、ログインの間も残し、ページを閉じる前に確かめる */
+export function useUnsaved(id: string, draft: unknown): void {
+	useEffect(() => {
+		// 残した写しは、読んだあとに変わった文章より古い
+		forget(id);
+		leaving = false;
+		if (draft === null) return;
+		unsaved.set(id, draft);
+		const warn = (e: BeforeUnloadEvent) => {
+			if (!leaving) e.preventDefault();
+		};
+		// ログインせずに「戻る」で帰ってくると、ページが元のまま現れる
+		const back = () => {
+			forget(id);
+			leaving = false;
+		};
+		window.addEventListener("beforeunload", warn);
+		window.addEventListener("pageshow", back);
+		return () => {
+			unsaved.delete(id);
+			window.removeEventListener("beforeunload", warn);
+			window.removeEventListener("pageshow", back);
+		};
+	}, [id, draft]);
+}
+
 /**
  * サーバーの文章の上に、まだ保存していない変更を重ねる。変えていない間は、AI が書き換えた
  * ものがそのまま出る。
@@ -17,19 +65,14 @@ export function useDraft(
 	file: TextFile,
 	reload: () => Promise<void>,
 ) {
-	const [draft, setDraft] = useState<Draft | null>(null);
+	const [draft, setDraft] = useState(() => keptDraft(workId));
 	const [saving, setSaving] = useState(false);
 	const [conflict, setConflict] = useState(false);
 	const current = draft?.path === file.path ? draft : null;
 	const body = current?.body ?? file.body;
 	const dirty = current !== null && current.body !== file.body;
 
-	useEffect(() => {
-		if (!dirty) return;
-		const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-		window.addEventListener("beforeunload", warn);
-		return () => window.removeEventListener("beforeunload", warn);
-	}, [dirty]);
+	useUnsaved(workId, dirty ? current : null);
 
 	// 元に戻したら変更はないものとして、AI の書き換えが出るようにする
 	const setBody = (next: string) =>

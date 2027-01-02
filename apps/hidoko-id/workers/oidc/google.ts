@@ -17,7 +17,11 @@ import { importGooglePicture } from "../avatar";
 import { readHostCookie, serializeHostCookie } from "../cookies";
 import { EXTERNAL_ONLY_PASSWORD_HASH } from "../password";
 import { allowClient } from "../rate-limit";
-import { resolveRedirect } from "../return-to";
+import {
+	forgetReturnTo,
+	rememberedReturnTo,
+	resolveRedirect,
+} from "../return-to";
 import { baseUrlOf } from "../routes/helpers";
 import { createSession } from "../session";
 import { base64UrlSha256, newId, now, randomToken } from "../tokens";
@@ -280,13 +284,17 @@ export async function handleGoogleCallback(
 	audit("signin_succeeded", { userId, method: "google" });
 
 	const headers = new Headers({
-		Location: resolveRedirect(env, claimed.return_to),
+		Location: resolveRedirect(
+			env,
+			claimed.return_to || rememberedReturnTo(request),
+		),
 	});
 	headers.append("Set-Cookie", cookie);
 	headers.append(
 		"Set-Cookie",
 		serializeHostCookie(request, STATE_COOKIE, "", 0),
 	);
+	headers.append("Set-Cookie", forgetReturnTo(request));
 	return new Response(null, { status: 302, headers });
 }
 

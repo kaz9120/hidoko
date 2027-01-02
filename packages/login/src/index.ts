@@ -18,8 +18,14 @@ export type { Account, IdentityService, LoginEnv } from "./types";
 
 // __Host- を付けると、y-kaz.com の他のサブドメインには送られず、そちらから上書きもできない
 const SESSION_COOKIE = "__Host-session";
-const LOGIN_COOKIE = "__Host-login";
-const LOGIN_SECONDS = 10 * 60;
+// 2 つのタブで同時にログインしても混ざらないように、始めるたびに別の名前にする
+const LOGIN_COOKIE = "__Host-login-";
+/** 途中でやめたログインの cookie が積もらないように、新しいものだけを残す */
+const MAX_LOGINS = 4;
+// メールを待つ新規登録やパスワードの再設定を挟んでも、続きから戻れる長さにする
+const LOGIN_SECONDS = 60 * 60;
+/** cookie は 4,096 バイトまで。長すぎる戻り先は捨てる */
+const MAX_RETURN_TO = 2000;
 
 /** アカウントのサイトがログインのたびに読みに来る公開の文書。しばらく使い回してよい */
 export const CLIENT_DOCUMENT = `GET ${CLIENT_PATH}`;
@@ -27,10 +33,11 @@ export const CLIENT_DOCUMENT = `GET ${CLIENT_PATH}`;
 const cookie = (name: string, value: string, maxAge: number) =>
 	`${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
+const cookies = (request: Request) =>
+	(request.headers.get("cookie") ?? "").split(";").map((part) => part.trim());
+
 const readCookie = (request: Request, name: string) =>
-	(request.headers.get("cookie") ?? "")
-		.split(";")
-		.map((part) => part.trim())
+	cookies(request)
 		.find((part) => part.startsWith(`${name}=`))
 		?.slice(name.length + 1);
 
@@ -57,42 +64,80 @@ export function isSameOrigin(request: Request, env: LoginEnv): boolean {
 	return request.headers.get("origin") === env.PUBLIC_ORIGIN;
 }
 
+/** cookie は書き換えられるので、読めない値でも落とさない */
+const decodePath = (value: string) => {
+	try {
+		return decodeURIComponent(value);
+	} catch {
+		return null;
+	}
+};
+
+/** このサイトの中のパスだけを通す。ほかのサイトへ送られる書き方なら null */
+function sitePath(value: string | null | undefined): string | null {
+	if (!value?.startsWith("/")) return null;
+	const base = "https://self.invalid";
+	try {
+		const url = new URL(value, base);
+		const path = url.pathname + url.search;
+		// "/.//evil.example" は "//evil.example" になり、ブラウザがほかのサイトとして読む
+		return url.origin === base &&
+			!path.startsWith("//") &&
+			encodeURIComponent(path).length <= MAX_RETURN_TO
+			? path
+			: null;
+	} catch {
+		return null;
+	}
+}
+
 interface Options {
 	/** アカウントのサイトに名乗る、アプリの名前 */
 	clientName: string;
-	/** ログインを終えて戻る先のパス。`lang` は /auth/login に付けた言語 */
+	/** `return_to` がないときに戻る先のパス。`lang` は /auth/login に付けた言語 */
 	returnPath: (lang: "ja" | "en") => string;
 }
 
 export function loginRoutes({ clientName, returnPath }: Options) {
-	/** GET /auth/login — アカウントのサイトへ送る */
+	/** GET /auth/login — アカウントのサイトへ送る。`return_to` のパスに戻る */
 	async function login(request: Request, env: LoginEnv): Promise<Response> {
 		const state = randomToken();
 		const verifier = randomToken();
 		// 戻ってきたときに、始めた画面と同じ言語で開く
-		const lang = new URL(request.url).searchParams.get("lang");
-		const locale = lang === "en" ? "en" : "ja";
-		return new Response(null, {
-			status: 302,
-			headers: {
-				Location: await authorizeUrl(env, state, verifier),
-				"Set-Cookie": cookie(
-					LOGIN_COOKIE,
-					`${state}.${verifier}.${locale}`,
-					LOGIN_SECONDS,
-				),
-			},
+		const params = new URL(request.url).searchParams;
+		const path =
+			sitePath(params.get("return_to")) ??
+			returnPath(params.get("lang") === "en" ? "en" : "ja");
+		const headers = new Headers({
+			Location: await authorizeUrl(env, state, verifier),
 		});
+		// ブラウザは、先に置いた cookie から順に送る
+		const started = cookies(request).filter((c) => c.startsWith(LOGIN_COOKIE));
+		for (const old of started.slice(0, -(MAX_LOGINS - 1))) {
+			headers.append("Set-Cookie", cookie(old.split("=", 1)[0] ?? "", "", 0));
+		}
+		headers.append(
+			"Set-Cookie",
+			cookie(
+				LOGIN_COOKIE + state,
+				`${verifier}.${encodeURIComponent(path)}`,
+				LOGIN_SECONDS,
+			),
+		);
+		return new Response(null, { status: 302, headers });
 	}
 
 	/** GET /auth/callback — アカウントのサイトから戻り、この端末のログインを始める */
 	async function callback(request: Request, env: LoginEnv): Promise<Response> {
 		const params = new URL(request.url).searchParams;
 		const headers = new Headers();
-		headers.append("Set-Cookie", cookie(LOGIN_COOKIE, "", 0));
-		const [state, verifier, lang] =
-			readCookie(request, LOGIN_COOKIE)?.split(".") ?? [];
-		const path = returnPath(lang === "en" ? "en" : "ja");
+		const state = params.get("state") ?? "";
+		const name = LOGIN_COOKIE + state;
+		const started = /^[\w-]+$/.test(state) && readCookie(request, name);
+		if (started) headers.append("Set-Cookie", cookie(name, "", 0));
+		const [, verifier, returnTo = ""] =
+			(started || "").match(/^([^.]+)\.(.+)$/) ?? [];
+		const path = sitePath(decodePath(returnTo)) ?? returnPath("ja");
 		const back = (result: string) => {
 			headers.set("Location", `${env.PUBLIC_ORIGIN}${path}#${result}`);
 			return new Response(null, { status: 302, headers });
@@ -100,13 +145,7 @@ export function loginRoutes({ clientName, returnPath }: Options) {
 
 		const code = params.get("code");
 		// 自分で始めたログインだけを受け取る。他人のアカウントにログインさせられるのを防ぐ
-		if (
-			!code ||
-			!state ||
-			!verifier ||
-			params.get("state") !== state ||
-			params.get("iss") !== env.ID_ORIGIN
-		) {
+		if (!code || !verifier || params.get("iss") !== env.ID_ORIGIN) {
 			return back("login-failed");
 		}
 		try {

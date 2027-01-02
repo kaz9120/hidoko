@@ -45,7 +45,9 @@ export function ArticlePage({ work, reload }: WorkProps) {
 	useViewing(work.id, null);
 	const draft = useDraft(work.id, work.article as TextFile, reload);
 	// 公開した記事は読むほうが多い。書きかけは、続きを書く
-	const [mode, setMode] = useState<Mode>(work.url ? "preview" : "edit");
+	const [mode, setMode] = useState<Mode>(
+		work.url && !draft.dirty ? "preview" : "edit",
+	);
 	const [dialog, setDialog] = useState<"import" | "remove" | null>(null);
 	const editor = useRef<HTMLTextAreaElement>(null);
 	const addImages = useAddImages({ work, reload });

@@ -22,6 +22,11 @@ export const en = {
 		notMember: "Brand Studio isn’t open to everyone yet",
 	},
 
+	expired: {
+		title: "You’ve been logged out",
+		lead: "Log in again to pick up where you left off.",
+	},
+
 	menu: {
 		open: "Menu",
 		themes: "Themes",

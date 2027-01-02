@@ -10,7 +10,7 @@ import {
 	Plug,
 	UserRound,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
 	Link,
 	Outlet,
@@ -19,6 +19,12 @@ import {
 	useNavigate,
 } from "react-router";
 import {
+	AlertDialog,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
 	Button,
 	buttonVariants,
 	Menu,
@@ -39,11 +45,10 @@ import {
 	useResource,
 	type WorkItem,
 } from "~/lib/api";
+import { leaveToLogin } from "~/lib/draft";
 import { setLocale, useCopy, useLocale } from "~/lib/locale";
 
 const ACCOUNT_URL = "https://id.y-kaz.com/account";
-/** ログインの前に開こうとしていたページ */
-const RETURN_KEY = "hidoko-hokuchi:return";
 
 export const WORKS = "/api/works";
 
@@ -51,9 +56,18 @@ export default function Shell() {
 	const copy = useCopy();
 	const { data, error, reload } = useResource<{ works: WorkItem[] }>(WORKS);
 	const status = error instanceof ApiError ? error.status : null;
-	useLoginResult();
+	const loginUrl = useLoginUrl();
+	const justReturned = useLoginResult();
+	const { pathname } = useLocation();
 
-	if (status === 401 || status === 403) {
+	// リンクから開いた人は、そのままログインへ送る。戻ってきたばかりなら、繰り返さない
+	const toLogin = status === 401 && !data && !justReturned && pathname !== "/";
+	useEffect(() => {
+		if (toLogin) window.location.replace(loginUrl);
+	}, [toLogin, loginUrl]);
+
+	if (toLogin) return null;
+	if (status === 403 || (status === 401 && !data)) {
 		return <Welcome signedIn={status === 403} />;
 	}
 	if (!data) {
@@ -77,30 +91,61 @@ export default function Shell() {
 			<main className="flex flex-1 flex-col">
 				<Outlet />
 			</main>
+			<LoginDialog open={status === 401} />
 		</div>
 	);
 }
 
-/** ログインから戻ってきたときに、開こうとしていたページへ送るか、失敗を知らせる */
+/** ログインを始める URL。終わると、いまの画面に戻る */
+function useLoginUrl() {
+	const { pathname, search } = useLocation();
+	return `/auth/login?${new URLSearchParams({ return_to: pathname + search })}`;
+}
+
+/** 開いている間にログインが切れたとき。画面は残し、書きかけを持ったままログインへ送る */
+function LoginDialog({ open }: { open: boolean }) {
+	const { expired, welcome } = useCopy();
+	const loginUrl = useLoginUrl();
+	return (
+		<AlertDialog open={open}>
+			<AlertDialogContent>
+				<AlertDialogHeader>
+					<AlertDialogTitle>{expired.title}</AlertDialogTitle>
+					<AlertDialogDescription>{expired.lead}</AlertDialogDescription>
+				</AlertDialogHeader>
+				<AlertDialogFooter>
+					{/* 別のタブで開くと書きかけを渡せないので、リンクにしない */}
+					<Button onClick={() => leaveToLogin(loginUrl)}>
+						{welcome.login}
+					</Button>
+				</AlertDialogFooter>
+			</AlertDialogContent>
+		</AlertDialog>
+	);
+}
+
+/** ログインから戻ってきたときに、URL から印を外し、失敗していたら知らせる。戻ってきたばかりなら true */
 function useLoginResult() {
 	const { errors } = useCopy();
-	const { hash } = useLocation();
+	const { hash, pathname, search } = useLocation();
 	const navigate = useNavigate();
+	const [justReturned] = useState(
+		hash === "#login-failed" || hash === "#logged-in",
+	);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: 戻ってきたときに 1 回だけ
 	useEffect(() => {
+		if (!justReturned) return;
 		if (hash === "#login-failed") {
 			toast.add({ title: errors.loginFailed, type: "danger" });
-			navigate("/", { replace: true });
-		} else if (hash === "#logged-in") {
-			const path = sessionStorage.getItem(RETURN_KEY) ?? "/";
-			sessionStorage.removeItem(RETURN_KEY);
-			navigate(path, { replace: true });
 		}
+		navigate(pathname + search, { replace: true });
 	}, []);
+	return justReturned;
 }
 
 function Welcome({ signedIn }: { signedIn: boolean }) {
 	const { site, welcome, menu } = useCopy();
+	const loginUrl = useLoginUrl();
 	return (
 		<main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-6 px-6 text-center">
 			<img alt="" className="size-14" src={markUrl} />
@@ -113,13 +158,7 @@ function Welcome({ signedIn }: { signedIn: boolean }) {
 					{menu.logout}
 				</Button>
 			) : (
-				<a
-					className={buttonVariants({ size: "lg" })}
-					href="/auth/login"
-					onClick={() =>
-						sessionStorage.setItem(RETURN_KEY, window.location.pathname)
-					}
-				>
+				<a className={buttonVariants({ size: "lg" })} href={loginUrl}>
 					{welcome.login}
 				</a>
 			)}
