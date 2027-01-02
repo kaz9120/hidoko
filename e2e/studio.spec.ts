@@ -295,8 +295,11 @@ test("絵コンテで話すことを直し、回線が切れても最後まで�
 	const play = await page
 		.getByRole("link", { name: "再生" })
 		.getAttribute("href");
-	// 画像を最後まで読んでから、回線が切れたことにする。page.route は使わない。
-	// ブラウザのキャッシュまで切れて、読み終えた画像を取り直す、実際にはない状態になる
+	// Playwright は route を使っている間、ブラウザのキャッシュを切る。すると読み終えた画像を
+	// 取り直す、実際にはない状態になるので、fixtures.ts の仕掛けを外してから発表を開く
+	await page.context().unrouteAll();
+	await page.context().setExtraHTTPHeaders({});
+	// 画像を最後まで読んでから、回線が切れたことにする
 	const loaded = page.waitForEvent("requestfinished", (req) =>
 		req.url().includes("/_deck/a/"),
 	);
