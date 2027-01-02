@@ -300,20 +300,36 @@ test("絵コンテで話すことを直し、回線が切れても最後まで�
 		await new Promise((done) => setTimeout(done, 1000));
 		await route.continue();
 	});
-	const loaded = page.waitForEvent("requestfinished", (req) =>
-		req.url().includes("/_deck/a/"),
-	);
-	await page.goto(play ?? "");
-	await loaded;
-	const stage = page.frameLocator("#stage");
-	await expect(stage.locator(".pan").first()).toBeVisible();
-	await expect(stage.locator(".warmup")).toHaveCount(0);
-	await page.context().setOffline(true);
-	for (let i = 0; i < 3; i++) await stage.locator("body").press("ArrowRight");
-	const photo = stage.getByRole("img", { name: "焚き火の写真" }).first();
-	await expect(photo).toBeInViewport();
-	expect(
-		await photo.evaluate((img: HTMLImageElement) => img.naturalWidth),
-	).toBe(40);
+	const t0 = Date.now();
+	const log = (...x: unknown[]) => console.log("DIAG", Date.now() - t0, ...x);
+	for (const ev of ["request", "requestfinished", "requestfailed"] as const)
+		page.on(ev, (r) => log(ev, r.url().slice(-60), r.failure()?.errorText ?? ""));
+	log(page.context().browser()?.version());
+	for (let n = 0; n < 4; n++) {
+		const loaded = page.waitForEvent("requestfinished", (req) =>
+			req.url().includes("/_deck/a/"),
+		);
+		await page.goto(`${play}${n ? "" : ""}`);
+		await loaded;
+		log("loaded", n);
+		const stage = page.frameLocator("#stage");
+		await expect(stage.locator(".pan").first()).toBeVisible();
+		await expect(stage.locator(".warmup")).toHaveCount(0);
+		await page.context().setOffline(true);
+		log("offline");
+		for (let i = 0; i < 3; i++) await stage.locator("body").press("ArrowRight");
+		const photo = stage.getByRole("img", { name: "焚き火の写真" }).first();
+		await expect(photo).toBeInViewport();
+		for (let i = 0; i < 6; i++) {
+			log(
+				await photo.evaluate((img: HTMLImageElement) =>
+					[img.naturalWidth, img.complete, document.readyState, img.isConnected].join(),
+				),
+			);
+			await page.waitForTimeout(i * 50);
+		}
+		await page.context().setOffline(false);
+	}
+	expect("diag").toBe("");
 	await page.context().setOffline(false);
 });
