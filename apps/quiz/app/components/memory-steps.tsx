@@ -7,6 +7,7 @@ export function MemorySteps({
 	days,
 	done,
 	next,
+	isSlow = false,
 }: {
 	/** 前に解いてから、たった日数 */
 	days: number;
@@ -14,6 +15,8 @@ export function MemorySteps({
 	done: number;
 	/** 次に復習するまでの日数 */
 	next: number;
+	/** 迷った末の正解で、間隔を延ばさなかったか */
+	isSlow?: boolean;
 }) {
 	const { memory } = useCopy();
 	return (
@@ -23,10 +26,12 @@ export function MemorySteps({
 					{fill(memory.kept, { days })}
 				</p>
 			)}
-			<div className="flex items-center gap-4">
+			<div
+				className={isSlow ? "flex flex-col gap-2" : "flex items-center gap-4"}
+			>
 				<div
 					aria-label={fill(memory.steps, { total: MEMORY_STEPS, done })}
-					className="flex flex-1 items-center"
+					className={`flex items-center ${isSlow ? "" : "flex-1"}`}
 					role="img"
 				>
 					{Array.from({ length: MEMORY_STEPS }, (_, i) => i + 1).map((step) => (
@@ -46,7 +51,7 @@ export function MemorySteps({
 					))}
 				</div>
 				<p className="shrink-0 text-fg-muted text-sm">
-					{fill(memory.next, { days: next })}
+					{fill(isSlow ? memory.again : memory.next, { days: next })}
 				</p>
 			</div>
 		</div>

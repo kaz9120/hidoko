@@ -27,6 +27,8 @@ export interface QuizItem {
 	last?: { days: number; correct: boolean };
 	/** 答える前から、復習に入っていたか */
 	inReview?: boolean;
+	/** 復習で、迷った末に答えたか */
+	slow?: boolean;
 }
 
 /** 出題を始めたときの記録。解き終えたときに、何が進んだかを比べる */
@@ -270,6 +272,16 @@ export const recallTime = (question: string) =>
 		? 0
 		: Math.min(1200 + question.length * 50, 4000);
 
+/** 4 つの選択肢を読み終えてから、さらに考え込んだとみなす時間（ミリ秒） */
+const HESITATION = 7000;
+
+/** 復習で、迷った末に答えたか。elapsed は、選択肢が出てから答えるまでの時間 */
+export const isSlow = (question: string, elapsed: number) =>
+	elapsed >
+	HESITATION +
+		// 選択肢を待たせない設問は、問題文を読む時間も含んでいる
+		(recallTime(question) > 0 ? 0 : question.length * 50);
+
 const lastOf = (record: AnswerRecord | undefined, now: number) =>
 	record && {
 		days: daysSince(record, now),
@@ -301,10 +313,10 @@ export const revealsAtEnd = (session: QuizSession) => session.mode === "mock";
 export const chooseOption = (
 	session: QuizSession,
 	chosen: string | null,
-	inReview?: boolean,
+	answered: Pick<QuizItem, "inReview" | "slow"> = {},
 ): QuizSession => ({
 	...session,
 	items: session.items.map((item, i) =>
-		i === session.index ? { ...item, chosen, inReview } : item,
+		i === session.index ? { ...item, ...answered, chosen } : item,
 	),
 });

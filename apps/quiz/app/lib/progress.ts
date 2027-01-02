@@ -84,6 +84,7 @@ function nextStreak(
 	key: string,
 	now: number,
 	isLatest: boolean,
+	isSlow: boolean,
 ) {
 	const streak = prev?.streak ?? 0;
 	// 遅れて届いた不正解のあとに何回正解したかは分からないので、早めに復習するほうへ寄せる
@@ -91,6 +92,8 @@ function nextStreak(
 	if (!isCorrect) return 0;
 	// 同じ日に何度も正解しても、日をまたいで覚えているかは分からないので、1 回だけ数える
 	if (prev?.day === key) return Math.max(streak, 1);
+	// 迷った末の正解は、覚えきっていないので、間隔を延ばさずにもう一度確かめる
+	if (isSlow) return Math.max(streak, 1);
 	// 間違えた日から夜を越えて思い出せたら、1 日の間隔はもう確かめたことになる
 	if (prev && streak === 0 && now - prev.lastAt >= OVERNIGHT) return 2;
 	return streak + 1;
@@ -103,6 +106,8 @@ export function applyAnswer(
 	now: number,
 	/** 解いた日。日付は端末の時刻で決まるので、サーバーでは端末から届いた値を渡す */
 	key = dayKey(now),
+	/** 復習で、迷った末に正解したか */
+	isSlow = false,
 ): Progress {
 	const prev = progress.records[questionId];
 	// 通信できなかった端末の解答は遅れて届く。古い解答で、復習の予定を戻さない
@@ -122,7 +127,7 @@ export function applyAnswer(
 			[questionId]: {
 				seen: (prev?.seen ?? 0) + 1,
 				correct: (prev?.correct ?? 0) + (isCorrect ? 1 : 0),
-				streak: nextStreak(prev, isCorrect, key, now, isLatest),
+				streak: nextStreak(prev, isCorrect, key, now, isLatest, isSlow),
 				missed: (prev?.missed ?? false) || !isCorrect,
 				first: prev ? firstTryCorrect(prev) : isCorrect,
 				lastAt: isLatest ? now : prev.lastAt,

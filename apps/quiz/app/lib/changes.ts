@@ -24,6 +24,8 @@ export type Change =
 			correct: boolean;
 			at: number;
 			day: string;
+			/** 復習で、迷った末に答えたか */
+			slow?: boolean;
 	  }
 	| { type: "session"; session: SessionSummary }
 	| { type: "bookmark"; questionId: string; on: boolean }
@@ -69,6 +71,7 @@ export function applyChange(state: StudyState, change: Change): StudyState {
 					change.correct,
 					change.at,
 					change.day,
+					change.slow,
 				),
 			};
 		case "session":
@@ -185,12 +188,20 @@ export function parseChange(v: unknown): SentChange | undefined {
 	if (typeof id !== "string" || !/^[\w-]{8,64}$/.test(id)) return undefined;
 	switch (v.type) {
 		case "answer": {
-			const { questionId, correct, at, day } = v;
+			const { questionId, correct, at, day, slow } = v;
 			return isQuestionId(questionId) &&
 				typeof correct === "boolean" &&
 				isCount(at) &&
 				isDay(day)
-				? { id, type: "answer", questionId, correct, at, day }
+				? {
+						id,
+						type: "answer",
+						questionId,
+						correct,
+						at,
+						day,
+						...(slow === true ? { slow } : {}),
+					}
 				: undefined;
 		}
 		case "session": {

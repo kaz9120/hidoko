@@ -124,6 +124,23 @@ describe("ログインと同期", () => {
 		expect(JSON.parse(pc.storage.get(key) ?? "{}").rules).toBe(RULES);
 	});
 
+	test("迷った末の正解は、別の端末でも間隔を延ばさない", async () => {
+		await pc.signIn(A);
+		const at = Date.now() - 2 * 24 * 60 * 60 * 1000;
+		const before = { at, day: "2027-01-13" };
+		commit(
+			{ ...answer("art-001", false), ...before },
+			{ ...answer("art-002", false), ...before },
+			{ ...answer("art-001"), slow: true } as Change,
+			answer("art-002"),
+		);
+		await sync();
+		await phone.signIn(A);
+		const { records } = progressStore.get();
+		expect(records["art-001"].streak).toBe(1);
+		expect(records["art-002"].streak).toBe(2);
+	});
+
 	test("通信が切れていた間の解答は、つながったときに 1 度だけ届く", async () => {
 		await pc.signIn(A);
 		pc.offline = true;

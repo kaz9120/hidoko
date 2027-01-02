@@ -14,6 +14,7 @@ import { loadQuestions } from "./questions";
 import {
 	createSession,
 	hasUnseen,
+	isSlow,
 	nextRequest,
 	recallTime,
 	selectQuestions,
@@ -41,6 +42,29 @@ describe("復習の間隔", () => {
 			expect(dueAt(p.records[id])).toBe(at + next * DAY);
 			expect(memorySteps(p.records[id])).toBe(steps);
 		}
+	});
+
+	test("迷った末に正解したら、間隔を延ばさずにもう一度出す", () => {
+		const slow = (p: typeof EMPTY_PROGRESS, at: number) =>
+			applyAnswer(p, id, true, at, undefined, true);
+		const missed = applyAnswer(EMPTY_PROGRESS, id, false, NOW);
+		const first = slow(missed, NOW + DAY);
+		expect(dueAt(first.records[id])).toBe(NOW + 2 * DAY);
+		const quick = applyAnswer(missed, id, true, NOW + DAY);
+		const second = slow(quick, NOW + 4 * DAY);
+		expect(dueAt(second.records[id])).toBe(NOW + 7 * DAY);
+		// 迷わず答えられたら、次の段に進む
+		const third = applyAnswer(second, id, true, NOW + 7 * DAY);
+		expect(dueAt(third.records[id])).toBe(NOW + 14 * DAY);
+	});
+
+	test("問題文を読む時間は、迷った時間に数えない", () => {
+		const open = "平城京は、今のどの都道府県にあったか。";
+		expect(isSlow(open, 5000)).toBe(false);
+		expect(isSlow(open, 9000)).toBe(true);
+		const choice = `${"次の都市のうち、".repeat(8)}首都はどれか。`;
+		expect(isSlow(choice, 9000)).toBe(false);
+		expect(isSlow(choice, 15_000)).toBe(true);
 	});
 
 	test("一度も間違えていない問題は復習に出ない", () => {
