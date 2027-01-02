@@ -1,6 +1,7 @@
 // ログインした人の画面の枠。ログインしていない人には、名前とログインボタンだけを見せる。
 
 import {
+	HardDrive,
 	Languages,
 	LogOut,
 	Menu as MenuIcon,
@@ -147,9 +148,16 @@ function AppMenu() {
 	const navigate = useNavigate();
 	const other = useLocale() === "ja" ? "en" : "ja";
 	return (
-		<Menu onOpenChange={(open) => open && preload("/api/guides")}>
+		<Menu
+			onOpenChange={(open) => {
+				if (!open) return;
+				preload("/api/guides");
+				preload("/api/plan");
+			}}
+		>
 			<PrefetchPageLinks page="/guides" />
 			<PrefetchPageLinks page="/connect" />
+			<PrefetchPageLinks page="/plan" />
 			<MenuTrigger
 				aria-label={menu.open}
 				className={buttonVariants({ variant: "ghost", size: "icon" })}
@@ -164,6 +172,10 @@ function AppMenu() {
 				<MenuItem onClick={() => navigate("/connect")}>
 					<Plug aria-hidden />
 					{menu.connect}
+				</MenuItem>
+				<MenuItem onClick={() => navigate("/plan")}>
+					<HardDrive aria-hidden />
+					{menu.plan}
 				</MenuItem>
 				<MenuSeparator />
 				<MenuItem onClick={() => window.open(ACCOUNT_URL, "_blank")}>

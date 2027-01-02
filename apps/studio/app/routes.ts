@@ -11,6 +11,7 @@ export default [
 		route("works/:id", "routes/work.tsx"),
 		route("guides", "routes/guides.tsx"),
 		route("connect", "routes/connect.tsx"),
+		route("plan", "routes/plan.tsx"),
 	]),
 	route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;

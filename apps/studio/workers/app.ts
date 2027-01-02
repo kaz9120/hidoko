@@ -66,7 +66,7 @@ async function memberApi(request: Request, env: Env): Promise<Response> {
 	const auth = await authenticate(request, env);
 	if (!auth) return error(401, "signed_out");
 	const store = new Store(env, auth.account.id);
-	const res = (await store.isMember())
+	const res = (await store.plan())
 		? await api(request, env, store)
 		: error(403, "not_a_member");
 	res.headers.set("Set-Cookie", auth.headers["Set-Cookie"]);

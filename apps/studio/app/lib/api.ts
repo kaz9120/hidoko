@@ -2,9 +2,14 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { Copy } from "~/copy";
-import type { TextFile, WorkDetail, WorkItem } from "../../workers/api";
+import type {
+	PlanDetail,
+	TextFile,
+	WorkDetail,
+	WorkItem,
+} from "../../workers/api";
 
-export type { TextFile, WorkDetail, WorkItem };
+export type { PlanDetail, TextFile, WorkDetail, WorkItem };
 
 export class ApiError extends Error {
 	constructor(
@@ -41,7 +46,9 @@ export const errorText = ({ errors }: Copy, error: unknown) =>
 			? errors.offline
 			: error.status === 404
 				? errors.workNotFound
-				: errors.default
+				: error.status === 507
+					? errors.storageFull
+					: errors.default
 		: errors.default;
 
 interface Entry {

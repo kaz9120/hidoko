@@ -465,7 +465,7 @@ function createServer(env: Env, userId: string) {
 		({ work_id }) =>
 			answer(async () => {
 				const work = await store.get(work_id);
-				if (work.kind === "talk") return checkTalk(env, work);
+				if (work.kind === "talk") return checkTalk(env, store, work);
 				const body = (await store.read(work_id, ARTICLE)).body ?? "";
 				return {
 					stats: articleStats(body),
@@ -507,6 +507,7 @@ function createServer(env: Env, userId: string) {
 				if (problems.length > 0) {
 					throw new StoreError("invalid", problems.join("\n"));
 				}
+				await store.countCheck();
 				return withShots(
 					env,
 					previewUrl(env, work.preview_key),
@@ -598,7 +599,7 @@ export const mcpServer = (env: Env) =>
 		handler: {
 			async fetch(request, env, ctx) {
 				const { userId } = ctx.props;
-				if (!(await new Store(env, userId).isMember())) {
+				if (!(await new Store(env, userId).plan())) {
 					return Response.json({ error: "not_a_member" }, { status: 403 });
 				}
 				return createMcpHandler(() => createServer(env, userId), {
