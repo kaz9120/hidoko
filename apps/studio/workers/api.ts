@@ -22,7 +22,7 @@ import {
 import { addTheme, sharedTheme, themesOf } from "./themes";
 import type { Env } from "./types";
 import { viewingOf } from "./viewing";
-import { createWork } from "./works";
+import { createWork, retitle } from "./works";
 
 export interface WorkItem {
 	id: string;
@@ -30,6 +30,8 @@ export interface WorkItem {
 	title: string;
 	date: string | null;
 	updatedAt: number;
+	/** 一覧に出す 1 枚目。スライドだけにある */
+	coverUrl?: string;
 }
 
 export interface TextFile {
@@ -166,9 +168,25 @@ async function detail(env: Env, store: Store, id: string): Promise<WorkDetail> {
 	};
 }
 
-/** 見本だけを並べる。中身が変わったら開き直すように、更新日時を付ける */
-const sheetUrl = (deck: string, updatedAt: number) =>
-	`${deck}?sheet&v=${updatedAt}`;
+/** 一覧に並べる、動かない姿。中身が変わったら開き直すように、更新日時を付ける */
+const stillUrl = (deck: string, view: "sheet" | "cover", updatedAt: number) =>
+	`${deck}?${view}&v=${updatedAt}`;
+
+/** スライドには、1 枚目を付ける。テーマを直したときも、映し直す */
+async function items(env: Env, store: Store, works: Work[]) {
+	const hasTalk = works.some((w) => w.kind === "talk");
+	const themes = hasTalk ? await store.list({ kind: "theme" }) : [];
+	const changedAt = new Map(themes.map((t) => [t.id, t.updated_at]));
+	return Promise.all(
+		works.map(async (work): Promise<WorkItem> => {
+			if (work.kind !== "talk") return toItem(work);
+			const themed = changedAt.get(work.theme_id ?? "") ?? 0;
+			const version = Math.max(work.updated_at, themed);
+			const coverUrl = stillUrl(await draftUrl(env, work), "cover", version);
+			return { ...toItem(work), coverUrl };
+		}),
+	);
+}
 
 const title = z.string().trim().min(1).max(200);
 const date = z.iso.date().nullable();
@@ -234,9 +252,11 @@ const required = (params: URLSearchParams, name: string) => {
 };
 
 const ROUTES: Record<string, Handler> = {
-	"GET works": async ({ store, params }) => ({
-		works: (await store.list({ query: params.get("q") ?? undefined })).map(
-			toItem,
+	"GET works": async ({ env, store, params }) => ({
+		works: await items(
+			env,
+			store,
+			await store.list({ query: params.get("q") ?? undefined }),
 		),
 	}),
 	"POST works": async ({ request, store }) => {
@@ -245,7 +265,9 @@ const ROUTES: Record<string, Handler> = {
 	},
 	"GET works/:id": ({ env, store, id }) => detail(env, store, id),
 	"PATCH works/:id": async ({ request, store, id }) => {
-		await store.update(id, await bodyOf(request, UpdateBody));
+		const change = await bodyOf(request, UpdateBody);
+		if (change.title) await retitle(store, id, change.title);
+		await store.update(id, change);
 	},
 	// いま見ているところ。AI に「これ」がどれかを教える
 	"PUT works/:id/view": async ({ request, env, store, id }) => {
@@ -306,7 +328,7 @@ const ROUTES: Record<string, Handler> = {
 				themes.map(async (t) => ({
 					id: t.id,
 					title: t.title,
-					sheetUrl: sheetUrl(await draftUrl(env, t), t.updated_at),
+					sheetUrl: stillUrl(await draftUrl(env, t), "sheet", t.updated_at),
 					outdated: outdated.has(t.id),
 				})),
 			),
@@ -321,7 +343,7 @@ const ROUTES: Record<string, Handler> = {
 				: (await store.list({ kind: "theme" })).find((t) => t.source_id === id);
 		return {
 			title: from.title,
-			sheetUrl: sheetUrl(sharedDeckUrl(env, id), from.updated_at),
+			sheetUrl: stillUrl(sharedDeckUrl(env, id), "sheet", from.updated_at),
 			mine: mine?.id ?? null,
 		};
 	},

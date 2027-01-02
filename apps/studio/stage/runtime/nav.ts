@@ -4,7 +4,15 @@ import { CONFIG } from "./config";
 import { embedded, onCommand, tellPage } from "./page";
 import type { TalkDef } from "./types";
 
-export type Pos = { scene: number; step: number; dir: 1 | -1 };
+export type Pos = {
+	scene: number;
+	step: number;
+	dir: 1 | -1;
+	/** 枠の外に頼まれて移った */
+	led?: boolean;
+	/** 動きを見せずに移った */
+	cut?: boolean;
+};
 
 /** 開いたときの位置。共有した画面ではページの番号、作る人の画面では # から読む */
 function initial(talk: TalkDef): Pos {
@@ -37,14 +45,14 @@ const clampStep = (talk: TalkDef, i: number, step: number) =>
 
 export function nextPos(talk: TalkDef, p: Pos): Pos | null {
 	if (p.step + 1 < talk.scenes[p.scene].steps)
-		return { ...p, step: p.step + 1, dir: 1 };
+		return { scene: p.scene, step: p.step + 1, dir: 1 };
 	if (p.scene + 1 < talk.scenes.length)
 		return { scene: p.scene + 1, step: 0, dir: 1 };
 	return null;
 }
 
 export function prevPos(talk: TalkDef, p: Pos): Pos | null {
-	if (p.step > 0) return { ...p, step: p.step - 1, dir: -1 };
+	if (p.step > 0) return { scene: p.scene, step: p.step - 1, dir: -1 };
 	if (p.scene > 0)
 		return {
 			scene: p.scene - 1,
@@ -73,7 +81,9 @@ export function useNav(talk: TalkDef) {
 				if (!to) return;
 				setPos((p) => {
 					const ahead = to.scene - p.scene || to.step - p.step;
-					return ahead === 0 ? p : { ...to, dir: ahead < 0 ? -1 : 1 };
+					if (ahead === 0) return p;
+					const dir = ahead < 0 ? -1 : 1;
+					return { ...to, dir, led: true, cut: command.cut === true };
 				});
 			}),
 		[talk],
@@ -81,7 +91,7 @@ export function useNav(talk: TalkDef) {
 
 	useEffect(() => {
 		const state = `${talk.scenes[pos.scene].id}/${pos.step}`;
-		tellPage({ type: "stage:at", state });
+		tellPage({ type: "stage:at", state, led: pos.led });
 		// 枠の中では、外が URL を変える
 		if (embedded) return;
 		history.replaceState(null, "", `${location.search}#/${state}`);

@@ -1,5 +1,6 @@
 import { ARTICLE } from "./notes/import";
 import { type Store, StoreError, type Work } from "./store";
+import { ENTRY } from "./talks/compile";
 import { starterFiles } from "./talks/starter";
 import { defaultThemeId, writeTheme } from "./themes";
 
@@ -25,4 +26,27 @@ export async function createWork(
 		}
 	}
 	return theme ? store.update(work.id, { theme_id: theme }) : work;
+}
+
+/**
+ * スライドの題を変えたら、表紙に出る題もそろえる。コードに前の題がそのまま書いてあるときだけで、
+ * 表紙のために書き分けてある題には触れない
+ */
+export async function retitle(
+	store: Store,
+	id: string,
+	title: string,
+): Promise<void> {
+	const work = await store.get(id);
+	if (work.kind !== "talk" || work.title === title) return;
+	const file = await store.find(id, ENTRY);
+	const line = `title: ${JSON.stringify(work.title)},`;
+	if (!file?.body?.includes(line)) return;
+	await store.write(
+		id,
+		ENTRY,
+		// 置き換える文字の $ を、特別な意味に読ませない
+		file.body.replace(line, () => `title: ${JSON.stringify(title)},`),
+		file.updated_at,
+	);
 }

@@ -10,7 +10,7 @@ import { LiveStage, Overview, Scaled } from "./player";
 import type { TalkDef } from "./types";
 
 /** リンクは新しいタブで開き、スライドは進めない */
-const onLink = (e: MouseEvent) => {
+export const onLink = (e: MouseEvent) => {
 	const link = (e.target as Element).closest("a[href]");
 	if (!link) return;
 	link.setAttribute("target", "_blank");

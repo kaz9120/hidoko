@@ -37,7 +37,6 @@ export const ja: Translation<typeof en> = {
 	// 右上のメニュー
 	menu: {
 		open: "メニュー",
-		themes: "テーマ",
 		guides: "書き方の手引き",
 		connect: "AI とつなぐ",
 		plan: "プラン",
@@ -45,21 +44,18 @@ export const ja: Translation<typeof en> = {
 		logout: "ログアウト",
 	},
 
-	// 作品の一覧
+	// スライドと記事の一覧。画面の上の切り替えと、どこからでも開ける検索の窓にも使う
 	works: {
 		page: "作品",
 		search: "検索",
-		kind: "種類",
-		all: "すべて",
 		articles: "記事",
 		talks: "スライド",
 		create: "新しい記事",
-		// 新しい記事の、はじめの題
+		createTalk: "新しいスライド",
+		// 新しい記事とスライドの、はじめの題
 		untitled: "無題",
 		// 日付のない作品に出す
 		draft: "下書き",
-		empty: "まだ作品がありません",
-		connect: "AI とつなぐ",
 		noMatch: "見つかりませんでした",
 	},
 
@@ -105,13 +101,14 @@ export const ja: Translation<typeof en> = {
 		timeOf: "約 {minutes} 分 / {planned} 分",
 		play: "再生",
 		presenter: "発表者ビュー",
-		// 押すと、リンクを知っている人が見られるようになり、URL が出る
+		// 「…」のメニュー。1 枚目に戻る
+		toStart: "はじめのスライドへ",
+		// 押すと、下の切り替えが出る。入れると URL が出て、切ると見られなくなる。もう一度入れると、同じ URL に戻る
 		share: "共有",
+		anyone: "リンクを知っている人が見られる",
 		// 共有した URL の横の、開くアイコン（読み上げ用）
 		open: "開く",
 		preparing: "PDF は数分でできます",
-		// 「…」のメニュー。もう一度共有すると、同じ URL に戻る
-		stopSharing: "共有をやめる",
 		// いまのテーマの名前を出すボタン（読み上げ用）と、まだ選んでいないときの表示
 		theme: "テーマ",
 	},
@@ -119,8 +116,6 @@ export const ja: Translation<typeof en> = {
 	// テーマ（スライドの見た目）
 	themes: {
 		page: "テーマ",
-		// スライドのテーマを選ぶメニューの、いちばん下。一覧を開く
-		compare: "見本を見比べる",
 		// 人からもらったテーマが、もとで新しくなっているときに出すボタン
 		update: "新しくする",
 		// 一覧で、上のボタンがあるテーマに付ける印

@@ -7,6 +7,7 @@ import { useFit } from "./nav";
 import { tellPage } from "./page";
 import { Player, Presenter, Scaled } from "./player";
 import { StaticFrame } from "./scene";
+import { Cover, Editing, Strip } from "./studio";
 import type { TalkDef } from "./types";
 import { keepAssets, Warmup } from "./warmup";
 import "./base.css";
@@ -135,6 +136,12 @@ export function mount(
 			<Shots talk={talk} />
 		) : MODE === "sheet" ? (
 			<Sheet talk={talk} />
+		) : MODE === "cover" ? (
+			<Cover talk={talk} />
+		) : MODE === "strip" ? (
+			<Strip talk={talk} />
+		) : MODE === "edit" ? (
+			<Editing talk={talk} />
 		) : CONFIG.view === "framed" ? (
 			<FramedPlayer talk={talk} />
 		) : MODE === "presenter" ? (

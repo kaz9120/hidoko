@@ -303,6 +303,86 @@ body:is([data-mode='shot'], [data-mode='sheet']) *::after {
 .overview-item.current > div:first-child {
   outline-color: #f47d3a;
 }
+
+/* ---- 作品の画面の、縮小版の並び ---- */
+body[data-mode='strip'],
+body[data-mode='cover'],
+body[data-mode='edit'] {
+  background: #13110e;
+}
+body[data-mode='cover'] {
+  overflow: hidden;
+}
+.strip {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  gap: 12px;
+  scroll-padding: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #3a342b transparent;
+}
+.strip[data-layout='column'] {
+  flex-direction: column;
+  padding-left: 0;
+}
+.strip[data-layout='grid'] {
+  display: grid;
+  align-content: start;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px;
+  scroll-padding: 24px;
+}
+.strip-item {
+  all: unset;
+  display: flex;
+  flex: none;
+  cursor: pointer;
+  color: #a8a094;
+  font: 12px/1 Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.strip-number {
+  flex: none;
+  width: 24px;
+  padding-top: 4px;
+  text-align: center;
+}
+.strip[data-layout='row'] .strip-number {
+  display: none;
+}
+.strip[data-layout='grid'] .strip-item {
+  flex-direction: column-reverse;
+  gap: 8px;
+}
+.strip[data-layout='grid'] .strip-number {
+  width: auto;
+}
+.strip-frame {
+  overflow: hidden;
+  border-radius: 6px;
+  background: #1a1814;
+  box-shadow: 0 0 0 1px #3a342b;
+  contain: strict;
+}
+.strip-item:hover .strip-frame {
+  box-shadow: 0 0 0 1px #7d7468;
+}
+.strip-item[aria-current] {
+  color: #f5f1e6;
+}
+.strip-item[aria-current] .strip-frame {
+  box-shadow: 0 0 0 2px #f47d3a;
+}
+.strip-item:focus-visible .strip-frame {
+  outline: 2px solid #f5f1e6;
+  outline-offset: 3px;
+}
+
 /* ---- 先に読んでおくための、見えない舞台 ---- */
 .warmup {
   position: fixed;

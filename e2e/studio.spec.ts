@@ -11,15 +11,35 @@ async function signIn(page: Page) {
 	await fillSignIn(page);
 	await page.getByRole("button", { name: "許可する" }).click();
 	await expect(
-		page.getByRole("button", { name: "新しい記事" }).first(),
+		page.getByRole("button", { name: "新しいスライド" }),
 	).toBeVisible();
 }
+
+async function newArticle(page: Page) {
+	await page.getByRole("link", { name: "記事", exact: true }).click();
+	await page.getByRole("button", { name: "新しい記事" }).click();
+}
+
+/** リンクを知っている人に見せるようにして、その URL を返す */
+async function share(page: Page) {
+	await page.getByRole("button", { name: "共有", exact: true }).click();
+	await page
+		.getByRole("switch", { name: "リンクを知っている人が見られる" })
+		.click();
+	const open = page.getByRole("link", { name: "開く", exact: true });
+	return (await open.getAttribute("href")) ?? "";
+}
+
+/** 作品の画面の、いま見ているスライドと、縮小版の並び */
+const stageOf = (page: Page, title: string) =>
+	page.frameLocator(`iframe[title="${title}"]`);
+const stripOf = (page: Page) => page.frameLocator('iframe[title="一覧"]');
 
 test("ログインして記事を書き、開き直しても残る", async ({ page }) => {
 	const name = `薪の割り方 ${crypto.randomUUID()}`;
 	await signIn(page);
 
-	await page.getByRole("button", { name: "新しい記事" }).first().click();
+	await newArticle(page);
 	const title = page.getByRole("textbox", { name: "タイトル" });
 	const body = page.getByRole("textbox", { name: "本文" });
 	await title.fill(name);
@@ -34,7 +54,7 @@ test("ログインして記事を書き、開き直しても残る", async ({ pa
 	await check(page, page.url());
 	await check(page, `${ORIGINS.studio}/nowhere`);
 
-	await page.goto(ORIGINS.studio);
+	await page.goto(`${ORIGINS.studio}/articles`);
 	await expect(page.getByRole("link", { name })).toBeVisible();
 });
 
@@ -46,7 +66,7 @@ test("ログインが切れても、書きかけを持ったまま元の画面�
 		await page.getByRole("button", { name: "許可する" }).click();
 	};
 	await signIn(page);
-	await page.getByRole("button", { name: "新しい記事" }).first().click();
+	await newArticle(page);
 	const body = page.getByRole("textbox", { name: "本文" });
 	await body.fill("書きかけの文");
 	const title = page.getByRole("textbox", { name: "タイトル" });
@@ -113,9 +133,7 @@ test("共有したスライドは誰でも開け、そのコードは見る人�
 	}, PRYING);
 
 	await page.goto(`${ORIGINS.studio}/works/${id}`);
-	await page.getByRole("button", { name: "共有", exact: true }).click();
-	const open = page.getByRole("link", { name: "開く", exact: true });
-	const url = (await open.getAttribute("href")) ?? "";
+	const url = await share(page);
 
 	// 書いた本人（ログイン中）と、ログインしていない人
 	const guest = await (await newDevice()).newPage();
@@ -176,19 +194,79 @@ test("テーマを選び、共有のリンクを開ける。テーマのコー�
 	}, PRYING_THEME);
 
 	await page.goto(`${ORIGINS.studio}/works/${ids.talk}`);
-	await expect(page.frameLocator("iframe").getByText("undefined")).toHaveText(
+	await expect(stageOf(page, "薪の話").getByText("undefined")).toHaveText(
 		"undefined,undefined 5",
 	);
 
+	await page.goto(ORIGINS.studio);
+	await page.getByRole("link", { name: "テーマ", exact: true }).click();
+	await expect(page).toHaveURL(`${ORIGINS.studio}/themes`);
 	await check(page, `${ORIGINS.studio}/themes`);
 	await check(page, `${ORIGINS.studio}/works/${ids.theme}`);
-	await page.getByRole("button", { name: "共有", exact: true }).click();
-	const open = page.getByRole("link", { name: "開く", exact: true });
-	await page.goto((await open.getAttribute("href")) ?? "");
+	await page.goto(await share(page));
 	await page.getByRole("link", { name: "テーマに足す" }).click();
 	await expect(page.getByRole("link", { name: "テーマを開く" })).toBeVisible();
 	await check(page, page.url());
 });
+
+/** 4 枚のスライドを、縮小版、キー、その場の再生、発表者ビューで送る */
+async function flip(page: Page, url: string) {
+	const count = page.locator("output");
+	const strip = stripOf(page);
+	const view = (name: string) =>
+		page.getByRole("button", { name, exact: true });
+	await strip.getByRole("button", { name: /^3\. / }).click();
+	await expect(count).toHaveText("3 / 4");
+	await expect(
+		stageOf(page, "薪の話").locator(".pan:not([aria-hidden=true])"),
+	).toHaveText("three");
+
+	// 縮小版を選んだあとも、枠の外と同じキーで動く
+	await page.keyboard.press("ArrowUp");
+	await expect(count).toHaveText("2 / 4");
+	await page.keyboard.press("End");
+	await expect(count).toHaveText("4 / 4");
+	await page.keyboard.press("o");
+	await expect(view("一覧")).toHaveAttribute("aria-pressed", "true");
+	await strip.getByRole("button", { name: /^2\. / }).click();
+	await expect(view("スライド")).toHaveAttribute("aria-pressed", "true");
+	await page.keyboard.press("Control+k");
+	await expect(page.getByRole("combobox", { name: "検索" })).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+
+	// 読み直しても、同じスライドから始まる
+	await page.reload();
+	await expect(count).toHaveText("2 / 4");
+
+	// その場で再生し、抜けると、送った先のスライドに戻る
+	const isFull = () => page.evaluate(() => document.fullscreenElement !== null);
+	await page.keyboard.press("f");
+	await expect.poll(isFull).toBe(true);
+	const show = page.frameLocator('iframe[src*="?play"]');
+	await expect(show.locator(".pan:not([aria-hidden=true])")).toHaveText("two");
+	await show.locator("body").press("ArrowRight");
+	await expect(count).toHaveText("3 / 4");
+	await page.evaluate(() => document.exitFullscreen());
+	await expect(show.locator("body")).toHaveCount(0);
+
+	// 発表者ビューは同じ所から始まり、どちらで送っても付いてくる
+	const opened = page.waitForEvent("popup");
+	await page.keyboard.press("p");
+	const presenter = await opened;
+	await expect(presenter).toHaveURL(/#\/three\/0$/);
+	await expect(
+		presenter.frameLocator("#stage").locator(".pan").first(),
+	).toBeVisible();
+	await page.keyboard.press("ArrowUp");
+	await expect(presenter).toHaveURL(/#\/two\/0$/);
+	await presenter.frameLocator("#stage").locator("body").press("ArrowRight");
+	await expect(count).toHaveText("3 / 4");
+	await presenter.close();
+
+	await page.keyboard.press("Home");
+	await expect(page).toHaveURL(url);
+}
 
 const TALK = `import { defineScene, defineTalk } from "@hokuchi/stage";
 import photo from "./assets/photo.svg";
@@ -301,6 +379,8 @@ test("絵コンテで話すことを直し、回線が切れても最後まで�
 	await page.getByRole("button", { name: "絵コンテ" }).click();
 	await expect(page.getByText("聴衆: 薪を割る人")).toBeVisible();
 	await page.getByRole("button", { name: "スライド", exact: true }).click();
+
+	await flip(page, url);
 
 	const play = await page
 		.getByRole("link", { name: "再生" })

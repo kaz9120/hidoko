@@ -1,33 +1,27 @@
-import { Palette } from "lucide-react";
+import { Check, Palette } from "lucide-react";
 import { useRef } from "react";
-import { useNavigate } from "react-router";
 import {
 	buttonVariants,
-	Menu,
-	MenuContent,
-	MenuItem,
-	MenuRadioGroup,
-	MenuRadioItem,
-	MenuSeparator,
-	MenuTrigger,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
 	toast,
 } from "takibi-design-system";
+import { DeckThumb } from "~/components/deck-thumb";
 import type { WorkProps } from "~/components/work-parts";
 import {
 	call,
 	errorText,
-	preload,
 	THEMES,
 	type ThemeItem,
 	useResource,
 } from "~/lib/api";
 import { useCopy } from "~/lib/locale";
 
-/** スライドのテーマを選ぶ。選ぶとすぐに、上のスライドが変わる */
+/** スライドのテーマを、見本を見て選ぶ。選ぶとすぐに、上のスライドが変わる */
 export function ThemePicker({ work, reload }: WorkProps) {
 	const copy = useCopy();
-	const { talk: text, themes: names } = copy;
-	const navigate = useNavigate();
+	const { talk: text } = copy;
 	const { data } = useResource<{ themes: ThemeItem[] }>(THEMES);
 	const themes = data?.themes ?? [];
 	const current = themes.find((t) => t.id === work.talk?.themeId);
@@ -46,37 +40,42 @@ export function ThemePicker({ work, reload }: WorkProps) {
 		}
 	}
 	return (
-		<Menu>
-			<MenuTrigger
+		<Popover>
+			<PopoverTrigger
 				className={buttonVariants({
-					variant: "secondary",
-					className: "min-w-0 max-w-60",
+					variant: "ghost",
+					className: "min-w-0 max-w-60 px-3",
 				})}
 			>
 				<Palette aria-hidden />
 				<span className="sr-only">{current && text.theme}</span>
 				<span className="truncate">{current?.title ?? text.theme}</span>
-			</MenuTrigger>
-			<MenuContent className="max-w-72">
-				<MenuRadioGroup
-					onValueChange={(id) => choose(String(id))}
-					value={current?.id ?? ""}
-				>
+			</PopoverTrigger>
+			<PopoverContent
+				align="end"
+				aria-label={text.theme}
+				className="max-h-[70dvh] w-[34rem] overflow-y-auto"
+			>
+				<div className="grid grid-cols-2 gap-3">
 					{themes.map((theme) => (
-						<MenuRadioItem key={theme.id} value={theme.id}>
-							<span className="truncate">{theme.title}</span>
-						</MenuRadioItem>
+						<button
+							aria-pressed={theme === current}
+							className="group overflow-hidden rounded-md border border-line text-left outline-none transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-2 aria-pressed:border-brand"
+							key={theme.id}
+							onClick={() => theme !== current && choose(theme.id)}
+							type="button"
+						>
+							<DeckThumb title={theme.title} url={theme.sheetUrl} />
+							<span className="flex items-center gap-2 px-3 py-2 text-fg-muted text-sm group-aria-pressed:text-fg-strong">
+								<span className="min-w-0 flex-1 truncate">{theme.title}</span>
+								{theme === current && (
+									<Check aria-hidden className="size-4 shrink-0 text-brand" />
+								)}
+							</span>
+						</button>
 					))}
-				</MenuRadioGroup>
-				<MenuSeparator />
-				<MenuItem
-					onClick={() => navigate("/themes")}
-					onPointerEnter={() => preload(THEMES)}
-				>
-					<Palette aria-hidden />
-					{names.compare}
-				</MenuItem>
-			</MenuContent>
-		</Menu>
+				</div>
+			</PopoverContent>
+		</Popover>
 	);
 }

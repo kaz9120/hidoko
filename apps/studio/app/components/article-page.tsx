@@ -22,6 +22,7 @@ import {
 } from "takibi-design-system";
 import { Markdown } from "~/components/markdown";
 import { SaveButton, TextEditor } from "~/components/text-editor";
+import { WorkBar } from "~/components/work-bar";
 import {
 	pickImages,
 	RemoveDialog,
@@ -77,74 +78,78 @@ export function ArticlePage({ work, reload }: WorkProps) {
 	}
 
 	return (
-		<article className="flex flex-col gap-5">
-			<TitleField reload={reload} work={work} />
-			<div className="flex flex-wrap items-center gap-2">
-				<ToggleGroup
-					aria-label={text.view}
-					onValueChange={(value) => value[0] && setMode(value[0] as Mode)}
-					value={[mode]}
-					variant="segmented"
-				>
-					<ToggleGroupItem value="edit">{text.edit}</ToggleGroupItem>
-					<ToggleGroupItem value="preview">{text.preview}</ToggleGroupItem>
-				</ToggleGroup>
-				<div className="ml-auto flex items-center gap-2">
-					{mode === "edit" || draft.dirty ? (
-						<SaveButton draft={draft} />
-					) : work.url ? (
-						<a
-							className={buttonVariants({ variant: "secondary" })}
-							href={work.url}
-							rel="noreferrer"
-							target="_blank"
-						>
-							{text.openNote}
-							<ExternalLink aria-hidden />
-						</a>
-					) : (
-						<Button
-							disabled={!draft.body.trim()}
-							onClick={copyForNote}
-							variant="secondary"
-						>
-							{text.copyForNote}
-						</Button>
-					)}
-					<Menu>
-						<MenuTrigger
-							aria-label={text.more}
-							className={buttonVariants({ variant: "ghost", size: "icon" })}
-						>
-							<Ellipsis aria-hidden />
-						</MenuTrigger>
-						<MenuContent align="end">
-							<MenuItem onClick={() => pickImages(insertImages)}>
-								<ImagePlus aria-hidden />
-								{text.addImage}
-							</MenuItem>
-							<MenuItem onClick={() => setDialog("import")}>
-								<Download aria-hidden />
-								{text.importNote}
-							</MenuItem>
-							<RemoveItem onClick={() => setDialog("remove")} />
-						</MenuContent>
-					</Menu>
-				</div>
-			</div>
-			{mode === "edit" ? (
-				<TextEditor
-					draft={draft}
-					label={text.body}
-					onFiles={insertImages}
-					ref={editor}
-				/>
-			) : (
-				<div className="flex flex-col gap-8">
-					{cover && <img alt="" className="w-full rounded-lg" src={cover} />}
-					<Markdown assets={work.assets} text={draft.body} />
-				</div>
-			)}
+		<>
+			<WorkBar
+				back={{ to: "/articles", label: copy.works.articles }}
+				title={
+					<ToggleGroup
+						aria-label={text.view}
+						onValueChange={(value) => value[0] && setMode(value[0] as Mode)}
+						value={[mode]}
+						variant="segmented"
+					>
+						<ToggleGroupItem value="edit">{text.edit}</ToggleGroupItem>
+						<ToggleGroupItem value="preview">{text.preview}</ToggleGroupItem>
+					</ToggleGroup>
+				}
+			>
+				{mode === "edit" || draft.dirty ? (
+					<SaveButton draft={draft} />
+				) : work.url ? (
+					<a
+						className={buttonVariants({ variant: "secondary" })}
+						href={work.url}
+						rel="noreferrer"
+						target="_blank"
+					>
+						{text.openNote}
+						<ExternalLink aria-hidden />
+					</a>
+				) : (
+					<Button
+						disabled={!draft.body.trim()}
+						onClick={copyForNote}
+						variant="secondary"
+					>
+						{text.copyForNote}
+					</Button>
+				)}
+				<Menu>
+					<MenuTrigger
+						aria-label={text.more}
+						className={buttonVariants({ variant: "ghost", size: "icon" })}
+					>
+						<Ellipsis aria-hidden />
+					</MenuTrigger>
+					<MenuContent align="end">
+						<MenuItem onClick={() => pickImages(insertImages)}>
+							<ImagePlus aria-hidden />
+							{text.addImage}
+						</MenuItem>
+						<MenuItem onClick={() => setDialog("import")}>
+							<Download aria-hidden />
+							{text.importNote}
+						</MenuItem>
+						<RemoveItem onClick={() => setDialog("remove")} />
+					</MenuContent>
+				</Menu>
+			</WorkBar>
+			<main className="mx-auto flex max-w-4xl flex-col gap-5 px-4 pt-6 pb-16 md:px-6">
+				<TitleField reload={reload} work={work} />
+				{mode === "edit" ? (
+					<TextEditor
+						draft={draft}
+						label={text.body}
+						onFiles={insertImages}
+						ref={editor}
+					/>
+				) : (
+					<div className="flex flex-col gap-8">
+						{cover && <img alt="" className="w-full rounded-lg" src={cover} />}
+						<Markdown assets={work.assets} text={draft.body} />
+					</div>
+				)}
+			</main>
 			<ImportDialog
 				onClose={() => setDialog(null)}
 				onDone={async () => {
@@ -160,7 +165,7 @@ export function ArticlePage({ work, reload }: WorkProps) {
 				open={dialog === "remove"}
 				work={work}
 			/>
-		</article>
+		</>
 	);
 }
 

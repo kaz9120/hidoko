@@ -20,6 +20,7 @@ export type {
 	WorkItem,
 };
 
+export const WORKS = "/api/works";
 export const THEMES = "/api/themes";
 
 export class ApiError extends Error {
