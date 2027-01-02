@@ -1,5 +1,12 @@
 # hidoko-id
 
+## [0.26.1](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.26.0...hidoko-id-v0.26.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **hidoko-id:** ログインの画面が開いた直後に、リンクが動いて押せないことがあるのを直す ([#518](https://github.com/kaz9120/hidoko/issues/518)) ([a2fa8dc](https://github.com/kaz9120/hidoko/commit/a2fa8dc918c5708d3f1e2365afc6ddcaf206d265))
+
 ## [0.26.0](https://github.com/kaz9120/hidoko/compare/hidoko-id-v0.25.0...hidoko-id-v0.26.0) (2027-01-02)
 
 
