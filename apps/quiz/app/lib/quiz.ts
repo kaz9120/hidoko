@@ -27,6 +27,8 @@ export interface QuizItem {
 	last?: { days: number; correct: boolean };
 	/** 答える前から、復習に入っていたか */
 	inReview?: boolean;
+	/** 復習で、迷った末に正解したので、間隔を延ばさなかったか */
+	slow?: boolean;
 }
 
 /** 出題を始めたときの記録。解き終えたときに、何が進んだかを比べる */
@@ -151,23 +153,26 @@ function pickReview(
 	const rank = (record: AnswerRecord) =>
 		// 今日間違えた問題は、答えを見たばかりなので後に回す
 		record.streak > 0 ? 0 : daysSince(record, now) > 0 ? 1 : 2;
-	return shuffle(
+	const due = shuffle(
 		pool.flatMap((q) => {
 			const record = progress.records[q.id];
-			return isDue(record, now) ? [{ q, record }] : [];
+			return isDue(record, now) ? [{ q, record, rank: rank(record) }] : [];
 		}),
 		random,
-	)
-		.sort(
-			(a, b) =>
-				rank(a.record) - rank(b.record) ||
-				// 今日の間違いは古い順にして、同じ問題だけが続けて出ないようにする
-				(rank(a.record) === 1
-					? b.record.lastAt - a.record.lastAt
-					: (dueAt(a.record) ?? 0) - (dueAt(b.record) ?? 0)),
-		)
-		.slice(0, count)
-		.map(({ q }) => q);
+	).sort(
+		(a, b) =>
+			a.rank - b.rank ||
+			// 今日の間違いは古い順にして、同じ問題だけが続けて出ないようにする
+			(a.rank === 1
+				? b.record.lastAt - a.record.lastAt
+				: (dueAt(a.record) ?? 0) - (dueAt(b.record) ?? 0)),
+	);
+	const picked = due.slice(0, count);
+	// 覚えかけの問題で埋まり続けて、前の日までの間違いに会えなくならないように、1 問は入れる
+	const waiting = due.find((d) => d.rank === 1);
+	if (count > 1 && waiting && !picked.includes(waiting))
+		picked[picked.length - 1] = waiting;
+	return picked.map(({ q }) => q);
 }
 
 export function selectQuestions(
@@ -270,6 +275,21 @@ export const recallTime = (question: string) =>
 		? 0
 		: Math.min(1200 + question.length * 50, 4000);
 
+/** 4 つの選択肢を読み終えてから、さらに考え込んだとみなす時間（ミリ秒） */
+const HESITATION = 7000;
+
+/** 復習で、迷った末に答えたか。elapsed は、選択肢が出てから答えるまでの時間 */
+export const isSlow = (
+	{ question, image }: Pick<Question, "question" | "image">,
+	elapsed: number,
+) =>
+	elapsed >
+	HESITATION +
+		// 選択肢を待たせない設問は、問題文を読む時間も含んでいる
+		(recallTime(question) > 0 ? 0 : question.length * 50) +
+		// 画像は、出るのを待って、見る時間がかかる
+		(image ? 4000 : 0);
+
 const lastOf = (record: AnswerRecord | undefined, now: number) =>
 	record && {
 		days: daysSince(record, now),
@@ -301,10 +321,10 @@ export const revealsAtEnd = (session: QuizSession) => session.mode === "mock";
 export const chooseOption = (
 	session: QuizSession,
 	chosen: string | null,
-	inReview?: boolean,
+	answered: Pick<QuizItem, "inReview" | "slow"> = {},
 ): QuizSession => ({
 	...session,
 	items: session.items.map((item, i) =>
-		i === session.index ? { ...item, chosen, inReview } : item,
+		i === session.index ? { ...item, ...answered, chosen } : item,
 	),
 });

@@ -30,7 +30,7 @@ import { useCopy, useLocalePath } from "~/lib/locale";
 import { preloadImage, preloadText } from "~/lib/preload";
 import { intervalDays, memorySteps } from "~/lib/progress";
 import { loadedQuestion, type Question } from "~/lib/questions";
-import { type QuizSession, recallTime, revealsAtEnd } from "~/lib/quiz";
+import { isSlow, type QuizSession, recallTime, revealsAtEnd } from "~/lib/quiz";
 import { answerCurrent, finishQuiz, moveTo } from "~/lib/quiz-actions";
 import { pageMeta } from "~/lib/site";
 import { progressStore, sessionStore, useHydrated } from "~/lib/store";
@@ -118,6 +118,33 @@ function Playing({ session }: { session: QuizSession }) {
 		const timer = setTimeout(() => setShownAt(index), recall);
 		return () => clearTimeout(timer);
 	}, [isRecalling, index, recall]);
+	// 復習では、選択肢が出てから答えるまでの時間で、迷ったかを見る
+	const thinking = useRef({ spent: 0, since: 0 });
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 問題が替わったときと、選択肢が出たときに計り始める
+	useEffect(() => {
+		thinking.current = { spent: 0, since: Date.now() };
+		// 途中で画面を離れていた分は、迷った時間に数えない
+		const onVisibility = () => {
+			const { spent, since } = thinking.current;
+			const now = Date.now();
+			thinking.current = {
+				spent: document.hidden ? spent + now - since : spent,
+				since: now,
+			};
+		};
+		document.addEventListener("visibilitychange", onVisibility);
+		return () => document.removeEventListener("visibilitychange", onVisibility);
+	}, [index, isRecalling]);
+	const choose = (option: string | null) =>
+		answerCurrent(
+			option,
+			item.last !== undefined &&
+				question !== undefined &&
+				isSlow(
+					question,
+					thinking.current.spent + Date.now() - thinking.current.since,
+				),
+		);
 	const answerRef = useRef<HTMLDivElement>(null);
 	const nextRef = useRef<HTMLButtonElement>(null);
 	const headingRef = useRef<HTMLHeadingElement>(null);
@@ -155,11 +182,11 @@ function Playing({ session }: { session: QuizSession }) {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
 			const option = items[index].options[Number(e.key) - 1];
-			if (option && !isRecalling) answerCurrent(option);
+			if (option && !isRecalling) choose(option);
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [items, index, isRecalling]);
+	});
 
 	if (!question) {
 		// 収録から外れた問題が、保存した出題に残っている
@@ -276,6 +303,7 @@ function Playing({ session }: { session: QuizSession }) {
 								<MemorySteps
 									days={item.last.days}
 									done={memorySteps(record)}
+									isSlow={item.slow}
 									next={intervalDays(record)}
 								/>
 							)}
@@ -297,7 +325,7 @@ function Playing({ session }: { session: QuizSession }) {
 					<QuestionCard
 						chosen={item.chosen}
 						key={question.id}
-						onChoose={answerCurrent}
+						onChoose={choose}
 						isRecalling={isRecalling}
 						last={item.last}
 						options={item.options}

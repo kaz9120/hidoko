@@ -153,6 +153,7 @@ export const en = {
 		correct: "Answered correctly {days} days ago",
 		kept: "Still remembered ({days}d)",
 		next: "Back in {days}d",
+		again: "Took a while, so back in {days}d",
 		steps: "{done} of {total} steps to memorized",
 		added: "Added to review",
 		stays: "Kept in review",

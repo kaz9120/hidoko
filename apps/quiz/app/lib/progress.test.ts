@@ -14,6 +14,7 @@ import { loadQuestions } from "./questions";
 import {
 	createSession,
 	hasUnseen,
+	isSlow,
 	nextRequest,
 	recallTime,
 	selectQuestions,
@@ -41,6 +42,31 @@ describe("復習の間隔", () => {
 			expect(dueAt(p.records[id])).toBe(at + next * DAY);
 			expect(memorySteps(p.records[id])).toBe(steps);
 		}
+	});
+
+	test("迷った末に正解したら、間隔を延ばさずにもう一度出す", () => {
+		const slow = (p: typeof EMPTY_PROGRESS, at: number) =>
+			applyAnswer(p, id, true, at, undefined, true);
+		const missed = applyAnswer(EMPTY_PROGRESS, id, false, NOW);
+		const first = slow(missed, NOW + DAY);
+		expect(dueAt(first.records[id])).toBe(NOW + 2 * DAY);
+		const quick = applyAnswer(missed, id, true, NOW + DAY);
+		const second = slow(quick, NOW + 4 * DAY);
+		expect(dueAt(second.records[id])).toBe(NOW + 7 * DAY);
+		// 迷わず答えられたら、次の段に進む
+		const third = applyAnswer(second, id, true, NOW + 7 * DAY);
+		expect(dueAt(third.records[id])).toBe(NOW + 14 * DAY);
+	});
+
+	test("問題文を読む時間は、迷った時間に数えない", () => {
+		const open = { question: "平城京は、今のどの都道府県にあったか。" };
+		expect(isSlow(open, 5000)).toBe(false);
+		expect(isSlow(open, 9000)).toBe(true);
+		const choice = {
+			question: `${"次の都市のうち、".repeat(8)}首都はどれか。`,
+		};
+		expect(isSlow(choice, 9000)).toBe(false);
+		expect(isSlow(choice, 15_000)).toBe(true);
 	});
 
 	test("一度も間違えていない問題は復習に出ない", () => {
@@ -189,7 +215,8 @@ describe("出題", () => {
 			selectQuestions({ mode: "review", count }, QUESTION_INDEX, p, NOW)
 				.map((q) => q.id)
 				.sort();
-		expect(pick(4)).toEqual(ids.slice(0, 4).sort());
+		expect(pick(3).filter((id) => ids.indexOf(id) < 4)).toHaveLength(2);
+		expect(pick(5).filter((id) => ids.indexOf(id) < 4)).toHaveLength(4);
 		expect(pick(8)).toEqual(ids.slice(0, 8).sort());
 		expect(pick(20)).toEqual([...ids].sort());
 	});
@@ -243,6 +270,28 @@ describe("出題", () => {
 		);
 		expect(picked).toHaveLength(10);
 		expect(picked.some((q) => p.records[q.id])).toBe(false);
+	});
+
+	test("毎回迷う人も、たまった間違いに順に会える", () => {
+		const ids = QUESTION_INDEX.slice(0, 20).map((q) => q.id);
+		let p = ids.reduce(
+			(acc, id) => applyAnswer(acc, id, false, NOW),
+			EMPTY_PROGRESS,
+		);
+		const seen = new Set<string>();
+		for (let day = 1; day <= 20; day++) {
+			const now = NOW + day * DAY;
+			for (const { id } of selectQuestions(
+				{ mode: "review", count: 5 },
+				QUESTION_INDEX,
+				p,
+				now,
+			)) {
+				seen.add(id);
+				p = applyAnswer(p, id, true, now, undefined, true);
+			}
+		}
+		expect(seen.size).toBe(20);
 	});
 
 	test("苦手克服は、解いたことのある問題を出さない", () => {
